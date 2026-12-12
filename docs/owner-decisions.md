@@ -24,3 +24,8 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 - **1.** ANSWERED 2026-12-12: Basic and Advanced, and Advanced must work well because it is the owner's daily mode (PLT-31).
 - **14.** ANSWERED 2026-12-12: AppImage, an Arch package and a `.deb` later (PLT-32); no Flatpak.
 - **17.** ANSWERED 2026-12-12: fill the Lintel gaps in Lintel itself, planned by Corbel (ORCH-5); the requests in `docs/lintel-gaps.md` are the input to that plan.
+
+## Open (from the build)
+
+- **18.** OWNER DECISION: Create the public GitHub repository `liminal-hq-labs/lintel`, add it as Lintel's remote and open the stacked PRs? | Not done: Lintel has no remote and its `AGENTS.md` says GitHub comes on the owner's go; the PRs are prepared as stack-ready branches with `PR.md` text | Lintel's `AGENTS.md` ("Local only"), then `gh repo create` and `gh stack push` per `docs/platen-gaps.md`
+
