@@ -42,6 +42,8 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-12 | Juniper | WP-UIK-21 Lintel live images | Lintel `feat/live-image` (parent `feat/image-viewer`) | running |
+| 2026-12-12 | Fennick | WP-PLT-6/7 preview pane and selections on Lintel's ImageView | `feat/preview` | running |
 | 2026-12-12 | Juniper | WP-PLT-18 multi-page PDF and TIFF | `feat/multipage` | merged |
 | 2026-12-12 | Juniper | WP-PLT-15 measuring, tone and the one adjustment pipeline | `feat/adjust` | merged |
 | 2026-12-12 | Juniper | WP-PLT-13 item detection and straightening | `feat/detect` | merged |
