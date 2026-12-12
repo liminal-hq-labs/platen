@@ -1,0 +1,29 @@
+# The Scan section.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.scan.section" = "Scan"
+# translator: what is being scanned, a photo or a document; it only sets defaults.
+"platen.scan.kind.label" = "Kind"
+"platen.scan.kind.photo" = "Photo"
+"platen.scan.kind.document" = "Document"
+# translator: where the original is: the glass or the document feeder.
+"platen.scan.source.label" = "Source"
+"platen.scan.source.flatbed" = "Flatbed"
+"platen.scan.source.feeder" = "Document feeder"
+"platen.scan.colour.label" = "Colour"
+"platen.scan.colour.colour" = "Colour"
+"platen.scan.colour.greyscale" = "Greyscale"
+"platen.scan.depth.label" = "Bit depth"
+"platen.scan.depth.8" = "8 bits"
+"platen.scan.depth.16" = "16 bits per channel"
+"platen.scan.resolution.label" = "Resolution"
+# translator: {dpi} is a number of dots per inch, such as 300.
+"platen.scan.resolution.value" = "{dpi} dpi"
+# translator: {width} and {height} are pixel counts for the whole scanning glass at the chosen resolution.
+"platen.scan.resolution.hint" = "Whole glass: {width} × {height} px"
+# translator: a switch; when on, the document feeder scans both sides of each sheet.
+"platen.scan.duplex.label" = "Scan both sides"
+# translator: the short form of "Black and white" for a narrow segmented switch; keep it as short as the original.
+"platen.scan.colour.bw.short" = "B&W"

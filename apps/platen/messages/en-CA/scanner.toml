@@ -1,0 +1,23 @@
+# The scanner header: scanner, preset and depth of detail.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.scanner.label" = "Scanner"
+# translator: the button that searches for scanners again; shown as an icon-sized button.
+"platen.scanner.refresh.label" = "Refresh scanners"
+"platen.scanner.refresh.glyph" = "↻"
+"platen.scanner.choose" = "Choose scanner…"
+"platen.scanner.status.ready" = "Ready"
+"platen.scanner.preset.label" = "Preset"
+"platen.scanner.preset.last-used" = "Last used"
+"platen.scanner.preset.photo" = "Photo defaults"
+"platen.scanner.preset.document" = "Document defaults"
+"platen.scanner.preset.manage" = "Manage presets…"
+# translator: the button that saves the current settings as a preset; it opens a dialog.
+"platen.scanner.preset.save" = "Save…"
+"platen.scanner.preset.save.a11y" = "Save preset"
+# translator: the segmented switch that picks how many controls the column shows.
+"platen.scanner.detail.label" = "Detail"
+"platen.scanner.detail.basic" = "Basic"
+"platen.scanner.detail.advanced" = "Advanced"

@@ -1,0 +1,68 @@
+# The Platen app on Lintel. Its own workspace: Lintel is a local path dependency that CI does not have (PLT-3).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[workspace]
+resolver = "3"
+
+[package]
+name = "platen-app"
+version = "0.1.0"
+description = "Platen: a scanning app for Linux, built on Lintel"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+publish = false
+rust-version = "1.98"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lib]
+name = "platen_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "platen"
+path = "src/main.rs"
+
+# Lintel has no remote yet, so it is a path dependency on a clone beside this repository:
+# ~/source/liminal-hq-labs/lintel next to ~/source/liminal-hq-labs/platen. When Lintel is published this becomes a git
+# dependency at a pinned commit and the app joins CI (PLT-3). The shell keeps its default `gpu` feature (vello on wgpu),
+# so the window uses the GPU when a hardware adapter works and the CPU otherwise.
+[dependencies]
+lintel-core = { path = "../../../lintel/crates/lintel-core" }
+lintel-i18n = { path = "../../../lintel/crates/lintel-i18n" }
+lintel-scene = { path = "../../../lintel/crates/lintel-scene" }
+lintel-shell = { path = "../../../lintel/crates/lintel-shell" }
+lintel-text = { path = "../../../lintel/crates/lintel-text" }
+lintel-tokens = { path = "../../../lintel/crates/lintel-tokens" }
+lintel-widgets = { path = "../../../lintel/crates/lintel-widgets" }
+# The accessibility node types the app-local widgets describe themselves with; the version Lintel's core uses.
+accesskit = "=0.25.2"
+
+[build-dependencies]
+# Decodes the window icon's PNG into raw pixels at build time (PLT-70), so the binary carries no decoder.
+png = "0.18"
+
+[dev-dependencies]
+# The headless harness for the goldens (it carries the GPU backend and the PNG encoder, which the binary must not).
+lintel-test = { path = "../../../lintel/crates/lintel-test" }
+
+# Lintel's workspace patches winit for the Wayland shadow margin and popups. A patch applies only at a workspace root,
+# so this workspace repeats it, pointing at Lintel's vendored copy.
+[patch.crates-io]
+winit = { path = "../../../lintel/third_party/winit" }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+codegen-units = 1
+
+# A debug build must stay usable: Lintel draws every frame on the CPU as the fallback, and that raster step takes 150 ms
+# a frame unoptimised. Dependencies (Lintel's crates, the rasteriser, the text shaper) are optimised in every profile;
+# the app's own crate stays at opt-level 0 so a debugger still follows it. The `*` matches every package that is not a
+# member of this workspace, so Lintel's path crates are covered too.
+[profile.dev.package."*"]
+opt-level = 2

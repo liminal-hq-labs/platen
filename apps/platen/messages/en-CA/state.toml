@@ -1,0 +1,11 @@
+# Status bar and empty states.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# translator: {scanner} is the scanner's own name and {state} a word such as "Ready"; {scanner} is data.
+"platen.state.status.scanner" = "{scanner} · {state}"
+# translator: {format} is a file format, {dpi} a resolution and {folder} a folder path, each already formatted.
+"platen.state.status.output" = "{format} · {dpi} dpi · {folder}"
+# translator: what a screen reader says for the whole status bar; {state} is the scanner line and {output} the output summary, both already formatted.
+"platen.state.status.spoken" = "{state}. {output}"

@@ -1,0 +1,149 @@
+// The Platen binary: parses the command line, picks the theme and locale and runs the app on the shell.
+//
+// (c) Copyright 2026 Liminal HQ, Scott Morris
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+//! The Platen binary. `--version` and `--help` answer without opening a window. `--locale TAG` picks a locale (`en-CA`,
+//! `en-XA`, `ar-XB`), `--theme system|dark|light` picks a theme and `--detail basic|advanced` the depth of detail.
+//! `PLATEN_RENDERER=auto|cpu|gpu` picks the renderer (auto: the GPU when a hardware adapter works, else the CPU) and
+//! `PLATEN_TIMING=1` prints how long the window took to be ready.
+
+use std::process::ExitCode;
+
+use lintel_shell::app::ShellOptions;
+use lintel_shell::window::WindowConfig;
+use lintel_tokens::Theme;
+use platen_app::i18n::{self, keys};
+use platen_app::layout::{DEFAULT_SIZE, MIN_SIZE};
+use platen_app::msg::Detail;
+use platen_app::theme::{self, ThemeChoice};
+use platen_app::{Platen, ShellText};
+
+const NAME: &str = "platen";
+/// The application id: the Wayland `app_id` and the X11 class, the desktop file's name without `.desktop`.
+const APP_ID: &str = "hq.liminal.Platen";
+
+fn usage() -> String {
+	format!(
+		"{NAME} {} — a scanning app for Linux, built on Lintel\n\n\
+		 Usage: {NAME} [--locale TAG] [--theme system|dark|light] [--detail basic|advanced]\n\
+		        {NAME} [--version | --help]\n",
+		env!("CARGO_PKG_VERSION")
+	)
+}
+
+struct Options {
+	locale: Option<String>,
+	theme: ThemeChoice,
+	detail: Option<Detail>,
+}
+
+fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> {
+	let mut options = Options {
+		locale: None,
+		theme: ThemeChoice::System,
+		detail: None,
+	};
+	let mut args = args;
+	while let Some(arg) = args.next() {
+		let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
+		match arg.as_str() {
+			"-V" | "--version" => {
+				println!("{NAME} {}", env!("CARGO_PKG_VERSION"));
+				return Ok(None);
+			}
+			"-h" | "--help" => {
+				print!("{}", usage());
+				return Ok(None);
+			}
+			"--locale" => options.locale = Some(value("--locale")?),
+			"--theme" => {
+				options.theme = match value("--theme")?.as_str() {
+					"system" => ThemeChoice::System,
+					"dark" => ThemeChoice::Dark,
+					"light" => ThemeChoice::Light,
+					other => {
+						return Err(format!(
+							"{other:?} is not a theme; use system, dark or light"
+						));
+					}
+				};
+			}
+			"--detail" => {
+				options.detail = Some(match value("--detail")?.as_str() {
+					"basic" => Detail::Basic,
+					"advanced" => Detail::Advanced,
+					other => {
+						return Err(format!("{other:?} is not a detail; use basic or advanced"));
+					}
+				});
+			}
+			other => return Err(format!("unknown argument {other:?}")),
+		}
+	}
+	Ok(Some(options))
+}
+
+fn main() -> ExitCode {
+	let started = std::time::Instant::now();
+	let options = match parse(std::env::args().skip(1)) {
+		Ok(Some(options)) => options,
+		Ok(None) => return ExitCode::SUCCESS,
+		Err(error) => {
+			eprintln!("{NAME}: {error}\n\n{}", usage());
+			return ExitCode::from(2);
+		}
+	};
+	match std::env::var("PLATEN_RENDERER") {
+		Ok(value) if !value.trim().is_empty() => match value.trim().to_ascii_lowercase().as_str() {
+			word @ ("auto" | "cpu" | "gpu") => lintel_shell::render::set_renderer_flag(word),
+			other => {
+				eprintln!(
+					"{NAME}: PLATEN_RENDERER={other:?} is not a renderer; use auto, cpu or gpu"
+				);
+				return ExitCode::from(2);
+			}
+		},
+		_ => {}
+	}
+	if let Some(tag) = &options.locale {
+		i18n::set_locale(tag);
+		let _ = lintel_i18n::set_locale(tag);
+	}
+	let theme = match Theme::load(theme::resolved(options.theme, None)) {
+		Ok(theme) => theme,
+		Err(error) => {
+			eprintln!("{NAME}: {error}");
+			return ExitCode::FAILURE;
+		}
+	};
+	let mut app = Platen::new().with_theme_choice(options.theme);
+	if let Some(detail) = options.detail {
+		app = app.with_detail(detail);
+	}
+	let timing = std::env::var_os("PLATEN_TIMING").is_some_and(|value| value != "0");
+	let shell_options = ShellOptions {
+		window: WindowConfig {
+			title: i18n::s(keys::PLATEN_APP_TITLE),
+			app_id: APP_ID.to_string(),
+			icon: platen_app::view::icon::window_icon(),
+			size: DEFAULT_SIZE,
+			min_size: MIN_SIZE,
+			frame_stats: std::env::var_os("PLATEN_FRAME_STATS").is_some_and(|value| value != "0"),
+			..WindowConfig::default()
+		},
+		theme,
+		on_ready: Some(Box::new(move |_proxy| {
+			if timing {
+				eprintln!("{NAME}: window ready after {:?}", started.elapsed());
+			}
+		})),
+	};
+	match lintel_shell::run(app, ShellText::new(), shell_options) {
+		Ok(()) => ExitCode::SUCCESS,
+		Err(error) => {
+			eprintln!("{NAME}: {error:?}");
+			ExitCode::FAILURE
+		}
+	}
+}

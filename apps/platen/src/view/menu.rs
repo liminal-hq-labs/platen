@@ -1,0 +1,207 @@
+// The app menu and the window's keys.
+//
+// (c) Copyright 2026 Liminal HQ, Scott Morris
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+//! The app menu (`docs/ui.md`, "Window anatomy"): Choose scanner…, Refresh scanners, Presets, View, Preferences…, Keyboard
+//! shortcuts, About Platen and Quit. There is no menu bar yet; "Show menu bar" arrives with the rest of the View menu.
+//! Preferences, shortcuts and About open dialogs that later packages build, so they do nothing here.
+
+use lintel_core::element::Element;
+use lintel_widgets::app_menu::AppButtonMark;
+use lintel_widgets::menu_model::{Menu, MenuEntry, MenuItem, MenuModel, Menus, MnemonicMode};
+use lintel_widgets::ribbon::RibbonIcon;
+use lintel_widgets::shortcuts::{NamedKey, Shortcut, Shortcuts};
+
+use crate::app::Platen;
+use crate::i18n::{Key, keys, ui};
+use crate::msg::{Detail, Msg, Pick, View};
+use crate::theme::ThemeChoice;
+
+/// Ctrl+P: Preview.
+pub fn preview_key() -> Shortcut {
+	Shortcut::ctrl('p')
+}
+
+/// Ctrl+Enter: Scan.
+pub fn scan_key() -> Shortcut {
+	Shortcut::named(NamedKey::Enter).with_ctrl()
+}
+
+/// Ctrl+Shift+A: switch between Basic and Advanced.
+pub fn detail_key() -> Shortcut {
+	Shortcut::ctrl('a').with_shift()
+}
+
+/// Ctrl+G: switch between Glass and Items.
+pub fn view_key() -> Shortcut {
+	Shortcut::ctrl('g')
+}
+
+/// Ctrl+Q: quit.
+pub fn quit_key() -> Shortcut {
+	Shortcut::ctrl('q')
+}
+
+/// The keys the window answers wherever the focus is.
+pub fn window_shortcuts() -> Shortcuts<Msg> {
+	Shortcuts::new()
+		.bind(preview_key(), Msg::Preview)
+		.bind(scan_key(), Msg::Scan)
+		.bind(detail_key(), Msg::ToggleDetail)
+		.bind(view_key(), Msg::ToggleView)
+		.bind(quit_key(), Msg::Quit)
+}
+
+/// The menus: no menu bar yet, so the model holds nothing and the app menu carries the commands.
+pub fn menus(app: &Platen) -> Menus<Msg> {
+	Menus::new(MenuModel::new([]), &app.menus, Msg::Menu)
+		.bar_visible(false)
+		.mnemonics(MnemonicMode::OnAlt)
+		.app_entries(app_entries(app))
+		.with_shortcuts(window_shortcuts())
+}
+
+/// The app menu button: the app's icon and name, as GNOME and Windows apps show their menu.
+pub fn app_button(menus: &Menus<Msg>) -> Element<Msg> {
+	match crate::view::icon::title_icon() {
+		Some(icon) => menus.app_button_branded(
+			ui(keys::PLATEN_APP_MENU_BUTTON),
+			AppButtonMark::Picture(icon),
+			ui(keys::PLATEN_APP_TITLE),
+		),
+		None => menus.app_button(ui(keys::PLATEN_APP_MENU_BUTTON)),
+	}
+}
+
+fn radio(label: Key, selected: bool, message: Msg) -> MenuEntry<Msg> {
+	MenuItem::radio(ui(label), selected, message).into()
+}
+
+fn picks(app: &Platen, pick: Pick, labels: &[Key]) -> Vec<MenuEntry<Msg>> {
+	labels
+		.iter()
+		.enumerate()
+		.map(|(index, label)| radio(*label, app.pick(pick) == index, Msg::Pick(pick, index)))
+		.collect()
+}
+
+fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
+	let presets = Menu::new(
+		ui(keys::PLATEN_APP_MENU_PRESETS),
+		[
+			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_LAST_USED), Msg::Noop).into(),
+			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_PHOTO), Msg::Noop).into(),
+			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_DOCUMENT), Msg::Noop).into(),
+			MenuEntry::Separator,
+			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_MANAGE), Msg::Noop).into(),
+		],
+	);
+	let zoom = Menu::new(
+		ui(keys::PLATEN_APP_MENU_ZOOM),
+		picks(
+			app,
+			Pick::Zoom,
+			&[
+				keys::PLATEN_PREVIEW_ZOOM_FIT,
+				keys::PLATEN_PREVIEW_ZOOM_FILL,
+				keys::PLATEN_PREVIEW_ZOOM_50,
+				keys::PLATEN_PREVIEW_ZOOM_100,
+				keys::PLATEN_PREVIEW_ZOOM_200,
+				keys::PLATEN_PREVIEW_ZOOM_400,
+			],
+		),
+	);
+	let theme = Menu::new(
+		ui(keys::PLATEN_APP_MENU_THEME),
+		[
+			radio(
+				keys::PLATEN_APP_MENU_THEME_SYSTEM,
+				app.choice == ThemeChoice::System,
+				Msg::Theme(ThemeChoice::System),
+			),
+			radio(
+				keys::PLATEN_APP_MENU_THEME_DARK,
+				app.choice == ThemeChoice::Dark,
+				Msg::Theme(ThemeChoice::Dark),
+			),
+			radio(
+				keys::PLATEN_APP_MENU_THEME_LIGHT,
+				app.choice == ThemeChoice::Light,
+				Msg::Theme(ThemeChoice::Light),
+			),
+		],
+	);
+	let units = Menu::new(
+		ui(keys::PLATEN_APP_MENU_UNITS),
+		picks(
+			app,
+			Pick::Units,
+			&[
+				keys::PLATEN_AREA_UNIT_MM,
+				keys::PLATEN_AREA_UNIT_IN,
+				keys::PLATEN_AREA_UNIT_PX,
+			],
+		),
+	);
+	let view = Menu::new(
+		ui(keys::PLATEN_APP_MENU_VIEW),
+		[
+			radio(
+				keys::PLATEN_APP_MENU_VIEW_BASIC,
+				app.detail == Detail::Basic,
+				Msg::Detail(Detail::Basic),
+			),
+			MenuItem::radio(
+				ui(keys::PLATEN_APP_MENU_VIEW_ADVANCED),
+				app.detail == Detail::Advanced,
+				Msg::Detail(Detail::Advanced),
+			)
+			.shortcut(detail_key())
+			.into(),
+			MenuEntry::Separator,
+			radio(
+				keys::PLATEN_APP_MENU_VIEW_GLASS,
+				app.view == View::Glass,
+				Msg::View(View::Glass),
+			),
+			MenuItem::radio(
+				ui(keys::PLATEN_APP_MENU_VIEW_ITEMS),
+				app.view == View::Items,
+				Msg::View(View::Items),
+			)
+			.shortcut(view_key())
+			.into(),
+			MenuEntry::Separator,
+			zoom.into(),
+			theme.into(),
+			units.into(),
+		],
+	);
+	vec![
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_CHOOSE_SCANNER), Msg::Noop)
+			.shortcut(Shortcut::ctrl('s').with_shift())
+			.into(),
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_REFRESH), Msg::Noop)
+			.shortcut(Shortcut::function(5))
+			.into(),
+		presets.into(),
+		view.into(),
+		MenuEntry::Separator,
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_PREFERENCES), Msg::Noop)
+			.icon(RibbonIcon::Preferences)
+			.shortcut(Shortcut::ctrl(','))
+			.into(),
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_SHORTCUTS), Msg::Noop)
+			.icon(RibbonIcon::Keyboard)
+			.into(),
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_ABOUT), Msg::Noop)
+			.icon(RibbonIcon::About)
+			.into(),
+		MenuEntry::Separator,
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_QUIT), Msg::Quit)
+			.icon(RibbonIcon::Quit)
+			.shortcut(quit_key())
+			.into(),
+	]
+}

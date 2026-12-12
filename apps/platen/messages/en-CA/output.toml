@@ -1,0 +1,40 @@
+# The Output section.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.output.section" = "Output"
+# translator: the file format the scan is saved in.
+"platen.output.format.label" = "Format"
+"platen.output.format.jpeg" = "JPEG"
+"platen.output.format.png" = "PNG"
+"platen.output.format.tiff" = "TIFF"
+"platen.output.format.pdf" = "PDF"
+"platen.output.quality.label" = "Quality"
+# translator: the value shown in a number field that stands in for a slider with a number beside it.
+"platen.output.quality.value" = "{quality}"
+"platen.output.compression.label" = "Compression"
+"platen.output.compression.lzw" = "LZW"
+"platen.output.compression.none" = "None"
+"platen.output.compression.deflate" = "Deflate"
+"platen.output.compression.packbits" = "PackBits"
+"platen.output.profile.label" = "Embed colour profile"
+"platen.output.name.label" = "File name"
+# translator: the button that opens a menu of tokens to put in the file name template.
+"platen.output.name.insert" = "Insert"
+"platen.output.name.insert.a11y" = "Insert token"
+"platen.output.counter.label" = "Next number"
+"platen.output.counter.digits" = "Digits"
+"platen.output.folder.label" = "Save to"
+"platen.output.folder.browse" = "Browse…"
+"platen.output.folder.recent" = "Recent folders"
+"platen.output.folder.reset" = "Reset"
+"platen.output.folder.reset.a11y" = "Reset to the default folder"
+"platen.output.open-after.label" = "Open folder after scanning"
+"platen.output.compression.balanced" = "Balanced"
+"platen.output.compression.fast" = "Fast"
+"platen.output.compression.smallest" = "Smallest"
+# translator: the PDF compression that picks JPEG for colour and grey pages and lossless for black and white.
+"platen.output.compression.automatic" = "Automatic"
+"platen.output.compression.jpeg" = "JPEG"
+"platen.output.compression.lossless" = "Lossless"

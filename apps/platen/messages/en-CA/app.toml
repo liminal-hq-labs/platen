@@ -1,0 +1,36 @@
+# The window: title, app menu, regions and the narrow layout's tabs.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# translator: the app's name; it is not translated.
+"platen.app.title" = "Platen"
+# translator: the accessible name of the button that opens the app menu.
+"platen.app.menu.button" = "Menu"
+"platen.app.menu.choose-scanner" = "Choose scanner…"
+"platen.app.menu.refresh" = "Refresh scanners"
+"platen.app.menu.presets" = "Presets"
+"platen.app.menu.view" = "View"
+# translator: the depth of the settings column: fewer controls, or all of them.
+"platen.app.menu.view.basic" = "Basic"
+"platen.app.menu.view.advanced" = "Advanced"
+# translator: the two views of the preview pane: the whole glass, or one tile per selection.
+"platen.app.menu.view.glass" = "Glass"
+"platen.app.menu.view.items" = "Items"
+"platen.app.menu.zoom" = "Zoom"
+"platen.app.menu.theme" = "Theme"
+"platen.app.menu.theme.system" = "Follow the system"
+"platen.app.menu.theme.dark" = "Dark"
+"platen.app.menu.theme.light" = "Light"
+"platen.app.menu.units" = "Units"
+"platen.app.menu.preferences" = "Preferences…"
+"platen.app.menu.shortcuts" = "Keyboard shortcuts"
+"platen.app.menu.about" = "About Platen"
+"platen.app.menu.quit" = "Quit"
+"platen.app.region.settings" = "Settings"
+"platen.app.region.preview" = "Preview"
+"platen.app.region.status" = "Status bar"
+# translator: the label of the two tabs shown in a narrow window.
+"platen.app.tabs.label" = "Panes"
+"platen.app.tabs.settings" = "Settings"
+"platen.app.tabs.preview" = "Preview"
