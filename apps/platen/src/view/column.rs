@@ -1,29 +1,37 @@
-// The settings column: the fixed header, the scrolling body of sections and, side by side, the action footer.
+// The settings column: the fixed header, the scrolling body of generated sections and, side by side, the action footer.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! The settings column (`docs/ui.md`, "The settings column"). Every control of Advanced is drawn; Basic hides the ones the
-//! tables mark **A**. A control that depends on another (orientation on a paper size, most of Area on the feeder) follows
-//! the model, so the static shell already behaves the way the generated column will.
+//! The settings column (`docs/ui.md`, "The settings column"). The body is generated: [`controls`] says which controls the
+//! open scanner and the chosen detail allow, and this file only draws each one. Advanced draws every control the scanner
+//! reports; Basic draws the ones marked **B** and never moves one (PLT-31).
 
 use lintel_core::element::Element;
 use lintel_core::layout::{Align, Dim, Space, column, row};
-use lintel_core::reference::Label;
+use lintel_core::reference::{Label, LabelTone};
 use lintel_core::region::{Landmark, Region};
 use lintel_i18n::UiText;
 use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::checkbox::Checkbox;
+use lintel_widgets::dropdown::{Dropdown, DropdownOption};
 use lintel_widgets::scroll::scroll_view;
 use lintel_widgets::segmented::segmented;
 use lintel_widgets::switch::Switch;
 use lintel_widgets::text_field::TextField;
+use lintel_widgets::tooltip::{TooltipContent, tooltip};
+use platen_core::{Constraint, DeviceOption, OptionKind, OptionValue};
 
+use super::options::mode_label;
 use super::parts::{Dot, SectionHeader, Surface, panel, panel_edged};
-use super::{INSET, caption, dropdown, field, footer, hint};
-use crate::app::{Platen, format};
-use crate::i18n::{keys, t, ui};
-use crate::msg::{Detail, Kind, Msg, Pick, Section};
+use super::{INSET, caption, dropdown, field, field_text, footer, hint};
+use crate::app::Platen;
+use crate::backend::State;
+use crate::i18n::{Key, keys, t, ui};
+use crate::msg::{Detail, Kind, Msg, NumberField, Pick, Section};
+use crate::settings::controls::colour_as_dropdown;
+use crate::settings::form::{AreaField, SizeChoice, Units, number_text};
+use crate::settings::{Control, Notice, Scope, controls};
 
 /// The settings column: header, body and, when `with_footer`, the action footer. Stacked windows pin the footer at the
 /// window's bottom instead, so they pass `false`.
@@ -44,17 +52,36 @@ pub fn settings(app: &Platen, with_footer: bool) -> Element<Msg> {
 	)
 }
 
-/// The fixed header: scanner, preset and detail.
+/// The notice's text.
+fn notice_text(notice: Notice) -> UiText {
+	ui(match notice {
+		Notice::SavedNotRead => keys::PLATEN_SCANNER_NOTICE_SAVED_NOT_READ,
+		Notice::SavedAdjusted => keys::PLATEN_SCANNER_NOTICE_SAVED_ADJUSTED,
+		Notice::Busy => keys::PLATEN_SCANNER_NOTICE_BUSY,
+		Notice::Offline => keys::PLATEN_SCANNER_NOTICE_OFFLINE,
+		Notice::AccessDenied => keys::PLATEN_SCANNER_NOTICE_ACCESS_DENIED,
+		Notice::Rejected => keys::PLATEN_SCANNER_NOTICE_REJECTED,
+		Notice::Problem => keys::PLATEN_SCANNER_NOTICE_PROBLEM,
+	})
+}
+
+/// The fixed header: scanner, preset, detail and, when there is one, what to tell the person.
 fn header(app: &Platen) -> Element<Msg> {
+	let dot = match app.state {
+		State::Ready => Dot::Ready,
+		State::Busy | State::Opening => Dot::Busy,
+		State::Offline => Dot::Offline,
+		State::None => Dot::Idle,
+	};
 	let scanner = row([
-		Dot::Ready.into(),
+		dot.into(),
 		dropdown(app, Pick::Scanner, keys::PLATEN_SCANNER_LABEL)
 			.grow(1.0)
 			.min_width(Dim::Px(0.0)),
 		Element::from(
 			Button::new(ui(keys::PLATEN_SCANNER_REFRESH_GLYPH))
 				.accessible_name(ui(keys::PLATEN_SCANNER_REFRESH_LABEL))
-				.on_press(Msg::Noop),
+				.on_press(Msg::Refresh),
 		)
 		.shrink(0.0),
 	])
@@ -96,6 +123,16 @@ fn header(app: &Platen) -> Element<Msg> {
 			},
 		),
 	));
+	if let Some(notice) = app.form.notice {
+		rows.push(
+			Element::from(
+				Label::new(notice_text(notice))
+					.style("ui-sm")
+					.tone(LabelTone::Error),
+			)
+			.width(Dim::Percent(100.0)),
+		);
+	}
 	column(rows)
 		.padding(INSET)
 		.gap(Space::S2)
@@ -103,33 +140,46 @@ fn header(app: &Platen) -> Element<Msg> {
 		.shrink(0.0)
 }
 
-/// The scrolling body: the sections in order.
+/// The scrolling body: the sections in order, each holding the generated controls that belong to it.
 fn body(app: &Platen) -> Element<Msg> {
-	let advanced = app.detail == Detail::Advanced;
-	let mut sections = vec![
-		section(app, Section::Scan, keys::PLATEN_SCAN_SECTION, scan(app)),
-		section(app, Section::Area, keys::PLATEN_AREA_SECTION, area(app)),
-		section(
-			app,
-			Section::Adjustments,
-			keys::PLATEN_ADJUST_SECTION,
-			vec![hint(ui(keys::PLATEN_ADJUST_PENDING))],
-		),
-	];
-	if advanced {
+	let all = controls(&app.form, app.detail);
+	let of =
+		|which: Section| -> Vec<&Control> { all.iter().filter(|c| c.section() == which).collect() };
+	let mut sections = vec![section(
+		app,
+		Section::Scan,
+		keys::PLATEN_SCAN_SECTION,
+		rows(app, &of(Section::Scan)),
+	)];
+	let area = of(Section::Area);
+	if !area.is_empty() {
 		sections.push(section(
 			app,
-			Section::Device,
-			keys::PLATEN_DEVICE_SECTION,
-			vec![hint(ui(keys::PLATEN_DEVICE_EMPTY))],
+			Section::Area,
+			keys::PLATEN_AREA_SECTION,
+			rows(app, &area),
 		));
 	}
 	sections.push(section(
 		app,
+		Section::Adjustments,
+		keys::PLATEN_ADJUST_SECTION,
+		adjustments(app.scope()),
+	));
+	sections.push(section(
+		app,
 		Section::Output,
 		keys::PLATEN_OUTPUT_SECTION,
-		output(app),
+		rows(app, &of(Section::Output)),
 	));
+	if app.detail == Detail::Advanced && app.form.caps.is_some() {
+		sections.push(section(
+			app,
+			Section::Device,
+			keys::PLATEN_DEVICE_SECTION,
+			device_options(app, &of(Section::Device)),
+		));
+	}
 	scroll_view(
 		ui(keys::PLATEN_APP_REGION_SETTINGS),
 		column(sections)
@@ -142,13 +192,14 @@ fn body(app: &Platen) -> Element<Msg> {
 	.min_width(Dim::Px(0.0))
 }
 
+/// The Adjustments section: a placeholder until WP-PLT-24. It takes the scope so the real section binds to the active
+/// selection, or to the default when nothing is selected, without the column changing shape.
+fn adjustments(_scope: Scope) -> Vec<Element<Msg>> {
+	vec![hint(ui(keys::PLATEN_ADJUST_PENDING))]
+}
+
 /// A collapsible section: its heading and, when open, `controls`.
-fn section(
-	app: &Platen,
-	which: Section,
-	title: crate::i18n::Key,
-	controls: Vec<Element<Msg>>,
-) -> Element<Msg> {
+fn section(app: &Platen, which: Section, title: Key, controls: Vec<Element<Msg>>) -> Element<Msg> {
 	let open = app.is_open(which);
 	let mut parts = vec![Element::from(SectionHeader::new(
 		ui(title),
@@ -169,150 +220,148 @@ fn section(
 	column(parts).gap(Space::S1).align(Align::Stretch)
 }
 
-fn on_off(label: crate::i18n::Key, on: bool, message: fn(bool) -> Msg) -> Element<Msg> {
+/// The elements of `controls`, each keyed by its id so focus and state stay with a control as others come and go.
+fn rows(app: &Platen, controls: &[&Control]) -> Vec<Element<Msg>> {
+	controls
+		.iter()
+		.map(|control| control_row(app, control).key(control.id()))
+		.collect()
+}
+
+fn on_off(label: Key, on: bool, message: fn(bool) -> Msg) -> Element<Msg> {
 	Switch::new(ui(label), on).on_change(message).into()
 }
 
-/// The Scan section: S1 to S6.
-fn scan(app: &Platen) -> Vec<Element<Msg>> {
-	let advanced = app.detail == Detail::Advanced;
-	let mut rows = vec![field(
-		keys::PLATEN_SCAN_KIND_LABEL,
-		segmented(
-			ui(keys::PLATEN_SCAN_KIND_LABEL),
-			[
-				ui(keys::PLATEN_SCAN_KIND_PHOTO),
-				ui(keys::PLATEN_SCAN_KIND_DOCUMENT),
-			],
-			usize::from(app.kind == Kind::Document),
-			|index| {
-				Msg::Kind(if index == 0 {
-					Kind::Photo
-				} else {
-					Kind::Document
-				})
-			},
+/// A number field standing in for the toolkit's `NumberField` (PLT-75): a text field that keeps what is typed, applies it
+/// when it reads as a number and tidies it when the field is left. When `NumberField` arrives this is the one function to
+/// swap; callers pass the same name, text, enabled flag and message.
+fn number(
+	app: &Platen,
+	which: NumberField,
+	name: UiText,
+	shown: String,
+	enabled: bool,
+) -> Element<Msg> {
+	let key = which.key();
+	let text = app.form.draft_or(&key, || shown);
+	let invalid =
+		app.form.drafts.contains_key(&key) && text.trim().replace(',', ".").parse::<f64>().is_err();
+	let on_change = which.clone();
+	Element::from(
+		TextField::new(name, text)
+			.invalid(invalid)
+			.on_change(move |text| Msg::Number(on_change.clone(), text))
+			.on_blur(Msg::Blur(which)),
+	)
+	.disabled(!enabled)
+}
+
+/// The control as its row.
+fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
+	let form = &app.form;
+	match control {
+		Control::Kind => field(
+			keys::PLATEN_SCAN_KIND_LABEL,
+			segmented(
+				ui(keys::PLATEN_SCAN_KIND_LABEL),
+				[
+					ui(keys::PLATEN_SCAN_KIND_PHOTO),
+					ui(keys::PLATEN_SCAN_KIND_DOCUMENT),
+				],
+				usize::from(form.kind == Kind::Document),
+				|index| {
+					Msg::Kind(if index == 0 {
+						Kind::Photo
+					} else {
+						Kind::Document
+					})
+				},
+			),
 		),
-	)];
-	// S2: shown when the device reports more than one source.
-	rows.push(field(
-		keys::PLATEN_SCAN_SOURCE_LABEL,
-		dropdown(app, Pick::Source, keys::PLATEN_SCAN_SOURCE_LABEL),
-	));
-	if app.feeder() {
-		rows.push(on_off(
-			keys::PLATEN_SCAN_DUPLEX_LABEL,
-			app.duplex,
-			Msg::Duplex,
-		));
-	}
-	rows.push(field(
-		keys::PLATEN_SCAN_COLOUR_LABEL,
-		segmented(
-			ui(keys::PLATEN_SCAN_COLOUR_LABEL),
-			[
-				ui(keys::PLATEN_SCAN_COLOUR_COLOUR),
-				ui(keys::PLATEN_SCAN_COLOUR_GREYSCALE),
-				ui(keys::PLATEN_SCAN_COLOUR_BW_SHORT),
-			],
-			app.colour,
-			Msg::Colour,
+		Control::Source => field(
+			keys::PLATEN_SCAN_SOURCE_LABEL,
+			dropdown(app, Pick::Source, keys::PLATEN_SCAN_SOURCE_LABEL),
 		),
-	));
-	if advanced {
-		rows.push(field(
+		Control::Duplex => on_off(keys::PLATEN_SCAN_DUPLEX_LABEL, form.duplex(), Msg::Duplex),
+		Control::Colour if colour_as_dropdown(form) => field(
+			keys::PLATEN_SCAN_COLOUR_LABEL,
+			dropdown(app, Pick::Mode, keys::PLATEN_SCAN_COLOUR_LABEL),
+		),
+		Control::Colour => field(
+			keys::PLATEN_SCAN_COLOUR_LABEL,
+			segmented(
+				ui(keys::PLATEN_SCAN_COLOUR_LABEL),
+				form.modes().iter().map(|mode| mode_label(mode, true)),
+				form.mode_index(),
+				Msg::Colour,
+			),
+		),
+		Control::Depth => field(
 			keys::PLATEN_SCAN_DEPTH_LABEL,
 			dropdown(app, Pick::Depth, keys::PLATEN_SCAN_DEPTH_LABEL),
-		));
-	}
-	let (width, height) = app.fixture.glass_px(app.dpi());
-	rows.push(
-		column([
-			field(
-				keys::PLATEN_SCAN_RESOLUTION_LABEL,
-				dropdown(app, Pick::Resolution, keys::PLATEN_SCAN_RESOLUTION_LABEL),
-			),
-			hint(
+		),
+		Control::Resolution => {
+			let (width, height) = form.area_px();
+			let whole = matches!(form.size, SizeChoice::Automatic | SizeChoice::WholeGlass);
+			let size = if whole {
 				t(keys::PLATEN_SCAN_RESOLUTION_HINT)
 					.arg("width", width)
 					.arg("height", height)
-					.ui(),
-			),
-		])
-		.gap(Space::S1)
-		.align(Align::Stretch),
-	);
-	rows
-}
-
-/// A text field standing in for a number field until WP-PLT-4 supplies one.
-fn number(name: UiText, value: impl Into<String>, enabled: bool) -> Element<Msg> {
-	Element::from(TextField::<Msg>::new(name, value).read_only(true)).disabled(!enabled)
-}
-
-/// The Area section: A1 to A6. The feeder shows the paper size and Straighten only.
-fn area(app: &Platen) -> Vec<Element<Msg>> {
-	let advanced = app.detail == Detail::Advanced;
-	let feeder = app.feeder();
-	let size_label = if feeder {
-		keys::PLATEN_AREA_SIZE_PAPER_LABEL
-	} else {
-		keys::PLATEN_AREA_SIZE_LABEL
-	};
-	let mut rows = vec![field(size_label, dropdown(app, Pick::Size, size_label))];
-	if !feeder {
-		if app.paper_size() {
-			rows.push(field(
-				keys::PLATEN_AREA_ORIENTATION_LABEL,
-				segmented(
-					ui(keys::PLATEN_AREA_ORIENTATION_LABEL),
-					[
-						ui(keys::PLATEN_AREA_ORIENTATION_PORTRAIT),
-						ui(keys::PLATEN_AREA_ORIENTATION_LANDSCAPE),
-					],
-					app.orientation,
-					Msg::Orientation,
-				),
-			));
-		}
-		// A3 is Advanced, or Basic when the size is Custom. With no selection it is disabled and says so.
-		if advanced || app.pick(Pick::Size) == crate::app::size::CUSTOM {
-			let cell = |key| {
-				field(key, number(ui(key), "", false))
-					.grow(1.0)
-					.min_width(Dim::Px(0.0))
+					.ui()
+			} else {
+				t(keys::PLATEN_SCAN_RESOLUTION_HINT_AREA)
+					.arg("width", width)
+					.arg("height", height)
+					.arg("size", file_size(form.estimate_bytes()))
+					.ui()
 			};
-			rows.push(
-				column([
-					caption(ui(keys::PLATEN_AREA_POSITION_LABEL)),
-					row([
-						cell(keys::PLATEN_AREA_POSITION_X),
-						cell(keys::PLATEN_AREA_POSITION_Y),
-					])
-					.gap(Space::S2),
-					row([
-						cell(keys::PLATEN_AREA_POSITION_WIDTH),
-						cell(keys::PLATEN_AREA_POSITION_HEIGHT),
-					])
-					.gap(Space::S2),
-					hint(ui(keys::PLATEN_AREA_POSITION_NONE)),
-					field(
-						keys::PLATEN_AREA_UNIT_LABEL,
-						dropdown(app, Pick::Units, keys::PLATEN_AREA_UNIT_LABEL),
-					),
-				])
-				.gap(Space::S1)
-				.align(Align::Stretch),
-			);
+			let mut parts = vec![
+				field(
+					keys::PLATEN_SCAN_RESOLUTION_LABEL,
+					dropdown(app, Pick::Resolution, keys::PLATEN_SCAN_RESOLUTION_LABEL),
+				),
+				hint(size),
+			];
+			if form.settings.resolution > 1200 {
+				parts.push(hint(ui(keys::PLATEN_SCAN_RESOLUTION_CAUTION)));
+			}
+			column(parts).gap(Space::S1).align(Align::Stretch)
 		}
-		if advanced {
-			rows.push(
-				Checkbox::new(ui(keys::PLATEN_AREA_LOCK_LABEL), app.lock)
-					.on_change(Msg::Lock)
-					.into(),
-			);
+		Control::ResolutionCustom => field(
+			keys::PLATEN_SCAN_RESOLUTION_CUSTOM_LABEL,
+			number(
+				app,
+				NumberField::Resolution,
+				ui(keys::PLATEN_SCAN_RESOLUTION_CUSTOM_LABEL),
+				form.settings.resolution.to_string(),
+				true,
+			),
+		),
+		Control::Size => {
+			let label = if form.feeder() {
+				keys::PLATEN_AREA_SIZE_PAPER_LABEL
+			} else {
+				keys::PLATEN_AREA_SIZE_LABEL
+			};
+			field(label, dropdown(app, Pick::Size, label))
 		}
-		rows.push(field(
+		Control::Orientation => field(
+			keys::PLATEN_AREA_ORIENTATION_LABEL,
+			segmented(
+				ui(keys::PLATEN_AREA_ORIENTATION_LABEL),
+				[
+					ui(keys::PLATEN_AREA_ORIENTATION_PORTRAIT),
+					ui(keys::PLATEN_AREA_ORIENTATION_LANDSCAPE),
+				],
+				usize::from(form.landscape),
+				Msg::Orientation,
+			),
+		),
+		Control::Position => position(app),
+		Control::Lock => Checkbox::new(ui(keys::PLATEN_AREA_LOCK_LABEL), form.lock)
+			.on_change(Msg::Lock)
+			.into(),
+		Control::Rotate => field(
 			keys::PLATEN_AREA_ROTATE_LABEL,
 			segmented(
 				ui(keys::PLATEN_AREA_ROTATE_LABEL),
@@ -322,67 +371,161 @@ fn area(app: &Platen) -> Vec<Element<Msg>> {
 					UiText::data("180°"),
 					UiText::data("270°"),
 				],
-				app.rotate,
+				form.rotate,
 				Msg::Rotate,
 			),
-		));
-	}
-	rows.push(
-		column([
+		),
+		Control::Straighten => column([
 			on_off(
 				keys::PLATEN_AREA_STRAIGHTEN_LABEL,
-				app.straighten,
+				form.straighten,
 				Msg::Straighten,
 			),
 			hint(ui(keys::PLATEN_AREA_STRAIGHTEN_HINT)),
 		])
 		.gap(Space::S1)
 		.align(Align::Stretch),
-	);
-	rows
-}
-
-/// The Output section: O1 to O12. O4, O6 and O11 appear when their conditions do, which the static shell never meets.
-fn output(app: &Platen) -> Vec<Element<Msg>> {
-	let advanced = app.detail == Detail::Advanced;
-	let chosen = app.pick(Pick::Format);
-	let mut rows = vec![field(
-		keys::PLATEN_OUTPUT_FORMAT_LABEL,
-		dropdown(app, Pick::Format, keys::PLATEN_OUTPUT_FORMAT_LABEL),
-	)];
-	if matches!(chosen, format::JPEG | format::PDF) {
-		rows.push(field(
+		Control::Format => {
+			let mut parts = vec![field(
+				keys::PLATEN_OUTPUT_FORMAT_LABEL,
+				dropdown(app, Pick::Format, keys::PLATEN_OUTPUT_FORMAT_LABEL),
+			)];
+			if form.settings.depth > 8 {
+				parts.push(hint(ui(keys::PLATEN_OUTPUT_FORMAT_DEPTH_HINT)));
+			}
+			column(parts).gap(Space::S1).align(Align::Stretch)
+		}
+		Control::Quality => field(
 			keys::PLATEN_OUTPUT_QUALITY_LABEL,
 			row([number(
+				app,
+				NumberField::Quality,
 				ui(keys::PLATEN_OUTPUT_QUALITY_LABEL),
 				t(keys::PLATEN_OUTPUT_QUALITY_VALUE)
-					.arg("quality", 90)
+					.arg("quality", form.quality)
 					.resolve(),
 				true,
 			)
 			.width(Dim::Px(88.0))]),
-		));
-	}
-	if advanced && chosen != format::JPEG {
-		rows.push(field(
+		),
+		Control::Compression => field(
 			keys::PLATEN_OUTPUT_COMPRESSION_LABEL,
 			dropdown(
 				app,
 				Pick::Compression,
 				keys::PLATEN_OUTPUT_COMPRESSION_LABEL,
 			),
-		));
+		),
+		Control::Profile => on_off(keys::PLATEN_OUTPUT_PROFILE_LABEL, form.embed, Msg::Embed),
+		Control::FileName => file_name(app),
+		Control::Counter => column([
+			caption(ui(keys::PLATEN_OUTPUT_COUNTER_LABEL)),
+			row([
+				number(
+					app,
+					NumberField::Counter,
+					ui(keys::PLATEN_OUTPUT_COUNTER_LABEL),
+					form.counter.to_string(),
+					true,
+				)
+				.grow(1.0)
+				.min_width(Dim::Px(0.0)),
+				field(
+					keys::PLATEN_OUTPUT_COUNTER_DIGITS,
+					dropdown(app, Pick::Digits, keys::PLATEN_OUTPUT_COUNTER_DIGITS),
+				)
+				.grow(1.0)
+				.min_width(Dim::Px(0.0)),
+			])
+			.gap(Space::S2)
+			.align(Align::End),
+		])
+		.gap(Space::S1)
+		.align(Align::Stretch),
+		Control::SaveTo => destination(app),
+		Control::OpenAfter => on_off(
+			keys::PLATEN_OUTPUT_OPEN_AFTER_LABEL,
+			form.open_after,
+			Msg::OpenAfter,
+		),
+		// Scanner options are drawn by `device_options`, which also draws the group headings between them.
+		Control::Device(_) => column(Vec::<Element<Msg>>::new()),
 	}
-	if advanced {
-		rows.push(on_off(
-			keys::PLATEN_OUTPUT_PROFILE_LABEL,
-			app.embed,
-			Msg::Embed,
-		));
+}
+
+/// A file size as the resolution hint shows it.
+fn file_size(bytes: u64) -> String {
+	const KB: f64 = 1024.0;
+	let bytes = bytes as f64;
+	if bytes >= KB * KB * KB {
+		t(keys::PLATEN_SCAN_SIZE_GB)
+			.arg("value", number_text(bytes / (KB * KB * KB)))
+			.resolve()
+	} else if bytes >= KB * KB {
+		t(keys::PLATEN_SCAN_SIZE_MB)
+			.arg("value", format!("{:.0}", (bytes / (KB * KB)).max(1.0)))
+			.resolve()
+	} else {
+		t(keys::PLATEN_SCAN_SIZE_KB)
+			.arg("value", format!("{:.0}", (bytes / KB).max(1.0)))
+			.resolve()
 	}
+}
+
+/// A3: X, Y, width and height in two rows, and the unit. With Size on Automatic the area is for detection to find, so
+/// the numbers are disabled and say so; otherwise typing in them makes the size Custom.
+fn position(app: &Platen) -> Element<Msg> {
+	let form = &app.form;
+	let none = form.size == SizeChoice::Automatic;
+	let decimals = |value: f64| match form.units {
+		Units::Px => format!("{value:.0}"),
+		_ => number_text(value),
+	};
+	let cell = |which: AreaField, key: Key| {
+		field(
+			key,
+			number(
+				app,
+				NumberField::Area(which),
+				ui(key),
+				decimals(form.area_value(which)),
+				!none,
+			),
+		)
+		.grow(1.0)
+		.min_width(Dim::Px(0.0))
+	};
+	let mut parts = vec![
+		caption(ui(keys::PLATEN_AREA_POSITION_LABEL)),
+		row([
+			cell(AreaField::X, keys::PLATEN_AREA_POSITION_X),
+			cell(AreaField::Y, keys::PLATEN_AREA_POSITION_Y),
+		])
+		.gap(Space::S2),
+		row([
+			cell(AreaField::Width, keys::PLATEN_AREA_POSITION_WIDTH),
+			cell(AreaField::Height, keys::PLATEN_AREA_POSITION_HEIGHT),
+		])
+		.gap(Space::S2),
+	];
+	if none {
+		parts.push(hint(ui(keys::PLATEN_AREA_POSITION_NONE)));
+	}
+	parts.push(field(
+		keys::PLATEN_AREA_UNIT_LABEL,
+		dropdown(app, Pick::Units, keys::PLATEN_AREA_UNIT_LABEL),
+	));
+	column(parts).gap(Space::S1).align(Align::Stretch)
+}
+
+/// O7 and O8: the template field with Insert, and the name it makes.
+fn file_name(app: &Platen) -> Element<Msg> {
 	let template = Element::from(
-		TextField::new(ui(keys::PLATEN_OUTPUT_NAME_LABEL), app.template.clone())
-			.on_change(Msg::Template),
+		TextField::new(
+			ui(keys::PLATEN_OUTPUT_NAME_LABEL),
+			app.form.template.clone(),
+		)
+		.on_change(Msg::Template),
 	)
 	.grow(1.0)
 	.min_width(Dim::Px(0.0));
@@ -392,60 +535,39 @@ fn output(app: &Platen) -> Vec<Element<Msg>> {
 			.on_press(Msg::Noop),
 	)
 	.shrink(0.0);
-	let name = app.next_name();
-	rows.push(
-		column([
-			field(
-				keys::PLATEN_OUTPUT_NAME_LABEL,
-				row([template, insert]).gap(Space::S2).align(Align::Center),
-			),
-			Element::from(Label::new(UiText::data(name)).style("code-inline"))
-				.width(Dim::Percent(100.0)),
-		])
-		.gap(Space::S1)
-		.align(Align::Stretch),
-	);
-	if advanced {
-		rows.push(
-			column([
-				caption(ui(keys::PLATEN_OUTPUT_COUNTER_LABEL)),
-				row([
-					number(
-						ui(keys::PLATEN_OUTPUT_COUNTER_LABEL),
-						app.fixture.counter.0.to_string(),
-						true,
-					)
-					.grow(1.0)
-					.min_width(Dim::Px(0.0)),
-					field(
-						keys::PLATEN_OUTPUT_COUNTER_DIGITS,
-						dropdown(app, Pick::Digits, keys::PLATEN_OUTPUT_COUNTER_DIGITS),
-					)
-					.grow(1.0)
-					.min_width(Dim::Px(0.0)),
-				])
-				.gap(Space::S2)
-				.align(Align::End),
-			])
-			.gap(Space::S1)
-			.align(Align::Stretch),
-		);
-	}
+	column([
+		field(
+			keys::PLATEN_OUTPUT_NAME_LABEL,
+			row([template, insert]).gap(Space::S2).align(Align::Center),
+		),
+		Element::from(Label::new(UiText::data(app.form.next_name())).style("code-inline"))
+			.width(Dim::Percent(100.0)),
+	])
+	.gap(Space::S1)
+	.align(Align::Stretch)
+}
+
+/// O10: the folder, with the recent folders and a reset in Advanced.
+fn destination(app: &Platen) -> Element<Msg> {
 	let folder = Element::from(
-		TextField::new(ui(keys::PLATEN_OUTPUT_FOLDER_LABEL), app.folder.clone())
-			.on_change(Msg::Folder),
+		TextField::new(
+			ui(keys::PLATEN_OUTPUT_FOLDER_LABEL),
+			app.form.folder.clone(),
+		)
+		.on_change(Msg::Folder)
+		.on_blur(Msg::FolderDone),
 	)
 	.grow(1.0)
 	.min_width(Dim::Px(0.0));
 	let browse =
 		Element::from(Button::new(ui(keys::PLATEN_OUTPUT_FOLDER_BROWSE)).on_press(Msg::Noop))
 			.shrink(0.0);
-	let mut destination = vec![field(
+	let mut parts = vec![field(
 		keys::PLATEN_OUTPUT_FOLDER_LABEL,
 		row([folder, browse]).gap(Space::S2).align(Align::Center),
 	)];
-	if advanced {
-		destination.push(
+	if app.detail == Detail::Advanced {
+		parts.push(
 			row([
 				dropdown(app, Pick::Recent, keys::PLATEN_OUTPUT_FOLDER_RECENT)
 					.grow(1.0)
@@ -454,7 +576,7 @@ fn output(app: &Platen) -> Vec<Element<Msg>> {
 					Button::new(ui(keys::PLATEN_OUTPUT_FOLDER_RESET))
 						.variant(ButtonVariant::Ghost)
 						.accessible_name(ui(keys::PLATEN_OUTPUT_FOLDER_RESET_A11Y))
-						.on_press(Msg::Folder(app.fixture.default_folder.to_string())),
+						.on_press(Msg::Folder(app.form.default_folder.clone())),
 				)
 				.shrink(0.0),
 			])
@@ -462,11 +584,241 @@ fn output(app: &Platen) -> Vec<Element<Msg>> {
 			.align(Align::Center),
 		);
 	}
-	rows.push(column(destination).gap(Space::S1).align(Align::Stretch));
-	rows.push(on_off(
-		keys::PLATEN_OUTPUT_OPEN_AFTER_LABEL,
-		app.open_after,
-		Msg::OpenAfter,
-	));
+	column(parts).gap(Space::S1).align(Align::Stretch)
+}
+
+// ----- Scanner options ------------------------------------------------------------------------------------------
+
+/// The ids of the options a scanner has that act inside the scanner before Platen's own adjustments (`docs/ui.md`).
+const NATIVE: [&str; 5] = ["brightness", "contrast", "threshold", "sharpen", "gamma"];
+
+/// The Scanner options section: the device's own options in its order, under its own group headings, then a line about
+/// the ones that are inactive now.
+fn device_options(app: &Platen, controls: &[&Control]) -> Vec<Element<Msg>> {
+	let Some(caps) = &app.form.caps else {
+		return Vec::new();
+	};
+	let mut rows: Vec<Element<Msg>> = Vec::new();
+	let mut group: Option<&str> = None;
+	for control in controls {
+		let Control::Device(id) = control else {
+			continue;
+		};
+		let Some(option) = caps.device_options.iter().find(|o| o.id == *id) else {
+			continue;
+		};
+		if option.group.as_deref() != group {
+			group = option.group.as_deref();
+			if let Some(title) = group {
+				rows.push(
+					Element::from(
+						Label::new(UiText::data(title.to_string()))
+							.style("ui-base")
+							.tone(LabelTone::Bright),
+					)
+					.width(Dim::Percent(100.0)),
+				);
+			}
+		}
+		rows.push(device_option(app, option).key(control.id()));
+	}
+	if controls.is_empty() {
+		rows.push(hint(ui(keys::PLATEN_DEVICE_EMPTY)));
+	}
+	let inactive = caps.device_options.iter().filter(|o| !o.active).count();
+	if inactive > 0 {
+		rows.push(hint(
+			t(keys::PLATEN_DEVICE_INACTIVE).arg("count", inactive).ui(),
+		));
+	}
 	rows
+}
+
+/// One scanner option as its control, with its description as the tooltip and a hint where `docs/ui.md` asks for one.
+fn device_option(app: &Platen, option: &DeviceOption) -> Element<Msg> {
+	let form = &app.form;
+	let id = option.id.clone();
+	let title = UiText::data(option.title.clone());
+	let value = form.option_value(&id);
+	let auto = option.auto && form.auto_options.contains(&id);
+	let mut hints: Vec<UiText> = Vec::new();
+	let control: Element<Msg> =
+		if option.read_only {
+			let shown = value.as_ref().map(option_text).unwrap_or_default();
+			field_text(
+				title.clone(),
+				Element::from(Label::new(UiText::data(shown)).style("ui-base"))
+					.width(Dim::Percent(100.0)),
+			)
+		} else {
+			match (option.kind, &option.constraint) {
+				(OptionKind::Action, _) => {
+					Element::from(Button::new(title.clone()).on_press(Msg::Action(id.clone())))
+						.width(Dim::Percent(100.0))
+				}
+				(OptionKind::Bool, _) => {
+					let set = id.clone();
+					Switch::new(
+						title.clone(),
+						matches!(value, Some(OptionValue::Bool(true))),
+					)
+					.on_change(move |on| Msg::Option(set.clone(), OptionValue::Bool(on)))
+					.into()
+				}
+				(
+					OptionKind::Int | OptionKind::Number,
+					Constraint::IntList(_) | Constraint::NumberList(_),
+				) => {
+					let entries = list_values(&option.constraint, option.kind);
+					let current = value.as_ref().and_then(OptionValue::as_f64);
+					let selected = entries
+						.iter()
+						.position(|entry| Some(entry.as_f64().unwrap_or(f64::NAN)) == current);
+					field_text(
+						title.clone(),
+						option_dropdown(app, option, &entries, selected),
+					)
+				}
+				(OptionKind::Text, Constraint::TextList(list)) => {
+					let entries: Vec<OptionValue> =
+						list.iter().cloned().map(OptionValue::Text).collect();
+					let selected = value
+						.as_ref()
+						.and_then(|v| entries.iter().position(|entry| entry == v));
+					field_text(
+						title.clone(),
+						option_dropdown(app, option, &entries, selected),
+					)
+				}
+				(OptionKind::Int | OptionKind::Number, constraint) => {
+					if let Constraint::Range { min, max, .. } = constraint {
+						hints.push(
+							t(keys::PLATEN_DEVICE_RANGE)
+								.arg("min", number_text(*min))
+								.arg("max", number_text(*max))
+								.arg("unit", option.unit.suffix())
+								.ui(),
+						);
+					} else if !option.unit.suffix().is_empty() {
+						hints.push(UiText::data(option.unit.suffix()));
+					}
+					let shown = value.as_ref().map(option_text).unwrap_or_default();
+					field_text(
+						title.clone(),
+						number(
+							app,
+							NumberField::Option(id.clone()),
+							title.clone(),
+							shown,
+							!auto,
+						),
+					)
+				}
+				(OptionKind::Text, _) => {
+					let set = id.clone();
+					let shown = value
+						.as_ref()
+						.and_then(|v| v.as_text())
+						.unwrap_or_default()
+						.to_string();
+					field_text(
+						title.clone(),
+						Element::from(TextField::new(title.clone(), shown).on_change(
+							move |text| Msg::Option(set.clone(), OptionValue::Text(text)),
+						))
+						.disabled(auto),
+					)
+				}
+			}
+		};
+	let mut parts = vec![control];
+	if option.auto && !option.read_only {
+		let set = id.clone();
+		parts.push(
+			Checkbox::new(
+				t(keys::PLATEN_DEVICE_AUTO_NAMED)
+					.arg("option", &option.title)
+					.ui(),
+				auto,
+			)
+			.on_change(move |on| Msg::OptionAuto(set.clone(), on))
+			.into(),
+		);
+		hints.push(ui(keys::PLATEN_DEVICE_AUTO_HINT));
+	}
+	if NATIVE.contains(&option.id.as_str()) {
+		hints.push(ui(keys::PLATEN_DEVICE_NATIVE));
+	}
+	parts.extend(hints.into_iter().map(hint));
+	let element = column(parts).gap(Space::S1).align(Align::Stretch);
+	if option.description.trim().is_empty() {
+		element
+	} else {
+		tooltip(
+			element,
+			TooltipContent::new(title).description(UiText::data(option.description.clone())),
+		)
+	}
+}
+
+/// The values of a list constraint, as option values of the option's own kind.
+fn list_values(constraint: &Constraint, kind: OptionKind) -> Vec<OptionValue> {
+	match constraint {
+		Constraint::IntList(list) => list
+			.iter()
+			.map(|v| match kind {
+				OptionKind::Number => OptionValue::Number(*v as f64),
+				_ => OptionValue::Int(*v),
+			})
+			.collect(),
+		Constraint::NumberList(list) => list
+			.iter()
+			.map(|v| match kind {
+				OptionKind::Int => OptionValue::Int(v.round() as i64),
+				_ => OptionValue::Number(*v),
+			})
+			.collect(),
+		_ => Vec::new(),
+	}
+}
+
+/// A value as a field or a read-only label shows it.
+fn option_text(value: &OptionValue) -> String {
+	match value {
+		OptionValue::Bool(on) => on.to_string(),
+		OptionValue::Int(v) => v.to_string(),
+		OptionValue::Number(v) => number_text(*v),
+		OptionValue::Text(v) => v.clone(),
+	}
+}
+
+/// A dropdown over a scanner option's list of values.
+fn option_dropdown(
+	app: &Platen,
+	option: &DeviceOption,
+	entries: &[OptionValue],
+	selected: Option<usize>,
+) -> Element<Msg> {
+	let id = option.id.clone();
+	let shown = app.open_option.as_ref() == Some(&id);
+	let (open_id, set_id) = (id.clone(), id);
+	let values = entries.to_vec();
+	let mut dropdown = Dropdown::new(
+		UiText::data(option.title.clone()),
+		entries
+			.iter()
+			.map(|entry| DropdownOption::new(UiText::data(option_text(entry)))),
+	)
+	.selected(selected)
+	.open(shown)
+	.on_open_change(move |open| Msg::OpenOption(open_id.clone(), open))
+	.on_select(move |index| match values.get(index) {
+		Some(value) => Msg::Option(set_id.clone(), value.clone()),
+		None => Msg::Noop,
+	});
+	if selected.is_none() {
+		dropdown = dropdown.placeholder(UiText::data(String::new()));
+	}
+	let element: Element<Msg> = dropdown.into();
+	element.disabled(app.form.auto_options.contains(&option.id))
 }

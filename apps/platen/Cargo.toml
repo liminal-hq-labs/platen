@@ -41,6 +41,12 @@ lintel-tokens = { path = "../../../lintel/crates/lintel-tokens" }
 lintel-widgets = { path = "../../../lintel/crates/lintel-widgets" }
 # The accessibility node types the app-local widgets describe themselves with; the version Lintel's core uses.
 accesskit = "=0.25.2"
+# The scan model and the backend seam (PLT-4); the app names no SANE type.
+platen-core = { path = "../../crates/platen-core" }
+platen-backend = { path = "../../crates/platen-backend" }
+# Per-scanner settings files (PLT-17).
+serde = { version = "1", features = ["derive"] }
+toml = "1"
 
 [build-dependencies]
 # Decodes the window icon's PNG into raw pixels at build time (PLT-70), so the binary carries no decoder.

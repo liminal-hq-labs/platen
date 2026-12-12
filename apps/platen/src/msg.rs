@@ -7,7 +7,11 @@
 //! choices the static shell can already make.
 
 use lintel_widgets::menu_model::MenuEvent;
+use platen_backend::BackendEvent;
+use platen_core::{OptionId, OptionValue};
 
+use crate::backend::Handoff;
+use crate::settings::AreaField;
 use crate::theme::ThemeChoice;
 
 /// How many controls the settings column shows (PLT-31): Advanced shows all of them, Basic the filtered view.
@@ -20,7 +24,8 @@ pub enum Detail {
 }
 
 /// What is being scanned. It only supplies defaults.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Kind {
 	/// A photograph.
 	Photo,
@@ -55,10 +60,10 @@ pub enum Section {
 	Area,
 	/// The software adjustments (from P6).
 	Adjustments,
-	/// The device's own options (Advanced only).
-	Device,
 	/// Format, naming, destination.
 	Output,
+	/// The device's own options (Advanced only, last: the list is long and device-made, PLT-66).
+	Device,
 }
 
 impl Section {
@@ -67,8 +72,8 @@ impl Section {
 		Section::Scan,
 		Section::Area,
 		Section::Adjustments,
-		Section::Device,
 		Section::Output,
+		Section::Device,
 	];
 }
 
@@ -81,6 +86,8 @@ pub enum Pick {
 	Preset,
 	/// The source of the original.
 	Source,
+	/// The colour mode, when there are too many for a segmented switch.
+	Mode,
 	/// The bit depth.
 	Depth,
 	/// The resolution.
@@ -105,7 +112,35 @@ pub enum Pick {
 
 impl Pick {
 	/// How many dropdowns there are.
-	pub const COUNT: usize = 13;
+	pub const COUNT: usize = 14;
+}
+
+/// A number typed into a field: the field it belongs to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NumberField {
+	/// One of the four Area numbers.
+	Area(AreaField),
+	/// The typed resolution.
+	Resolution,
+	/// JPEG quality.
+	Quality,
+	/// The next file number.
+	Counter,
+	/// A scanner option that takes a number.
+	Option(OptionId),
+}
+
+impl NumberField {
+	/// The key its draft text is kept under.
+	pub fn key(&self) -> String {
+		match self {
+			NumberField::Area(field) => field.key().to_string(),
+			NumberField::Resolution => "scan.resolution".to_string(),
+			NumberField::Quality => "output.quality".to_string(),
+			NumberField::Counter => "output.counter".to_string(),
+			NumberField::Option(id) => format!("device.{id}"),
+		}
+	}
 }
 
 /// A message to the app.
@@ -161,4 +196,24 @@ pub enum Msg {
 	Scan,
 	/// Quit.
 	Quit,
+	/// The backend thread started; the model takes it.
+	BackendStarted(Handoff),
+	/// The backend thread said something.
+	Backend(BackendEvent),
+	/// Search for scanners again.
+	Refresh,
+	/// A number field was typed in.
+	Number(NumberField, String),
+	/// A number field lost the keyboard focus: what was typed is kept, tidied.
+	Blur(NumberField),
+	/// The folder field lost the keyboard focus.
+	FolderDone,
+	/// A scanner option was set.
+	Option(OptionId, OptionValue),
+	/// A scanner option's Auto box was ticked or cleared.
+	OptionAuto(OptionId, bool),
+	/// A scanner's button option was pressed.
+	Action(OptionId),
+	/// A scanner option's dropdown opened or closed.
+	OpenOption(OptionId, bool),
 }

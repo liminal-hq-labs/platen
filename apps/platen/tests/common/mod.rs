@@ -15,6 +15,7 @@ use lintel_tokens::ThemeId;
 use platen_app::Platen;
 use platen_app::i18n;
 use platen_app::msg::{Detail, Msg};
+use platen_backend::{MOCK_FLATBED, MockBackend};
 
 /// The window's default logical size.
 pub const SIZE: (f64, f64) = (1120.0, 720.0);
@@ -27,9 +28,19 @@ pub fn locale_turn() -> std::sync::MutexGuard<'static, ()> {
 	LOCALE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The app as it opens, in `detail`, at `height` (which the toolkit does not report, so the app is told).
+/// The app with `device` of the mock backend open (no thread, no disk), in `detail`, at `height` (which the toolkit does not
+/// report, so the app is told). The date is fixed so file names repeat.
+pub fn app_with(device: &str, detail: Detail, height: f64) -> Platen {
+	Platen::new()
+		.with_detail(detail)
+		.with_height(height as f32)
+		.with_date("2026-12-12".to_string())
+		.with_scanner(&mut MockBackend::new(), device)
+}
+
+/// The app as it opens in the tests: "Mock Flatbed", which has a bit depth to choose and a single source.
 pub fn app(detail: Detail, height: f64) -> Platen {
-	Platen::new().with_detail(detail).with_height(height as f32)
+	app_with(MOCK_FLATBED, detail, height)
 }
 
 /// `app` in the harness at `width` by `height`.

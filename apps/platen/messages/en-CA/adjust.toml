@@ -1,9 +1,7 @@
-# The Adjustments and Scanner options sections.
+# The Adjustments section.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 "platen.adjust.section" = "Adjustments"
 "platen.adjust.pending" = "Adjustments are not available yet."
-"platen.device.section" = "Scanner options"
-"platen.device.empty" = "This scanner reports no further options."

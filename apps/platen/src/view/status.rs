@@ -14,6 +14,7 @@ use lintel_widgets::status_bar::StatusBar;
 
 use super::parts::{Dot, StatusStop};
 use crate::app::Platen;
+use crate::backend::State;
 use crate::i18n::{keys, t, ui};
 use crate::layout::STATUS_HEIGHT;
 use crate::msg::{Msg, Pick};
@@ -21,20 +22,37 @@ use crate::view::options::options;
 
 /// The status bar.
 pub fn bar(app: &Platen) -> Element<Msg> {
-	let state = t(keys::PLATEN_STATE_STATUS_SCANNER)
-		.arg("scanner", app.fixture.scanner)
-		.arg("state", ui(keys::PLATEN_SCANNER_STATUS_READY).resolve())
-		.resolve();
+	let word = ui(match app.state {
+		State::Ready => keys::PLATEN_SCANNER_STATUS_READY,
+		State::Busy => keys::PLATEN_SCANNER_STATUS_BUSY,
+		State::Offline => keys::PLATEN_SCANNER_STATUS_OFFLINE,
+		State::Opening => keys::PLATEN_SCANNER_STATUS_OPENING,
+		State::None => keys::PLATEN_SCANNER_STATUS_NONE,
+	})
+	.resolve();
+	let state = match app.scanner_name() {
+		Some(name) if app.state != State::None => t(keys::PLATEN_STATE_STATUS_SCANNER)
+			.arg("scanner", name)
+			.arg("state", word)
+			.resolve(),
+		_ => word,
+	};
+	let dot = match app.state {
+		State::Ready => Dot::Ready,
+		State::Busy | State::Opening => Dot::Busy,
+		State::Offline => Dot::Offline,
+		State::None => Dot::Idle,
+	};
 	let format = options(app, Pick::Format)[app.pick(Pick::Format)].resolve();
 	let output = t(keys::PLATEN_STATE_STATUS_OUTPUT)
 		.arg("format", format)
 		.arg("dpi", app.dpi())
-		.arg("folder", &app.folder)
+		.arg("folder", &app.form.folder)
 		.resolve();
 	let bar = StatusBar::new()
 		.start(
 			row([
-				Dot::Ready.into(),
+				dot.into(),
 				Label::new(UiText::data(state.clone()))
 					.style("ui-sm")
 					.into(),

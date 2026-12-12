@@ -127,17 +127,25 @@ pub(crate) fn hint(text: UiText) -> Element<Msg> {
 
 /// The dropdown for `pick`, named `name`, with its list from [`options::options`].
 pub(crate) fn dropdown(app: &Platen, pick: Pick, name: Key) -> Element<Msg> {
-	Dropdown::new(
+	let listed = options::options(app, pick);
+	let selected = match pick {
+		Pick::Scanner if app.device.is_none() => None,
+		_ => Some(app.pick(pick)),
+	};
+	let mut dropdown = Dropdown::new(
 		ui(name),
-		options::options(app, pick)
-			.into_iter()
-			.map(DropdownOption::new),
+		listed.into_iter().enumerate().map(|(index, label)| {
+			DropdownOption::new(label).disabled(options::disabled(app, pick, index))
+		}),
 	)
-	.selected(Some(app.pick(pick)))
+	.selected(selected)
 	.open(app.open_pick == Some(pick))
 	.on_open_change(move |open| Msg::Open(pick, open))
-	.on_select(move |index| Msg::Pick(pick, index))
-	.into()
+	.on_select(move |index| Msg::Pick(pick, index));
+	if pick == Pick::Scanner {
+		dropdown = dropdown.placeholder(ui(keys::PLATEN_SCANNER_NONE));
+	}
+	dropdown.into()
 }
 
 /// The padding the column's rows use.

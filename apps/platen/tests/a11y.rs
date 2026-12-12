@@ -92,14 +92,14 @@ fn f6_walks_settings_preview_status_and_wraps() {
 	);
 	f6(&mut ui);
 	assert!(
-		focused(&mut ui).starts_with("Brother MFC-L8610CDW"),
+		focused(&mut ui).starts_with("Platen Mock Flatbed"),
 		"status next"
 	);
 	f6(&mut ui);
 	assert_eq!(focused(&mut ui), "Scanner", "wraps to settings");
 	shift_f6(&mut ui);
 	assert!(
-		focused(&mut ui).starts_with("Brother MFC-L8610CDW"),
+		focused(&mut ui).starts_with("Platen Mock Flatbed"),
 		"Shift+F6 goes back to status"
 	);
 }

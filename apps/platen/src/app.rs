@@ -3,9 +3,11 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! [`Platen`] is the app: the model of the static shell, `update` and the `App` hooks. The view is in [`crate::view`].
-//! Everything it shows comes from a [`Fixture`]; the settings the person can already change (the detail, the kind, the
-//! dropdowns, the switches, the open sections) live here and take effect at once, but nothing is scanned.
+//! [`Platen`] is the app: the model, `update` and the `App` hooks. The view is in [`crate::view`]. The settings column's values
+//! and rules are in [`crate::settings`]; the scanner is behind a [`BackendThread`] started on the first frame (PLT-6), whose
+//! events come back as messages. Nothing here names a scanner.
+
+use std::path::PathBuf;
 
 use lintel_core::app::App;
 use lintel_core::appearance::Appearance;
@@ -13,78 +15,44 @@ use lintel_core::element::Element;
 use lintel_core::task::{Command, Task};
 use lintel_i18n::UiText;
 use lintel_widgets::menu_model::MenuState;
+use platen_backend::{
+	Backend, BackendCommand, BackendEvent, BackendThread, DeviceInfo, DeviceKind,
+};
+use platen_core::{OptionId, OptionKind, OptionValue};
 
-use crate::fixture::{BROTHER, Fixture};
+use crate::backend::{self, Factory, State};
 use crate::i18n::{keys, ui};
 use crate::layout::{self, Layout};
-use crate::msg::{Detail, Kind, Msg, Pane, Pick, Section, View};
+use crate::msg::{Detail, Msg, NumberField, Pane, Pick, Section, View};
+use crate::settings::persist::{self, Problem};
+use crate::settings::{Form, Notice, Scope, Units};
 use crate::theme::{self, ThemeChoice};
 
 /// The detail the window opens in. Advanced is the owner's daily mode (PLT-31), and there is no settings file to remember
 /// the choice yet (WP-PLT-20), so Advanced is the default until there is. One line to swap.
 pub const DEFAULT_DETAIL: Detail = Detail::Advanced;
 
-/// The position of "Automatic" and the paper sizes in the size dropdown.
-pub mod size {
-	/// Automatic detection.
-	pub const AUTOMATIC: usize = 0;
-	/// The whole glass.
-	pub const WHOLE_GLASS: usize = 1;
-	/// Letter paper.
-	pub const LETTER: usize = 2;
-	/// A4 paper.
-	pub const A4: usize = 3;
-	/// A 4 × 6 in photo.
-	pub const PHOTO: usize = 4;
-	/// A size drawn by hand.
-	pub const CUSTOM: usize = 5;
-}
-
-/// The positions in the format dropdown.
-pub mod format {
-	/// JPEG.
-	pub const JPEG: usize = 0;
-	/// PNG.
-	pub const PNG: usize = 1;
-	/// TIFF.
-	pub const TIFF: usize = 2;
-	/// PDF.
-	pub const PDF: usize = 3;
-}
-
-/// The positions in the source dropdown.
-pub mod source {
-	/// The flatbed.
-	pub const FLATBED: usize = 0;
-	/// The document feeder.
-	pub const FEEDER: usize = 1;
-}
-
 /// The Platen window's model.
 pub struct Platen {
-	pub(crate) fixture: &'static Fixture,
+	pub(crate) form: Form,
+	pub(crate) devices: Vec<DeviceInfo>,
+	pub(crate) device: Option<usize>,
+	pub(crate) state: State,
 	pub(crate) detail: Detail,
-	pub(crate) kind: Kind,
-	pub(crate) colour: usize,
-	pub(crate) duplex: bool,
-	pub(crate) orientation: usize,
-	pub(crate) rotate: usize,
-	pub(crate) straighten: bool,
-	pub(crate) lock: bool,
-	pub(crate) embed: bool,
-	pub(crate) open_after: bool,
 	pub(crate) view: View,
 	pub(crate) pane: Pane,
 	pub(crate) sections: [bool; 5],
 	pub(crate) picks: [usize; Pick::COUNT],
 	pub(crate) open_pick: Option<Pick>,
-	pub(crate) template: String,
-	pub(crate) folder: String,
+	pub(crate) open_option: Option<OptionId>,
 	pub(crate) width: f32,
 	pub(crate) height: f32,
 	pub(crate) menus: MenuState,
 	pub(crate) choice: ThemeChoice,
 	pub(crate) appearance: Appearance,
+	thread: Option<BackendThread>,
+	factory: Option<Factory>,
+	config_dir: Option<PathBuf>,
 	quit: bool,
 }
 
@@ -95,39 +63,33 @@ impl Default for Platen {
 }
 
 impl Platen {
-	/// The window as it opens: Idle, a scanner ready, no preview yet.
+	/// The window as it opens: no scanner yet, the Output settings live. Nothing is read from or written to disk until
+	/// [`Platen::with_config_dir`], so a test never touches the person's settings.
 	pub fn new() -> Platen {
-		let fixture = &BROTHER;
-		let mut app = Platen {
-			fixture,
+		let mut picks = [0; Pick::COUNT];
+		picks[Pick::Sensitivity as usize] = 1;
+		Platen {
+			form: Form::new(),
+			devices: Vec::new(),
+			device: None,
+			state: State::None,
 			detail: DEFAULT_DETAIL,
-			kind: Kind::Photo,
-			colour: 0,
-			duplex: false,
-			orientation: 0,
-			rotate: 0,
-			straighten: true,
-			lock: false,
-			embed: false,
-			open_after: false,
 			view: View::Glass,
 			pane: Pane::Settings,
 			sections: [true, true, false, true, true],
-			picks: [0; Pick::COUNT],
+			picks,
 			open_pick: None,
-			template: fixture.template.to_string(),
-			folder: fixture.folder.to_string(),
+			open_option: None,
 			width: layout::DEFAULT_SIZE.0 as f32,
 			height: layout::DEFAULT_SIZE.1 as f32,
 			menus: MenuState::default(),
 			choice: ThemeChoice::System,
 			appearance: Appearance::default(),
+			thread: None,
+			factory: None,
+			config_dir: None,
 			quit: false,
-		};
-		app.apply_kind(Kind::Photo);
-		app.picks[Pick::Digits as usize] = fixture.counter.1 - 2;
-		app.picks[Pick::Sensitivity as usize] = 1;
-		app
+		}
 	}
 
 	/// The window opens in `detail`.
@@ -151,9 +113,88 @@ impl Platen {
 		self
 	}
 
+	/// Keeps each scanner's settings under `dir` (`scanners/<slug>.toml`) and remembers the scanner used last.
+	#[must_use]
+	pub fn with_config_dir(mut self, dir: PathBuf) -> Platen {
+		self.config_dir = Some(dir);
+		self
+	}
+
+	/// The date the next file name carries.
+	#[must_use]
+	pub fn with_date(mut self, date: String) -> Platen {
+		self.form.date = date;
+		self
+	}
+
+	/// Whether the locale's paper is Letter (it comes first in Size and is the Document default) or A4.
+	#[must_use]
+	pub fn with_letter_paper(mut self, letter: bool) -> Platen {
+		self.form.letter_first = letter;
+		self
+	}
+
+	/// The backend starts on the first frame, built by `factory` on its own thread.
+	#[must_use]
+	pub fn with_backend_factory(
+		mut self,
+		factory: impl FnOnce() -> Box<dyn Backend> + Send + 'static,
+	) -> Platen {
+		self.factory = Some(Box::new(factory));
+		self
+	}
+
+	/// Uses an already started backend thread (tests start one over a channel and feed its events back).
+	#[must_use]
+	pub fn with_backend_thread(mut self, thread: BackendThread) -> Platen {
+		self.thread = Some(thread);
+		self
+	}
+
+	/// Opens device `id` of `backend` now, on the calling thread, as the first scanner (tests and evidence use this to get a
+	/// column with no waiting). No thread is started, so commands to the scanner go nowhere: a source change does not
+	/// reload. Use [`Platen::with_backend_thread`] for the whole flow.
+	#[must_use]
+	pub fn with_scanner(mut self, backend: &mut dyn Backend, id: &str) -> Platen {
+		if let Ok(devices) = backend.discover() {
+			self.devices = devices
+				.into_iter()
+				.filter(|d| d.kind == DeviceKind::Scanner)
+				.collect();
+		}
+		self.device = self.devices.iter().position(|d| d.id.0 == id);
+		if let Some(index) = self.device
+			&& let Ok(mut open) = backend.open(&self.devices[index].id)
+			&& let Ok(caps) = open.capabilities()
+		{
+			self.opened(caps.normalised());
+		}
+		self
+	}
+
 	/// The detail now shown.
 	pub fn detail(&self) -> Detail {
 		self.detail
+	}
+
+	/// The form behind the column.
+	pub fn form(&self) -> &Form {
+		&self.form
+	}
+
+	/// What the Area and Adjustments sections are editing. There are no selections yet, so it is always the default.
+	pub fn scope(&self) -> Scope {
+		Scope::Default
+	}
+
+	/// The scanners found, as the dropdown lists them.
+	pub fn devices(&self) -> &[DeviceInfo] {
+		&self.devices
+	}
+
+	/// The scanner's state.
+	pub fn state(&self) -> State {
+		self.state
 	}
 
 	/// The tab the stacked layout shows.
@@ -168,7 +209,25 @@ impl Platen {
 
 	/// The position chosen in dropdown `pick`.
 	pub fn pick(&self, pick: Pick) -> usize {
-		self.picks[pick as usize]
+		let form = &self.form;
+		match pick {
+			Pick::Scanner => self.device.unwrap_or(0),
+			Pick::Source => form.source_entry(),
+			Pick::Mode => form.mode_index(),
+			Pick::Depth => form
+				.depths()
+				.iter()
+				.position(|depth| *depth == form.settings.depth)
+				.unwrap_or(0),
+			Pick::Resolution => form.resolution_index(),
+			Pick::Size => form.size_index(),
+			Pick::Units => form.units.index(),
+			Pick::Format => form.format.index(),
+			Pick::Compression => form.compression,
+			Pick::Digits => form.digits - 2,
+			Pick::Recent => form.recent_index(),
+			Pick::Preset | Pick::Sensitivity | Pick::Zoom => self.picks[pick as usize],
+		}
 	}
 
 	/// Whether the window is short enough that the header loses the preset row and the footer its summary line.
@@ -191,71 +250,323 @@ impl Platen {
 		self.quit
 	}
 
-	/// Applies the defaults of `kind` (`docs/ui.md`, "Kinds"). A hand-set value is not discarded without the undo toast that
-	/// a later package adds.
-	fn apply_kind(&mut self, kind: Kind) {
-		self.kind = kind;
-		let resolution = match kind {
-			Kind::Photo => 300,
-			Kind::Document => 200,
-		};
-		self.picks[Pick::Resolution as usize] = self
-			.fixture
-			.resolutions
-			.iter()
-			.position(|dpi| *dpi == resolution)
-			.unwrap_or(0);
-		self.picks[Pick::Size as usize] = match kind {
-			Kind::Photo => size::AUTOMATIC,
-			Kind::Document => size::LETTER,
-		};
-		self.picks[Pick::Format as usize] = match kind {
-			Kind::Photo => format::JPEG,
-			Kind::Document => format::PDF,
-		};
-		self.picks[Pick::Compression as usize] = 0;
-		self.straighten = true;
-	}
-
-	/// The extension of the chosen format.
-	pub(crate) fn extension(&self) -> &'static str {
-		match self.pick(Pick::Format) {
-			format::PNG => "png",
-			format::TIFF => "tif",
-			format::PDF => "pdf",
-			_ => "jpg",
-		}
-	}
-
-	/// How many digits the counter takes.
-	pub(crate) fn digits(&self) -> usize {
-		self.pick(Pick::Digits) + 2
-	}
-
-	/// The next file's name, as O8 shows it.
-	pub(crate) fn next_name(&self) -> String {
-		self.fixture
-			.next_name(&self.template, self.extension(), self.digits())
-	}
-
-	/// Whether the source is a feeder, which hides most of the Area section.
-	pub(crate) fn feeder(&self) -> bool {
-		self.pick(Pick::Source) == source::FEEDER
-	}
-
-	/// Whether the size is a paper or photo size (orientation applies).
-	pub(crate) fn paper_size(&self) -> bool {
-		matches!(self.pick(Pick::Size), size::LETTER | size::A4 | size::PHOTO)
-	}
-
 	/// The resolution in dpi.
 	pub(crate) fn dpi(&self) -> u32 {
-		self.fixture.resolutions[self.pick(Pick::Resolution)]
+		self.form.settings.resolution
+	}
+
+	/// The whole glass in millimetres, width then height.
+	pub(crate) fn glass_mm(&self) -> (f64, f64) {
+		let glass = self.form.glass();
+		(glass.width, glass.height)
+	}
+
+	/// The whole glass in pixels at the chosen resolution.
+	pub(crate) fn glass_px(&self) -> (u32, u32) {
+		self.form.glass_px()
+	}
+
+	/// The scanner's name as shown, when one is open.
+	pub(crate) fn scanner_name(&self) -> Option<String> {
+		self.device
+			.and_then(|index| self.devices.get(index))
+			.map(backend::display_name)
 	}
 
 	/// The theme's request, for the runtime.
 	fn theme_task(&self) -> Task<Msg> {
 		Task::command(Command::set_theme(theme::request(self.choice)))
+	}
+
+	/// Sends commands to the scanner's thread, when there is one.
+	fn send(&self, commands: Vec<BackendCommand>) {
+		if let Some(thread) = &self.thread {
+			for command in commands {
+				thread.send(command);
+			}
+		}
+	}
+
+	/// The path of the open scanner's settings file.
+	fn settings_path(&self) -> Option<PathBuf> {
+		let dir = self.config_dir.as_ref()?;
+		let info = self.devices.get(self.device?)?;
+		Some(persist::file(dir, &persist::slug(info)))
+	}
+
+	/// Writes the open scanner's settings. A failure is not fatal: the values stay in the window.
+	fn save(&mut self) {
+		if self.form.caps.is_none() {
+			return;
+		}
+		if let Some(path) = self.settings_path()
+			&& persist::save(&path, &self.form).is_err()
+		{
+			self.form.notice = Some(Notice::Problem);
+		}
+	}
+
+	// ----- The scanner -------------------------------------------------------------------------------------------
+
+	/// Opens device `index`: the thread closes any open one first.
+	fn open_device(&mut self, index: usize) {
+		let Some(info) = self.devices.get(index) else {
+			return;
+		};
+		self.device = Some(index);
+		self.state = State::Opening;
+		let id = info.id.clone();
+		self.send(vec![BackendCommand::Open(id)]);
+	}
+
+	/// The scanners were listed. Keeps the open one when it is still there; otherwise opens the last one used, else the
+	/// first (the chooser of WP-PLT-10 asks when there is a real choice).
+	fn devices_found(&mut self, found: Vec<DeviceInfo>) {
+		let open_id = self
+			.device
+			.and_then(|i| self.devices.get(i))
+			.map(|d| d.id.clone());
+		self.devices = found
+			.into_iter()
+			.filter(|device| device.kind == DeviceKind::Scanner)
+			.collect();
+		if self.devices.is_empty() {
+			self.device = None;
+			self.state = State::None;
+			return;
+		}
+		if let Some(id) = open_id
+			&& let Some(index) = self.devices.iter().position(|d| d.id == id)
+		{
+			self.device = Some(index);
+			return;
+		}
+		let last = self.config_dir.as_deref().and_then(persist::read_last);
+		let index = last
+			.and_then(|slug| self.devices.iter().position(|d| persist::slug(d) == slug))
+			.unwrap_or(0);
+		self.open_device(index);
+	}
+
+	/// A scanner opened: its settings are the saved ones, fitted to it, else Platen's defaults.
+	fn opened(&mut self, caps: platen_core::Capabilities) {
+		self.state = State::Ready;
+		self.form.notice = None;
+		self.form.open(caps);
+		if let Some(path) = self.settings_path() {
+			match persist::load(&path) {
+				Ok(saved) => {
+					if saved.apply(&mut self.form) {
+						self.form.notice = Some(Notice::SavedAdjusted);
+					}
+				}
+				Err(Problem::Missing) => {}
+				Err(Problem::SetAside(_)) => self.form.notice = Some(Notice::SavedNotRead),
+				Err(Problem::Io(_)) => self.form.notice = Some(Notice::Problem),
+			}
+		}
+		let sync = self.form.sync_commands();
+		self.send(sync);
+		if let (Some(dir), Some(info)) = (
+			&self.config_dir,
+			self.device.and_then(|i| self.devices.get(i)),
+		) {
+			let _ = persist::write_last(dir, &persist::slug(info));
+		}
+	}
+
+	/// What the backend thread said.
+	fn backend_event(&mut self, event: BackendEvent) {
+		match event {
+			BackendEvent::Devices(list) => self.devices_found(list),
+			BackendEvent::Opened(caps) => self.opened(caps),
+			BackendEvent::Capabilities(caps) => {
+				self.form.reload(caps);
+				self.save();
+			}
+			BackendEvent::OptionSet { option, outcome } => {
+				if let Some(rounded) = outcome.rounded {
+					self.form.option_rounded(&option, rounded);
+					self.save();
+				}
+			}
+			BackendEvent::Failed(error) => {
+				let (notice, state) = backend::explain(&error);
+				self.form.notice = Some(notice);
+				if let Some(state) = state
+					&& self.state != State::Ready
+				{
+					self.state = state;
+				}
+			}
+			BackendEvent::Closed => {
+				self.state = State::None;
+				self.form.caps = None;
+			}
+			// Previews and scans are later packages (WP-PLT-6 and 12).
+			_ => {}
+		}
+	}
+
+	// ----- Edits -------------------------------------------------------------------------------------------------
+
+	/// A number typed into a field: kept as typed, and applied when it reads as a number the control can take.
+	fn number(&mut self, field: NumberField, text: String) {
+		let key = field.key();
+		let parsed = text
+			.trim()
+			.replace(',', ".")
+			.parse::<f64>()
+			.ok()
+			.filter(|v| v.is_finite());
+		if let Some(value) = parsed {
+			match &field {
+				NumberField::Area(area) => self.form.set_area(*area, value),
+				NumberField::Resolution => self.form.set_resolution(value.max(1.0).round() as u32),
+				NumberField::Quality => {
+					self.form.set_quality(value.clamp(1.0, 100.0).round() as u8)
+				}
+				NumberField::Counter => {
+					self.form.counter = value.clamp(1.0, 999_999.0).round() as u32
+				}
+				NumberField::Option(id) => {
+					let value = match self.form.option_kind(id) {
+						Some(OptionKind::Int) => OptionValue::Int(value.round() as i64),
+						_ => OptionValue::Number(value),
+					};
+					let commands = self.form.set_option(id, value);
+					self.send(commands);
+				}
+			}
+		}
+		self.form.drafts.insert(key, text);
+	}
+
+	/// A change of a setting the form holds, for `update` to route.
+	fn edit(&mut self, message: Msg) -> Task<Msg> {
+		let commands = match message {
+			Msg::Kind(kind) => {
+				self.open_pick = None;
+				self.form.apply_kind(kind)
+			}
+			Msg::Colour(index) => self.form.select_mode(index),
+			Msg::Duplex(on) => self.form.set_duplex(on),
+			Msg::Orientation(index) => {
+				self.form.set_landscape(index == 1);
+				Vec::new()
+			}
+			Msg::Rotate(index) => {
+				self.form.rotate = index.min(3);
+				Vec::new()
+			}
+			Msg::Straighten(on) => {
+				self.form.set_straighten(on);
+				Vec::new()
+			}
+			Msg::Lock(on) => {
+				self.form.lock = on;
+				Vec::new()
+			}
+			Msg::Embed(on) => {
+				self.form.embed = on;
+				Vec::new()
+			}
+			Msg::OpenAfter(on) => {
+				self.form.open_after = on;
+				Vec::new()
+			}
+			Msg::Template(text) => {
+				self.form.template = text;
+				Vec::new()
+			}
+			Msg::Folder(text) => {
+				self.form.set_folder(text);
+				Vec::new()
+			}
+			Msg::FolderDone => {
+				self.form.remember_folder();
+				Vec::new()
+			}
+			Msg::Number(field, text) => {
+				self.number(field, text);
+				Vec::new()
+			}
+			Msg::Blur(field) => {
+				self.form.drafts.remove(&field.key());
+				Vec::new()
+			}
+			Msg::Option(id, value) => {
+				self.open_option = None;
+				self.form.set_option(&id, value)
+			}
+			Msg::OptionAuto(id, auto) => {
+				self.form.set_option_auto(&id, auto);
+				Vec::new()
+			}
+			Msg::Action(id) => vec![BackendCommand::Set(id, OptionValue::Bool(true))],
+			Msg::Pick(pick, index) => return self.pick_edit(pick, index),
+			_ => Vec::new(),
+		};
+		self.send(commands);
+		Task::none()
+	}
+
+	/// A dropdown's option was chosen.
+	fn pick_edit(&mut self, pick: Pick, index: usize) -> Task<Msg> {
+		self.open_pick = None;
+		let mut commands = Vec::new();
+		match pick {
+			Pick::Scanner => {
+				// The last entry opens the chooser, which a later package builds: the choice stays where it was.
+				if index < self.devices.len() && Some(index) != self.device {
+					self.open_device(index);
+				}
+			}
+			Pick::Source => commands = self.form.select_source_entry(index),
+			Pick::Mode => commands = self.form.select_mode(index),
+			Pick::Depth => self.form.select_depth(index),
+			Pick::Resolution => self.form.select_resolution(index),
+			Pick::Size => self.form.select_size(index),
+			Pick::Units => self.form.units = Units::from_index(index),
+			Pick::Format => self.form.select_format(index),
+			Pick::Compression => self.form.select_compression(index),
+			Pick::Digits => self.form.set_digits(index + 2),
+			Pick::Recent => {
+				if let Some(folder) = self.form.recent.get(index).cloned() {
+					self.form.set_folder(folder);
+					self.form.remember_folder();
+				}
+			}
+			Pick::Preset | Pick::Sensitivity | Pick::Zoom => self.picks[pick as usize] = index,
+		}
+		self.send(commands);
+		Task::none()
+	}
+}
+
+/// Whether a message changes something the person set, so the scanner's file is saved and a notice is cleared.
+fn is_edit(message: &Msg) -> bool {
+	match message {
+		Msg::Pick(pick, _) => !matches!(
+			pick,
+			Pick::Preset | Pick::Sensitivity | Pick::Zoom | Pick::Scanner
+		),
+		Msg::Kind(_)
+		| Msg::Colour(_)
+		| Msg::Duplex(_)
+		| Msg::Orientation(_)
+		| Msg::Rotate(_)
+		| Msg::Straighten(_)
+		| Msg::Lock(_)
+		| Msg::Embed(_)
+		| Msg::OpenAfter(_)
+		| Msg::Template(_)
+		| Msg::Folder(_)
+		| Msg::FolderDone
+		| Msg::Number(..)
+		| Msg::Option(..)
+		| Msg::OptionAuto(..) => true,
+		_ => false,
 	}
 }
 
@@ -263,71 +574,92 @@ impl App for Platen {
 	type Msg = Msg;
 
 	fn update(&mut self, message: Msg) -> Task<Msg> {
-		match message {
-			Msg::Noop => {}
-			Msg::Menu(event) => self.menus.apply(event),
-			Msg::Detail(detail) => self.detail = detail,
+		let edits = is_edit(&message);
+		if edits {
+			self.form.notice = None;
+		}
+		let task = match message {
+			Msg::Noop => Task::none(),
+			Msg::Menu(event) => {
+				self.menus.apply(event);
+				Task::none()
+			}
+			Msg::Detail(detail) => {
+				self.detail = detail;
+				Task::none()
+			}
 			Msg::ToggleDetail => {
 				self.detail = match self.detail {
 					Detail::Basic => Detail::Advanced,
 					Detail::Advanced => Detail::Basic,
 				};
+				Task::none()
 			}
-			Msg::Kind(kind) => {
-				self.open_pick = None;
-				self.apply_kind(kind);
+			Msg::View(view) => {
+				self.view = view;
+				Task::none()
 			}
-			Msg::Colour(index) => self.colour = index,
-			Msg::Duplex(on) => self.duplex = on,
-			Msg::Orientation(index) => self.orientation = index,
-			Msg::Rotate(index) => self.rotate = index,
-			Msg::Straighten(on) => self.straighten = on,
-			Msg::Lock(on) => self.lock = on,
-			Msg::Embed(on) => self.embed = on,
-			Msg::OpenAfter(on) => self.open_after = on,
-			Msg::View(view) => self.view = view,
 			Msg::ToggleView => {
 				self.view = match self.view {
 					View::Glass => View::Items,
 					View::Items => View::Glass,
 				};
+				Task::none()
 			}
-			Msg::Pane(pane) => self.pane = pane,
+			Msg::Pane(pane) => {
+				self.pane = pane;
+				Task::none()
+			}
 			Msg::Section(section) => {
 				let open = &mut self.sections[section as usize];
 				*open = !*open;
+				Task::none()
 			}
-			Msg::Open(pick, open) => self.open_pick = open.then_some(pick),
-			Msg::Pick(pick, index) => {
+			Msg::Open(pick, open) => {
+				self.open_pick = open.then_some(pick);
+				self.open_option = None;
+				Task::none()
+			}
+			Msg::OpenOption(id, open) => {
+				self.open_option = open.then_some(id);
 				self.open_pick = None;
-				// The last scanner entry opens the chooser, which a later package builds: the choice stays where it was.
-				if pick == Pick::Scanner && index != 0 {
-					return Task::none();
-				}
-				self.picks[pick as usize] = index;
-				if pick == Pick::Format {
-					self.picks[Pick::Compression as usize] = 0;
-				}
+				Task::none()
 			}
-			Msg::Template(text) => self.template = text,
-			Msg::Folder(text) => self.folder = text,
 			Msg::Theme(choice) => {
 				self.choice = choice;
-				return self.theme_task();
+				self.theme_task()
 			}
 			Msg::Preview => {
 				// Starting a preview switches the stacked layout to its Preview tab.
 				if self.layout() == Layout::Stacked {
 					self.pane = Pane::Preview;
 				}
+				Task::none()
 			}
-			Msg::Scan => {}
+			Msg::Scan => Task::none(),
 			Msg::Quit => {
 				self.quit = true;
-				return Task::command(Command::Quit);
+				Task::command(Command::Quit)
 			}
+			Msg::BackendStarted(handoff) => {
+				self.thread = handoff.take();
+				self.send(vec![BackendCommand::Discover]);
+				Task::none()
+			}
+			Msg::Backend(event) => {
+				self.backend_event(event);
+				Task::none()
+			}
+			Msg::Refresh => {
+				self.send(vec![BackendCommand::Discover]);
+				Task::none()
+			}
+			other => self.edit(other),
+		};
+		if edits {
+			self.save();
 		}
-		Task::none()
+		task
 	}
 
 	fn view(&self) -> Element<Msg> {
@@ -346,6 +678,11 @@ impl App for Platen {
 	fn appearance_changed(&mut self, appearance: &Appearance) -> Task<Msg> {
 		self.appearance = appearance.clone();
 		// The window follows the choice again: the shell's own "follow the desktop" would otherwise override a fixed theme.
-		self.theme_task()
+		let theme = self.theme_task();
+		match self.factory.take() {
+			// The backend starts once, when the window first opens, so it can be given the proxy its events come back on.
+			Some(factory) => theme.and(Task::spawn(move |proxy| backend::start(factory, proxy))),
+			None => theme,
+		}
 	}
 }

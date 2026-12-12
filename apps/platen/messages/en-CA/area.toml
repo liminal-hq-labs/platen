@@ -8,9 +8,8 @@
 "platen.area.size.label" = "Size"
 "platen.area.size.automatic" = "Automatic"
 "platen.area.size.whole-glass" = "Whole glass"
-"platen.area.size.letter" = "Letter"
-"platen.area.size.a4" = "A4"
-"platen.area.size.photo" = "4 × 6 in"
+# translator: the size of a feeder's sheet, as the Size choice calls the whole sheet.
+"platen.area.size.whole-sheet" = "Whole sheet"
 "platen.area.size.custom" = "Custom"
 "platen.area.orientation.label" = "Orientation"
 "platen.area.orientation.portrait" = "Portrait"
@@ -31,3 +30,16 @@
 "platen.area.unit.px" = "px"
 # translator: the Size control is called this when the source is the document feeder, where it chooses the sheet's size.
 "platen.area.size.paper-label" = "Paper size"
+
+# translator: named paper and photo sizes; the table in platen-core gives the key. Keep the numbers and units as written.
+"platen.area.paper.a4" = "A4"
+"platen.area.paper.a5" = "A5"
+"platen.area.paper.a6" = "A6"
+"platen.area.paper.b5" = "B5"
+"platen.area.paper.letter" = "Letter"
+"platen.area.paper.legal" = "Legal"
+"platen.area.paper.10x15cm" = "10 × 15 cm"
+"platen.area.paper.13x18cm" = "13 × 18 cm"
+"platen.area.paper.4x6in" = "4 × 6 in"
+"platen.area.paper.5x7in" = "5 × 7 in"
+"platen.area.paper.business-card" = "Business card"

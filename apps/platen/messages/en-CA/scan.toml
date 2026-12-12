@@ -12,6 +12,7 @@
 "platen.scan.source.label" = "Source"
 "platen.scan.source.flatbed" = "Flatbed"
 "platen.scan.source.feeder" = "Document feeder"
+"platen.scan.source.transparency" = "Transparency unit"
 "platen.scan.colour.label" = "Colour"
 "platen.scan.colour.colour" = "Colour"
 "platen.scan.colour.greyscale" = "Greyscale"
@@ -27,3 +28,18 @@
 "platen.scan.duplex.label" = "Scan both sides"
 # translator: the short form of "Black and white" for a narrow segmented switch; keep it as short as the original.
 "platen.scan.colour.bw.short" = "B&W"
+# translator: the long name of the black and white mode, used where the short "B&W" does not fit a dropdown.
+"platen.scan.colour.bw" = "Black and white"
+# translator: a bit depth the device reports that is not 8 or 16; {bits} is a number.
+"platen.scan.depth.other" = "{bits} bits per channel"
+# translator: the last entry of the resolution list, which lets the person type a value.
+"platen.scan.resolution.custom" = "Custom…"
+# translator: the name of the field where a resolution is typed; the unit is dots per inch.
+"platen.scan.resolution.custom.label" = "Resolution in dpi"
+# translator: {width} and {height} are pixel counts of the area to scan, and {size} is a file size such as "6 MB", both already formatted.
+"platen.scan.resolution.hint.area" = "{width} × {height} px · about {size}"
+"platen.scan.resolution.caution" = "Above 1200 dpi a scan takes much longer and makes a very large file."
+# translator: {value} is a number of kilobytes, megabytes or gigabytes; the unit stays as written.
+"platen.scan.size.kb" = "{value} KB"
+"platen.scan.size.mb" = "{value} MB"
+"platen.scan.size.gb" = "{value} GB"
