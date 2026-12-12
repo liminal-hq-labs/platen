@@ -42,6 +42,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-12 | Juniper | WP-PLT-15 measuring, tone and the one adjustment pipeline | `feat/adjust` | running |
 | 2026-12-12 | Juniper | WP-PLT-13 item detection and straightening | `feat/detect` | merged |
 | 2026-12-12 | Juniper | WP-PLT-11 output: naming, destination, encoders | `feat/output` | merged |
 | 2026-12-12 | Fennick | WP-UIK-20 Lintel image viewer and marquee layer | Lintel `feat/image-viewer` (parent `feat/marquee-model`) | running |
