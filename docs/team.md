@@ -42,7 +42,8 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
-| 2026-12-12 | Juniper | WP-UIK-24 Lintel collapsible section and split pane | Lintel `feat/section-split` (parent `feat/number-field`) | running |
+| 2026-12-12 | Juniper | WP-UIK-22 Lintel icon buttons, canvas glyphs and toolbar | Lintel `feat/icon-buttons` (parent `feat/section-split`) | running |
+| 2026-12-12 | Juniper | WP-UIK-24 Lintel collapsible section and split pane | Lintel `feat/section-split` (PR #10, stack #3) | merged locally |
 | 2026-12-12 | Halyard | Slim the golden Docker run after the disk filled (UIK-320) | Lintel `build/goldens-docker-slim` (PR #8, stack #3) | merged locally |
 | 2026-12-12 | Juniper | Finish WP-UIK-23 (continues the earlier Juniper's uncommitted work) | Lintel `feat/number-field` (PR #9, stack #3) | merged locally |
 | 2026-12-12 | Juniper | WP-UIK-23 Lintel text field hints and errors, number field | Lintel `feat/number-field` (parent `build/goldens-docker-slim`) | merged locally (PR #9, stack #3) after a restart following the disk incident |
