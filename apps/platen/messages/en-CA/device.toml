@@ -1,0 +1,15 @@
+# The Scanner options section: the device's own options, generated from what it reports.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.device.section" = "Scanner options"
+"platen.device.empty" = "This scanner reports no further options."
+# translator: {count} is how many options the scanner reports but cannot use with the present settings.
+"platen.device.inactive" = "{count} more options are not available with the present settings."
+# translator: the box under an option that lets the scanner choose the value itself, named for the option; {option} is the option's own name, as the scanner words it, which is data.
+"platen.device.auto.named" = "Automatic {option}"
+# translator: the allowed range of a number option; {min} and {max} are numbers and {unit} is a unit such as % or mm, or empty.
+"platen.device.range" = "{min} to {max} {unit}"
+"platen.device.native" = "Applied by the scanner, before Platen's adjustments."
+"platen.device.auto.hint" = "The scanner sets this for each scan by itself, so the preview may not match."

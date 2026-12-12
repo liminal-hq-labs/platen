@@ -127,6 +127,12 @@ pub fn panel_ruled<Msg: 'static>(role: Surface, top: bool, child: Element<Msg>) 
 pub enum Dot {
 	/// Green: the scanner is ready.
 	Ready,
+	/// Amber: the scanner is busy or being opened.
+	Busy,
+	/// Red: the scanner cannot be reached.
+	Offline,
+	/// Muted: there is no scanner.
+	Idle,
 }
 
 /// The dot's diameter, 6 px (`docs/ui.md`, H1).
@@ -150,6 +156,9 @@ impl<Msg: 'static> Widget<Msg> for Dot {
 		let rect = cx.rect();
 		let colour = match self {
 			Dot::Ready => cx.theme().status.success,
+			Dot::Busy => cx.theme().status.warning,
+			Dot::Offline => cx.theme().status.error,
+			Dot::Idle => cx.theme().text.muted,
 		};
 		cx.fill(Shape::rounded(rect, rect.width() / 2.0), colour);
 	}

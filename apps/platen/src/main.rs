@@ -117,7 +117,18 @@ fn main() -> ExitCode {
 			return ExitCode::FAILURE;
 		}
 	};
-	let mut app = Platen::new().with_theme_choice(options.theme);
+	// The mock backend until WP-PLT-9 brings SANE: three devices, no hardware (PLT-4). Settings are kept per scanner under
+	// the config folder, and `PLATEN_CONFIG_DIR` points them elsewhere (evidence runs use a throwaway folder).
+	let config = std::env::var_os("PLATEN_CONFIG_DIR")
+		.map(std::path::PathBuf::from)
+		.or_else(platen_app::settings::persist::default_config_dir);
+	let mut app = Platen::new()
+		.with_theme_choice(options.theme)
+		.with_date(platen_app::settings::naming::today())
+		.with_backend_factory(|| Box::new(platen_backend::MockBackend::new()));
+	if let Some(dir) = config {
+		app = app.with_config_dir(dir);
+	}
 	if let Some(detail) = options.detail {
 		app = app.with_detail(detail);
 	}

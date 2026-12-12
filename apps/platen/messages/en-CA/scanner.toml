@@ -21,3 +21,17 @@
 "platen.scanner.detail.label" = "Detail"
 "platen.scanner.detail.basic" = "Basic"
 "platen.scanner.detail.advanced" = "Advanced"
+# translator: shown in the scanner dropdown when no scanner has been found.
+"platen.scanner.none" = "No scanner found"
+"platen.scanner.status.busy" = "Busy"
+"platen.scanner.status.offline" = "Offline"
+"platen.scanner.status.opening" = "Connecting"
+"platen.scanner.status.none" = "No scanner"
+# translator: the notices under the header; each says what happened and what Platen did about it.
+"platen.scanner.notice.saved-not-read" = "The saved settings for this scanner could not be read. They were set aside and the defaults are in use."
+"platen.scanner.notice.saved-adjusted" = "Some saved settings did not fit this scanner and were changed to fit."
+"platen.scanner.notice.busy" = "The scanner is busy. Close other programs that use it, then refresh."
+"platen.scanner.notice.offline" = "The scanner cannot be reached. Check that it is on and connected, then refresh."
+"platen.scanner.notice.access-denied" = "The system did not let Platen use the scanner."
+"platen.scanner.notice.rejected" = "The scanner did not accept that value."
+"platen.scanner.notice.problem" = "The scanner reported a problem."

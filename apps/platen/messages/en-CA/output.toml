@@ -38,3 +38,5 @@
 "platen.output.compression.automatic" = "Automatic"
 "platen.output.compression.jpeg" = "JPEG"
 "platen.output.compression.lossless" = "Lossless"
+# translator: shown under the Format choice when the bit depth is 16, which JPEG and PDF cannot hold.
+"platen.output.format.depth-hint" = "16-bit scans can be saved as PNG or TIFF."

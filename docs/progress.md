@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-5: the settings column, generated (2026-12-12)
+
+**Done.** `apps/platen/src/settings/` (form, controls, naming stub, persistence), `src/backend.rs` (proxy sink, hand-off, error mapping), a rewritten `view/column.rs`, per-scanner TOML files, and `fixture.rs` removed. The column is drawn from the open scanner's capabilities for all three mock devices; Source changes reload and clamp through the real backend thread; Basic filters and Advanced shows every active option the device reports (PLT-80 to PLT-87).
+
+**Not verified.** No real scanner or SANE. The "Auto" box of a device option and a device button are stored and sent as a plain `Set` the mock refuses: `platen-core` has no automatic value or action command (gap for WP-PLT-9). Sliders are not built (number field plus range hint). Keyboard use of the new controls, and en-XA and ar-XB goldens of the Film column, were not checked beyond the existing locale goldens. Software greyscale and black and white conversion is not offered when a device lacks a mode (P6).
+
+**Next.** WP-PLT-4 widgets swap into `number`; WP-PLT-6 and 7 bind Area to selections through `Platen::scope`; WP-PLT-24 binds Adjustments.
+
 ## WP-PLT-2: core model, backend trait and the mock backend (2026-12-12)
 
 **Done.** `platen-core`: capability model with the rules for distrust, option values and constraints, geometry in millimetres (`Rect`, `Area`, `Selection` with tilt, quarter-turn rotation and a tick), settings validation and clamping, preview and scan requests, rasters in one documented layout (PLT-35), the paper-size table, and per-selection adjustments with the defaults, Auto, manual overlay rule (PLT-40). `platen-backend`: the three traits, `BackendThread` (commands, events, an `EventSink`, coalescing to 15 a second, a cancel flag, PLT-36 and PLT-37), the public contract suite (PLT-39), and `MockBackend` with Mock Flatbed, Mock Office (Brother-style, garbage ranges for inactive options, a backend that lies about reload) and Mock Film (an option of every kind), a deterministic synthetic glass and scripted faults.

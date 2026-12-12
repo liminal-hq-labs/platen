@@ -16,9 +16,9 @@ use lintel_widgets::tooltip::{TooltipContent, tooltip};
 use super::parts::{Surface, panel_ruled};
 use super::{INSET, hint};
 use crate::app::Platen;
-use crate::fixture::Fixture;
 use crate::i18n::{keys, t, ui};
 use crate::msg::Msg;
+use crate::settings::naming::folder_name;
 use crate::view::menu::{preview_key, scan_key};
 
 /// The footer.
@@ -49,7 +49,7 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 	if !app.compact() {
 		parts.push(hint(
 			t(keys::PLATEN_JOB_SUMMARY)
-				.arg("folder", Fixture::folder_name(&app.folder))
+				.arg("folder", folder_name(&app.form.folder))
 				.ui(),
 		));
 	}

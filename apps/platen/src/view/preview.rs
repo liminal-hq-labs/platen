@@ -253,7 +253,7 @@ fn strip(app: &Platen) -> Element<Msg> {
 
 /// The canvas: the ground with the empty-state text centred on it.
 fn canvas(app: &Platen) -> Element<Msg> {
-	let (width, height) = app.fixture.glass_mm;
+	let (width, height) = app.glass_mm();
 	let text = match app.view {
 		View::Glass => ui(keys::PLATEN_PREVIEW_CANVAS_EMPTY),
 		View::Items => ui(keys::PLATEN_PREVIEW_ITEMS_EMPTY),
@@ -277,7 +277,7 @@ fn canvas(app: &Platen) -> Element<Msg> {
 fn length(app: &Platen, mm: f64) -> String {
 	match app.pick(Pick::Units) {
 		1 => format!("{:.1}", mm / 25.4),
-		2 => app.fixture.glass_px(app.dpi()).0.to_string(),
+		2 => app.glass_px().0.to_string(),
 		_ => format!("{mm:.1}"),
 	}
 }
@@ -285,8 +285,8 @@ fn length(app: &Platen, mm: f64) -> String {
 /// The readout row: what the whole glass is, in the chosen unit and in pixels, with the units dropdown at the end.
 fn readout(app: &Platen) -> Element<Msg> {
 	let unit: UiText = options(app, Pick::Units)[app.pick(Pick::Units)].clone();
-	let (mm_w, mm_h) = app.fixture.glass_mm;
-	let (px_w, px_h) = app.fixture.glass_px(app.dpi());
+	let (mm_w, mm_h) = app.glass_mm();
+	let (px_w, px_h) = app.glass_px();
 	let size = if app.pick(Pick::Units) == 2 {
 		format!("{px_w} × {px_h} {}", unit.resolve())
 	} else {
