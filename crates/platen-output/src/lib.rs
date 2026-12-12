@@ -23,9 +23,12 @@ mod encode;
 mod error;
 mod format;
 mod fsys;
+mod multipage;
 mod naming;
+mod pdf_multi;
 mod save;
 mod template;
+mod tiff_multi;
 
 pub use clock::{Clock, FixedClock, LocalDateTime, SystemClock};
 pub use destination::{
@@ -36,6 +39,10 @@ pub use encode::encode;
 pub use error::{OutputError, TemplateError};
 pub use format::{Format, Metadata, OutputFormat, PdfImage, PngCompression, TiffCompression};
 pub use fsys::{FileSystem, MemFs, RealFs, TempFile, map_io};
+pub use multipage::{
+	FileSpill, MemSpill, MultiPageWriter, PageId, PageInfo, PageOptions, PagePlan, PagesMode,
+	PdfOverlay, Rotation, Spill, job_names,
+};
 pub use naming::{ChosenName, NameAllocator, NamePlan, NamePreview, plan_names};
 pub use save::{SaveTarget, Saved, save_bytes, save_raster};
 pub use template::{

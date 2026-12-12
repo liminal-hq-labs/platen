@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-18: multi-page PDF and TIFF (2026-12-12)
+
+**Done.** `crates/platen-output`: `multipage.rs` (`MultiPageWriter`, `Spill`, `FileSpill`, `MemSpill`, `PagePlan`, `Rotation`, `PageOptions`, `PagesMode` and `job_names`), `pdf_multi.rs` and `tiff_multi.rs`; PLT-130 to PLT-136. Pages go in one at a time, spill to disk, and are assembled at finish in the plan's order with turns and deletions. Jam saves the pages so far, cancel leaves nothing. The invisible-text hook for WP-PLT-19 is `PageOptions::overlay`. Single-page encoders are unchanged except for `pub(crate)` on a few helpers.
+
+**Tests.** `tests/multipage.rs` (24: `lopdf`, `tiff`, poppler `pdfinfo` and `pdftoppm`, `tiffinfo`; mixed sizes, dpi, depths and compressions; plan edits; jam, cancel, failures, races; naming; 200 pages), `tests/multipage_golden.rs` (byte-exact PDF and TIFF), `tests/multipage_budget.rs` (release, ignored).
+
+**Budgets (release).** 50 pages A4 300 dpi colour PDF: peak 31 MB against 400 MB, 6 s. 200 pages A4 150 dpi: peak 10 MB as PDF (6 s) and as LZW TIFF (16 s).
+
+**Not verified.** Real scanner pages (only synthetic); a file over 4 GiB as TIFF (the limit is by arithmetic, not by writing 4 GiB); the viewers other than poppler and libtiff (Orientation and `/Rotate` are honoured by them, not checked in others); the text layer itself (hook only, WP-PLT-19).
+
+**Next.** WP-PLT-17 calls `add_page` per scanned page and `finish`, `save_partial` or `cancel` from the jam dialog; WP-PLT-19 supplies overlays.
+
 ## WP-PLT-15: measuring, tone and the one pipeline (2026-12-12)
 
 **Done.** `crates/platen-imaging/src/adjust/` (`measure`, `measure_whole`, `histogram`, `render`, `render_in_place`, the tone, colour, threshold and lookup-table steps, `CHAIN`, `Cancel`) and `Measured`, `ResolvedAdjustments`, `OutputMode` and `resolve` in `platen-core` (PLT-120 to PLT-127). Goldens, identity at 8 and 16 bits, the chain order, cancellation every 32 rows, the equality contract and the budgets are tested in `tests/adjust.rs`.

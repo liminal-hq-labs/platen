@@ -15,7 +15,7 @@ use super::{encode_error, is_rgb};
 use crate::error::OutputError;
 use crate::format::{Format, Metadata, TiffCompression};
 
-pub(super) fn encode(
+pub(crate) fn encode(
 	raster: &Raster,
 	compression: TiffCompression,
 	meta: &Metadata,
@@ -295,7 +295,7 @@ fn one_bit(raster: &Raster, compression: TiffCompression, meta: &Metadata) -> Ve
 }
 
 /// One row of PackBits: runs of three or more equal bytes as a run, the rest as literals.
-fn packbits(row: &[u8]) -> Vec<u8> {
+pub(crate) fn packbits(row: &[u8]) -> Vec<u8> {
 	let mut out = Vec::with_capacity(row.len() + row.len() / 128 + 1);
 	let mut i = 0;
 	let mut literal_start = 0;
@@ -325,7 +325,7 @@ fn packbits(row: &[u8]) -> Vec<u8> {
 }
 
 /// TIFF's LZW: most significant bit first, with the "early change" code width switch.
-fn lzw(strip: &[u8]) -> Vec<u8> {
+pub(crate) fn lzw(strip: &[u8]) -> Vec<u8> {
 	weezl::encode::Encoder::with_tiff_size_switch(weezl::BitOrder::Msb, 8)
 		.encode(strip)
 		.expect("LZW encoding of a byte slice does not fail")

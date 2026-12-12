@@ -104,7 +104,7 @@ Adjustments belong to each selection, not to the whole scan. Auto is computed fr
 
 ### Feeder and multi-page (P7)
 
-A feeder job scans until the feeder is empty, both sides when asked. Pages can be rotated, removed and reordered before saving. PDF and TIFF can hold every page in one file. A jam stops the job and offers to continue, save what is scanned or discard.
+A feeder job scans until the feeder is empty, both sides when asked. Pages can be rotated, removed and reordered before saving. PDF and TIFF can hold every page in one file. Each page keeps its own size and resolution; pages are written to disk as they arrive, so a long job does not grow in memory (PLT-130 to PLT-136). A jam stops the job and offers to continue, save what is scanned or discard.
 
 ### Searchable PDF, presets (P8)
 
