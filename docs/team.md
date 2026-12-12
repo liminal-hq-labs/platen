@@ -42,9 +42,10 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-12 | Juniper | WP-UIK-24 Lintel collapsible section and split pane | Lintel `feat/section-split` (parent `feat/number-field`) | running |
 | 2026-12-12 | Halyard | Slim the golden Docker run after the disk filled (UIK-320) | Lintel `build/goldens-docker-slim` (PR #8, stack #3) | merged locally |
-| 2026-12-12 | Juniper | Finish WP-UIK-23 (continues the earlier Juniper's uncommitted work) | Lintel `feat/number-field` | running |
-| 2026-12-12 | Juniper | WP-UIK-23 Lintel text field hints and errors, number field | Lintel `feat/number-field` (parent `build/goldens-docker-slim`) | returned: stopped on a full disk; a fresh Juniper is finishing it |
+| 2026-12-12 | Juniper | Finish WP-UIK-23 (continues the earlier Juniper's uncommitted work) | Lintel `feat/number-field` (PR #9, stack #3) | merged locally |
+| 2026-12-12 | Juniper | WP-UIK-23 Lintel text field hints and errors, number field | Lintel `feat/number-field` (parent `build/goldens-docker-slim`) | merged locally (PR #9, stack #3) after a restart following the disk incident |
 | 2026-12-12 | Juniper | WP-UIK-21 Lintel live images | Lintel `feat/live-image` (PR #7, stack #3) | merged locally |
 | 2026-12-12 | Fennick | WP-PLT-6/7 preview pane and selections on Lintel's ImageView | `feat/preview` | running |
 | 2026-12-12 | Juniper | WP-PLT-18 multi-page PDF and TIFF | `feat/multipage` | merged |
