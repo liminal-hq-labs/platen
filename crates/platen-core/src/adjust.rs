@@ -50,6 +50,8 @@ pub struct Adjustments {
 	pub sharpen: Level,
 	/// Levels, when set.
 	pub levels: Option<Levels>,
+	/// Restore faded colour: per-channel levels from the selection plus a saturation lift.
+	pub restore_colour: bool,
 }
 
 impl Default for Adjustments {
@@ -62,6 +64,7 @@ impl Default for Adjustments {
 			threshold: None,
 			sharpen: Level::Off,
 			levels: None,
+			restore_colour: false,
 		}
 	}
 }
@@ -85,6 +88,8 @@ pub struct AdjustmentPatch {
 	pub sharpen: Option<Level>,
 	/// Overrides levels (`Some(None)` clears them).
 	pub levels: Option<Option<Levels>>,
+	/// Overrides restore faded colour.
+	pub restore_colour: Option<bool>,
 }
 
 impl AdjustmentPatch {
@@ -117,6 +122,9 @@ impl Adjustments {
 		}
 		if let Some(v) = patch.levels {
 			self.levels = v;
+		}
+		if let Some(v) = patch.restore_colour {
+			self.restore_colour = v;
 		}
 		self
 	}
@@ -183,6 +191,201 @@ impl SelectionAdjust {
 	/// True when anything differs from the document defaults.
 	pub fn is_changed(&self, defaults: &AdjustDefaults) -> bool {
 		self.auto.enabled != defaults.auto || !self.manual.is_empty()
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// What Auto measured, and the concrete values the pipeline takes (WP-PLT-15, PLT-61, PLT-120)
+
+/// How far a measurement can be trusted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MeasureQuality {
+	/// Enough pixels and enough tonal range.
+	#[default]
+	Good,
+	/// Under 32 by 32 preview pixels: left at neutral levels ("Too small to measure").
+	TooSmall,
+	/// Under 16 levels of range: left at neutral levels ("Nothing to measure").
+	Flat,
+}
+
+/// Statistics of one selection's own pixels, as fractions of the range (0.0 to 1.0) so they mean
+/// the same at 8 and 16 bits. A cache, not a setting: it can always be measured again.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Measured {
+	/// Black point per channel (red, green, blue; a grey page repeats its one channel).
+	pub black: [f32; 3],
+	/// White point per channel.
+	pub white: [f32; 3],
+	/// The median of the luma.
+	pub mid: f32,
+	/// The automatic threshold (Otsu) on the luma: darker than this is black.
+	pub threshold: f32,
+	/// The paper colour: the brightest populated peak.
+	pub paper: [f32; 3],
+	/// How far to trust the rest.
+	pub quality: MeasureQuality,
+}
+
+impl Measured {
+	/// What a measurement of nothing says: neutral levels, middle threshold, white paper.
+	pub const NEUTRAL: Measured = Measured {
+		black: [0.0; 3],
+		white: [1.0; 3],
+		mid: 0.5,
+		threshold: 0.5,
+		paper: [1.0; 3],
+		quality: MeasureQuality::TooSmall,
+	};
+}
+
+/// The output colour mode the pipeline converts to as its last step.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OutputMode {
+	/// Keep the colour channels.
+	#[default]
+	Colour,
+	/// One grey channel.
+	Grey,
+	/// One bit: black or white at the threshold.
+	Lineart,
+}
+
+/// Every value concrete: the only thing `platen-imaging`'s `render` accepts. Levels, brightness,
+/// contrast and gamma are point steps; they are fractions so they mean the same at any depth.
+/// Gamma and the midtone follow one rule: the output is the input raised to `1 / gamma`, so
+/// more than 1.0 brightens.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ResolvedAdjustments {
+	/// Black point per channel.
+	pub black: [f32; 3],
+	/// White point per channel.
+	pub white: [f32; 3],
+	/// Midtone gamma of the levels step.
+	pub mid: f32,
+	/// Brightness, -1.0 to 1.0.
+	pub brightness: f32,
+	/// Contrast, -1.0 to 1.0.
+	pub contrast: f32,
+	/// Gamma, 0.5 to 3.0.
+	pub gamma: f32,
+	/// Saturation, -1.0 to 1.0.
+	pub saturation: f32,
+	/// Restore faded colour (the per-channel levels are already in `black` and `white`).
+	pub restore_colour: bool,
+	/// The threshold for [`OutputMode::Lineart`], as a fraction.
+	pub threshold: f32,
+	/// The paper colour, for remove background (WP-PLT-23).
+	pub paper: [f32; 3],
+	/// Unsharp mask strength (WP-PLT-23 applies it).
+	pub sharpen: Level,
+	/// The colour mode to convert to.
+	pub mode: OutputMode,
+}
+
+impl ResolvedAdjustments {
+	/// Nothing changes: the point steps are the identity and the mode is colour.
+	pub const NEUTRAL: ResolvedAdjustments = ResolvedAdjustments {
+		black: [0.0; 3],
+		white: [1.0; 3],
+		mid: 1.0,
+		brightness: 0.0,
+		contrast: 0.0,
+		gamma: 1.0,
+		saturation: 0.0,
+		restore_colour: false,
+		threshold: 0.5,
+		paper: [1.0; 3],
+		sharpen: Level::Off,
+		mode: OutputMode::Colour,
+	};
+
+	/// True when the levels, brightness, contrast, gamma and saturation steps change nothing.
+	pub fn tone_is_neutral(&self) -> bool {
+		self.black == [0.0; 3]
+			&& self.white == [1.0; 3]
+			&& self.mid == 1.0
+			&& self.brightness == 0.0
+			&& self.contrast == 0.0
+			&& self.gamma == 1.0
+			&& self.saturation == 0.0
+			&& !self.restore_colour
+	}
+}
+
+/// How far Auto may lift or drop the midtone: the damping of PLT-120.
+pub const AUTO_MID_RANGE: (f32, f32) = (0.7, 1.5);
+
+fn fraction(v: u8) -> f32 {
+	f32::from(v) / 255.0
+}
+
+/// The values to render with: the document defaults, overlaid by what Auto measured for this
+/// selection (when Auto is on and the measurement is `Good`; levels come from the measurement,
+/// the automatic threshold and the paper colour whenever there is one), overlaid by the
+/// selection's manual values. A manual value always wins and survives a new measurement. Pure.
+///
+/// Without Restore faded colour the levels take one black and one white for all channels (the
+/// lowest and the highest measured), so a colour cast is kept; with it each channel gets its own.
+pub fn resolve(
+	defaults: &AdjustDefaults,
+	selection: &SelectionAdjust,
+	measured: Option<&Measured>,
+	mode: &crate::ColourMode,
+) -> ResolvedAdjustments {
+	let eff = selection.effective(defaults);
+	let good = measured.filter(|m| m.quality == MeasureQuality::Good);
+
+	let (black, white, mid) = if selection.manual.levels.is_some() {
+		levels_of(eff.levels)
+	} else if let Some(m) = good.filter(|_| selection.auto.enabled) {
+		let (b, w) = if eff.restore_colour {
+			(m.black, m.white)
+		} else {
+			let b = m.black[0].min(m.black[1]).min(m.black[2]);
+			let w = m.white[0].max(m.white[1]).max(m.white[2]);
+			([b; 3], [w; 3])
+		};
+		let span = (w[0] - b[0]).max(1e-4);
+		let n = ((m.mid - b[0]) / span).clamp(0.02, 0.98);
+		let gamma = (n.ln() / 0.5f32.ln()).clamp(AUTO_MID_RANGE.0, AUTO_MID_RANGE.1);
+		(b, w, gamma)
+	} else {
+		levels_of(eff.levels)
+	};
+
+	let threshold = match eff.threshold {
+		Some(t) => fraction(t),
+		None => measured.map_or(0.5, |m| m.threshold),
+	};
+	ResolvedAdjustments {
+		black,
+		white,
+		mid,
+		brightness: eff.brightness.clamp(-100, 100) as f32 / 100.0,
+		contrast: eff.contrast.clamp(-100, 100) as f32 / 100.0,
+		gamma: eff.gamma.clamp(0.5, 3.0) as f32,
+		saturation: eff.saturation.clamp(-100, 100) as f32 / 100.0,
+		restore_colour: eff.restore_colour,
+		threshold,
+		paper: measured.map_or([1.0; 3], |m| m.paper),
+		sharpen: eff.sharpen,
+		mode: match mode {
+			crate::ColourMode::Grey => OutputMode::Grey,
+			crate::ColourMode::Lineart => OutputMode::Lineart,
+			_ => OutputMode::Colour,
+		},
+	}
+}
+
+fn levels_of(levels: Option<Levels>) -> ([f32; 3], [f32; 3], f32) {
+	match levels {
+		Some(l) => (
+			[fraction(l.black); 3],
+			[fraction(l.white); 3],
+			l.mid.clamp(0.1, 10.0) as f32,
+		),
+		None => ([0.0; 3], [1.0; 3], 1.0),
 	}
 }
 
@@ -254,5 +457,145 @@ mod tests {
 		assert_eq!(e.levels.map(|l| l.white), Some(240));
 		assert_eq!(e.threshold, None);
 		assert!(!s.is_changed(&d));
+	}
+
+	fn good() -> Measured {
+		Measured {
+			black: [0.1, 0.12, 0.08],
+			white: [0.9, 0.88, 0.95],
+			mid: 0.4,
+			threshold: 0.45,
+			paper: [0.9, 0.9, 0.9],
+			quality: MeasureQuality::Good,
+		}
+	}
+
+	fn resolve_with(
+		d: &AdjustDefaults,
+		s: &SelectionAdjust,
+		m: Option<&Measured>,
+	) -> ResolvedAdjustments {
+		resolve(d, s, m, &crate::ColourMode::Colour)
+	}
+
+	#[test]
+	fn resolve_default_only_is_the_default_values() {
+		let d = AdjustDefaults {
+			values: Adjustments {
+				brightness: 20,
+				gamma: 1.5,
+				..Adjustments::default()
+			},
+			auto: false,
+		};
+		let s = SelectionAdjust::from_defaults(&d);
+		let r = resolve_with(&d, &s, None);
+		assert_eq!(r.brightness, 0.2);
+		assert_eq!(r.gamma, 1.5);
+		assert_eq!((r.black, r.white, r.mid), ([0.0; 3], [1.0; 3], 1.0));
+		assert_eq!(
+			resolve_with(
+				&AdjustDefaults::default(),
+				&SelectionAdjust::default(),
+				None
+			),
+			ResolvedAdjustments::NEUTRAL
+		);
+	}
+
+	#[test]
+	fn resolve_auto_over_default_and_manual_over_auto() {
+		let d = AdjustDefaults {
+			values: Adjustments {
+				levels: Some(Levels {
+					black: 30,
+					mid: 1.0,
+					white: 220,
+				}),
+				..Adjustments::default()
+			},
+			auto: true,
+		};
+		let mut s = SelectionAdjust::from_defaults(&d);
+		let m = good();
+		let r = resolve_with(&d, &s, Some(&m));
+		assert_eq!(
+			r.black, [0.08; 3],
+			"auto over the default levels; one black for all channels"
+		);
+		assert_eq!(r.white, [0.95; 3]);
+		assert!(r.mid > 1.0, "a dark median is lifted");
+		assert_eq!(r.threshold, 0.45);
+		assert_eq!(r.paper, [0.9; 3]);
+		s.manual.levels = Some(Some(Levels {
+			black: 51,
+			mid: 1.0,
+			white: 204,
+		}));
+		let r = resolve_with(&d, &s, Some(&m));
+		assert_eq!(
+			(r.black, r.white, r.mid),
+			([0.2; 3], [0.8; 3], 1.0),
+			"manual over auto"
+		);
+		s.manual.levels = Some(None);
+		let r = resolve_with(&d, &s, Some(&m));
+		assert_eq!(
+			(r.black, r.white),
+			([0.0; 3], [1.0; 3]),
+			"a cleared manual value means neutral"
+		);
+	}
+
+	#[test]
+	fn a_manual_value_survives_a_new_measurement() {
+		let d = AdjustDefaults {
+			values: Adjustments::default(),
+			auto: true,
+		};
+		let mut s = SelectionAdjust::from_defaults(&d);
+		s.manual.contrast = Some(-30);
+		s.manual.threshold = Some(Some(102));
+		let mut m = good();
+		let a = resolve_with(&d, &s, Some(&m));
+		m.black = [0.2; 3];
+		m.white = [0.7; 3];
+		m.threshold = 0.3;
+		let b = resolve_with(&d, &s, Some(&m));
+		assert_eq!((a.contrast, b.contrast), (-0.3, -0.3));
+		assert_eq!((a.threshold, b.threshold), (0.4, 0.4));
+		assert_ne!(a.white, b.white, "auto followed the new pixels");
+	}
+
+	#[test]
+	fn auto_off_or_a_poor_measurement_leaves_levels_neutral() {
+		let d = AdjustDefaults {
+			values: Adjustments::default(),
+			auto: true,
+		};
+		let mut s = SelectionAdjust::from_defaults(&d);
+		for q in [MeasureQuality::TooSmall, MeasureQuality::Flat] {
+			let m = Measured {
+				quality: q,
+				..good()
+			};
+			let r = resolve_with(&d, &s, Some(&m));
+			assert_eq!((r.black, r.white, r.mid), ([0.0; 3], [1.0; 3], 1.0));
+		}
+		s.auto.enabled = false;
+		let r = resolve_with(&d, &s, Some(&good()));
+		assert_eq!((r.black, r.white), ([0.0; 3], [1.0; 3]));
+	}
+
+	#[test]
+	fn restore_colour_keeps_each_channel_and_the_mode_follows_the_scan() {
+		let d = AdjustDefaults::default();
+		let mut s = SelectionAdjust::from_defaults(&d);
+		s.auto.enabled = true;
+		s.manual.restore_colour = Some(true);
+		let r = resolve(&d, &s, Some(&good()), &crate::ColourMode::Lineart);
+		assert_eq!(r.black, [0.1, 0.12, 0.08]);
+		assert!(r.restore_colour);
+		assert_eq!(r.mode, OutputMode::Lineart);
 	}
 }

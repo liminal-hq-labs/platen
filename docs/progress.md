@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-15: measuring, tone and the one pipeline (2026-12-12)
+
+**Done.** `crates/platen-imaging/src/adjust/` (`measure`, `measure_whole`, `histogram`, `render`, `render_in_place`, the tone, colour, threshold and lookup-table steps, `CHAIN`, `Cancel`) and `Measured`, `ResolvedAdjustments`, `OutputMode` and `resolve` in `platen-core` (PLT-120 to PLT-127). Goldens, identity at 8 and 16 bits, the chain order, cancellation every 32 rows, the equality contract and the budgets are tested in `tests/adjust.rs`.
+
+**Budgets (release, median of 21).** `measure` 1 MP 3.7 ms (tilted 5.2 ms) against 10; `render` tone-only 295 by 443 0.5 ms against 5; 1 MP 4.0 ms against 30 (16-bit 7.4 ms).
+
+**Not verified.** Real scans, real paper and lid tones; the look of the tone spans and Auto's clamp is a default (PLT-121, PLT-122), judged only on synthetic and mock pictures; 16-bit measuring uses the high byte; the area corrections are WP-PLT-23's and off.
+
+**Next.** WP-PLT-23 fills `area_corrections`; WP-PLT-16 wraps `measure` and `render_in_place` in the render worker.
+
 ## WP-PLT-13: item detection and straightening (2026-12-12)
 
 **Done.** `crates/platen-imaging`: `detect.rs` (`detect`, `detect_document`, `Sensitivity`, `DetectedItem`, `tilted_iou`) and `geometry.rs` (crop, quarter turns, free rotation, `extract_rect` and `extract_selection`, `straighten`, `estimate_skew`, `deskew`). The `adjust/` folder is untouched and ready for WP-PLT-15. Decisions PLT-110 to PLT-116. Evidence in `~/Documents/Liminal HQ/Platen/WP-PLT-13/`.

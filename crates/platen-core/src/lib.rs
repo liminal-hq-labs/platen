@@ -21,7 +21,8 @@ mod settings;
 mod units;
 
 pub use adjust::{
-	AdjustDefaults, AdjustmentPatch, Adjustments, AutoAdjust, Level, Levels, SelectionAdjust,
+	AUTO_MID_RANGE, AdjustDefaults, AdjustmentPatch, Adjustments, AutoAdjust, Level, Levels,
+	MeasureQuality, Measured, OutputMode, ResolvedAdjustments, SelectionAdjust, resolve,
 };
 pub use caps::{
 	COMMON_RESOLUTIONS, Capabilities, ColourMode, ModeCaps, NativeControls, Resolutions,
