@@ -42,6 +42,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-12 | Juniper | WP-UIK-18 Lintel core input | Lintel `feat/core-input` (parent `docs/platen-gaps-plan`) | running |
 | 2026-12-12 | Vesper | Per-selection adjustments and live preview into the plan | `docs/selection-adjust` | running |
 | 2026-12-12 | Fennick | WP-PLT-3 app shell with the static layout | `feat/shell` | running |
 | 2026-12-12 | Juniper | WP-PLT-2 core model, backend trait and mock | `feat/core` | merged |
