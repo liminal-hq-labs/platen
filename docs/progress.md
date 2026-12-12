@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-9: the SANE backend (2026-12-12)
+
+**Done.** `crates/platen-sane`: hand-written FFI over `libsane.so.1` loaded with `libloading` (`ffi.rs` only holds `unsafe`), a safe `SaneLib` trait and a fake of it for tests, the option table to `Capabilities` mapping with the mode and source classification table and every distrust rule, geometry unit conversion and write order, scan-line reading into rows (1, 8 and 16 bit, padded lines, `lines == -1`, three-pass), cancel, status mapping, PLT-25 grouping and the camera filter, `set_auto` and button presses (also added to `platen-backend`: `Device::set_auto`, `BackendCommand::SetAuto`, the mock, and the contract no longer assumes 7 dpi is unoffered). An example (`cargo run -p platen-sane --example list`) lists devices and prints the capability model. Decisions PLT-90 to PLT-98.
+
+**Not verified.** No scan on any real device; the real Brother was only listed and its options read (matches the recorded example). Whether a real eSCL or vendor backend accepts the write order, how `INEXACT` and `RELOAD_OPTIONS` really behave on it, three-pass, 16-bit byte order and padded lines on real hardware, ADF area and `NO_DOCS` timing, and the cancel latency on a real scan are all unproven: the gated hardware test is written and compiled but was not run. The app's "Auto" box still sends a plain `Set` until the app packages send `SetAuto`.
+
+**Next.** WP-PLT-10 uses `group_devices` and the `NoBackend` state; the app packages wire `BackendCommand::SetAuto`.
+
 ## WP-PLT-5: the settings column, generated (2026-12-12)
 
 **Done.** `apps/platen/src/settings/` (form, controls, naming stub, persistence), `src/backend.rs` (proxy sink, hand-off, error mapping), a rewritten `view/column.rs`, per-scanner TOML files, and `fixture.rs` removed. The column is drawn from the open scanner's capabilities for all three mock devices; Source changes reload and clamp through the real backend thread; Basic filters and Advanced shows every active option the device reports (PLT-80 to PLT-87).

@@ -596,3 +596,26 @@ fn options_seed_changes_the_document() {
 	assert_eq!(page(1), page(1));
 	assert_ne!(page(1), page(2));
 }
+
+#[test]
+fn set_auto_goes_through_the_thread_and_capabilities_are_read_again() {
+	let r = rig(MockBackend::new());
+	r.open(platen_backend::MOCK_FILM);
+	r.thread.send(BackendCommand::SetAuto("focus".into()));
+	let events = r.until(|e| matches!(e, BackendEvent::Capabilities(_)));
+	assert!(
+		events
+			.iter()
+			.any(|e| matches!(e, BackendEvent::OptionSet { .. }))
+	);
+	r.thread.send(BackendCommand::SetAuto("warmup-time".into()));
+	assert!(matches!(
+		r.next(),
+		BackendEvent::Failed(ScanError::Unsupported { .. })
+	));
+	r.thread.send(BackendCommand::Set(
+		"calibrate".into(),
+		OptionValue::Bool(true),
+	));
+	assert!(matches!(r.next(), BackendEvent::OptionSet { .. }));
+}

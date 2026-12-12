@@ -20,3 +20,8 @@ missing_docs = "warn"
 [lints.clippy]
 dbg_macro = "warn"
 todo = "warn"
+
+[dependencies]
+libloading = "0.8"
+platen-backend = { path = "../platen-backend" }
+platen-core = { path = "../platen-core" }

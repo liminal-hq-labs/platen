@@ -46,6 +46,8 @@ pub enum BackendCommand {
 	Close,
 	/// Set one option.
 	Set(OptionId, OptionValue),
+	/// Ask the device to choose an option's value itself (the "Auto" box of a device option).
+	SetAuto(OptionId),
 	/// Scan one preview page.
 	Preview(ScanRequest),
 	/// Run a scan job.
@@ -215,6 +217,10 @@ fn run(
 				None => sink.send(no_device()),
 				Some(d) => set_option(d.as_mut(), option, value, sink),
 			},
+			BackendCommand::SetAuto(option) => match device.as_mut() {
+				None => sink.send(no_device()),
+				Some(d) => set_auto(d.as_mut(), option, sink),
+			},
 			BackendCommand::Preview(request) => match device.as_mut() {
 				None => sink.send(no_device()),
 				Some(d) => {
@@ -256,6 +262,21 @@ fn set_option(device: &mut dyn Device, option: OptionId, value: OptionValue, sin
 					Ok(caps) => sink.send(BackendEvent::Capabilities(caps.normalised())),
 					Err(e) => sink.send(BackendEvent::Failed(e)),
 				}
+			}
+		}
+	}
+}
+
+/// Asks the device to choose a value. The device may change anything else with it, so capabilities
+/// are read again.
+fn set_auto(device: &mut dyn Device, option: OptionId, sink: &dyn EventSink) {
+	match device.set_auto(&option) {
+		Err(e) => sink.send(BackendEvent::Failed(e)),
+		Ok(outcome) => {
+			sink.send(BackendEvent::OptionSet { option, outcome });
+			match device.capabilities() {
+				Ok(caps) => sink.send(BackendEvent::Capabilities(caps.normalised())),
+				Err(e) => sink.send(BackendEvent::Failed(e)),
 			}
 		}
 	}

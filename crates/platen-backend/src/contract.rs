@@ -102,7 +102,11 @@ pub fn run<B: Backend>(make: impl Fn() -> B) {
 		assert!(!data.is_empty());
 		// A request the device cannot satisfy is refused, not guessed at.
 		let mut bad = settings.request(&caps, true).unwrap();
-		bad.resolution = 7;
+		// A value the source does not offer (a range may include 7, so look for one it does not).
+		bad.resolution = (1..)
+			.map(|n| n * 7 + 1)
+			.find(|r| !caps.current().resolutions.contains(*r))
+			.expect("an unoffered resolution");
 		assert!(matches!(
 			device.start(&bad),
 			Err(ScanError::InvalidValue { .. })

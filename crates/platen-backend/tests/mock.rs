@@ -148,3 +148,27 @@ fn rotation_free_selection_regions_scan_the_same_pixels_as_the_full_page() {
 		assert_eq!(&sub.row(y)[..300 * 3], &full.row(y + 150)[150 * 3..450 * 3]);
 	}
 }
+
+#[test]
+fn auto_and_buttons_are_accepted_where_the_device_offers_them() {
+	use platen_backend::MOCK_FILM;
+	use platen_core::{OptionId, OptionValue, ScanError};
+	let mut backend = MockBackend::new();
+	let mut dev = backend.open(&MOCK_FILM.into()).unwrap();
+	// `focus` offers an automatic choice; `warmup-time` does not.
+	assert!(dev.set_auto(&OptionId::from("focus")).is_ok());
+	assert!(matches!(
+		dev.set_auto(&OptionId::from("warmup-time")),
+		Err(ScanError::Unsupported { .. })
+	));
+	assert!(matches!(
+		dev.set_auto(&OptionId::from("ghost")),
+		Err(ScanError::InvalidValue { .. })
+	));
+	// A button is pressed with `Bool(true)`.
+	assert!(
+		dev.set(&"calibrate".into(), OptionValue::Bool(true))
+			.is_ok()
+	);
+	assert!(dev.set(&"calibrate".into(), OptionValue::Int(1)).is_err());
+}

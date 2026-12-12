@@ -199,6 +199,15 @@ impl Device for MockDevice {
 					.iter_mut()
 					.find(|o| o.id == *option)
 					.ok_or_else(invalid)?;
+				// A button is pressed with `Bool(true)`; it holds no value.
+				if opt.kind == platen_core::OptionKind::Action {
+					return match value {
+						OptionValue::Bool(true) if opt.active && !opt.read_only => {
+							Ok(SetOutcome::default())
+						}
+						_ => Err(invalid()),
+					};
+				}
 				let fitted = opt.fit(&value).ok_or_else(invalid)?;
 				let rounded = (fitted != value).then(|| fitted.clone());
 				opt.value = Some(fitted);
@@ -207,6 +216,25 @@ impl Device for MockDevice {
 					reload: false,
 				})
 			}
+		}
+	}
+
+	fn set_auto(&mut self, option: &OptionId) -> Result<SetOutcome, ScanError> {
+		// Only an active, writable option the device offers an automatic choice for.
+		let opt = self
+			.fx
+			.options
+			.iter()
+			.find(|o| o.id == *option)
+			.ok_or_else(|| ScanError::InvalidValue {
+				option: option.clone(),
+			})?;
+		if opt.auto && opt.active && !opt.read_only {
+			Ok(SetOutcome::default())
+		} else {
+			Err(ScanError::Unsupported {
+				what: format!("automatic value for {option}"),
+			})
 		}
 	}
 
