@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-2: core model, backend trait and the mock backend (2026-12-12)
+
+**Done.** `platen-core`: capability model with the rules for distrust, option values and constraints, geometry in millimetres (`Rect`, `Area`, `Selection` with tilt, quarter-turn rotation and a tick), settings validation and clamping, preview and scan requests, rasters in one documented layout (PLT-35), the paper-size table, and per-selection adjustments with the defaults, Auto, manual overlay rule (PLT-40). `platen-backend`: the three traits, `BackendThread` (commands, events, an `EventSink`, coalescing to 15 a second, a cancel flag, PLT-36 and PLT-37), the public contract suite (PLT-39), and `MockBackend` with Mock Flatbed, Mock Office (Brother-style, garbage ranges for inactive options, a backend that lies about reload) and Mock Film (an option of every kind), a deterministic synthetic glass and scripted faults.
+
+**Not verified.** No real scanner; no SANE. The mock models faults as the brief lists them, not as a real driver raises them. Geometry set order (top-left first when shrinking) is not implemented here: it belongs to `platen-sane`.
+
+**Next.** WP-PLT-3 and 4 beside; then WP-PLT-5 (the settings column from capabilities) and WP-PLT-9 (SANE, which runs `contract::run`).
+
 ## WP-PLT-1: workspace, toolchain and CI (2026-12-12)
 
 **Done.** A Cargo workspace of five empty library crates (`platen-core`, `platen-backend`, `platen-sane`, `platen-imaging`, `platen-output`) with one smoke test each; Rust 1.98.0 pinned; `deny.toml` (Lintel's allowlist plus the `libloading` ISC exception); `Makefile` with `make validate`; the `ci` nextest profile; and CI jobs for format, clippy, tests and licences beside the existing markdown, header and banner jobs. `apps/platen` is excluded from the workspace (PLT-3). `AGENTS.md` and `CLAUDE.md` now describe the tooling, the architecture rules and the layout.
