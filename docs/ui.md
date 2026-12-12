@@ -7,6 +7,7 @@ The plan for Platen's window. Nothing is built yet. The model is the reference t
 - **Settings beside the picture.** Settings at the start side (left in left-to-right locales), preview at the end side. One window. The preview is always there; the window never grows or shrinks by itself (PLT-1).
 - **One layout, two depths.** A Basic and Advanced switch, not separate modes or tabs. Basic shows what most scans need; Advanced adds, and never moves, controls (PLT-2).
 - **Discovered, not assumed.** A control exists only when the device, or Platen's software, can honour it. A control that exists but cannot apply now is disabled with a tooltip that says why.
+- **Each selection is its own picture.** Adjustments belong to a selection, and automatic adjustment is measured from that selection's pixels, never from the whole glass. The preview shows each selection as it will be saved, live, so a preview can be refined before the final scan (PLT-60).
 - **Two actions.** Preview and Scan, always in the same place, always visible. Scan is the only accent button.
 - **No surprises on disk.** The name and folder the next file will get are on screen before Scan is pressed. Nothing is overwritten without being asked.
 - **A tool, not a wizard.** Dense, quiet, keyboard-complete. No ribbon.
@@ -26,8 +27,8 @@ Default size 1120 × 720 logical pixels; minimum 480 × 480. Title Case title: "
 |   Scan                        |                     PREVIEW CANVAS                               |
 |   Area                        |                                                                  |
 |   Adjustments                 |                                                                  |
-|   Scanner options (Advanced)  |                                                                  |
 |   Output                      |                                                                  |
+|   Scanner options (Advanced)  |                                                                  |
 |                               |------------------------------------------------------------------|
 |-------------------------------| READOUT ROW (28 px)                                              |
 | ACTION FOOTER (fixed)         |                                                                  |
@@ -51,6 +52,12 @@ F6 and Shift+F6 cycle settings → preview → status.
 ## The settings column
 
 Labels sit above their controls (the column is narrow and translations run long). Each row is a label, a control, and where needed a muted one-line hint. Sections are collapsible (*app-local* `Section` until Lintel has one) and remember their state. "Vis." is when the control is shown: **B** in Basic and Advanced, **A** in Advanced only, plus any capability condition.
+
+**Order.** Scan · Area · Adjustments · Output · Scanner options. The scanner's own options come last because that list is long and device-made, and it must not push Output away from the three sections used on every scan (PLT-66). The order is the same in Basic and Advanced.
+
+**Collapsed sections say what they hold.** A collapsed heading carries a muted one-line summary at its end ("Colour · 300 dpi", "152.4 × 101.6 mm", "Auto, 2 changes", "JPEG · Scans"), so in Advanced a person can fold everything but the section in use and still read the whole setup.
+
+**What a section edits.** Scan, Output and Scanner options are settings of the whole job. Area and Adjustments edit **one selection**: the active one. Both headings carry the selection's numbered chip (the same chip as on the marquee) so it is plain which item a change lands on.
 
 ### Header (fixed, does not scroll)
 
@@ -86,46 +93,60 @@ Hidden when the source is a feeder, apart from A1 (as "Paper size") and A6.
 
 ### Section "Adjustments" (from P6)
 
-All are software and work on any scanner (PLT-14). Order on screen is the order of use, not the processing order, which is fixed ([scanner-capabilities.md](scanner-capabilities.md)).
+All are software and work on any scanner (PLT-14). **Adjustments are per selection** (PLT-60): every selection owns its own values and its own Auto state, and Auto is measured from that selection's pixels. The section edits the active selection, or the default when nothing is selected. Order on screen is the order of use, not the processing order, which is fixed ([scanner-capabilities.md](scanner-capabilities.md)).
+
+#### What the section is editing
+
+| Scope | When | What a change does |
+|---|---|---|
+| **Selection n** | A selection is active | Changes that selection only. Other selections do not move |
+| **Default** | Nothing is selected (click empty glass, or Escape in the canvas, or choose "Default" in J16) | Changes the default. Every selection follows the default for each control it has not changed by hand, so the change shows at once on all of them; new and detected selections start from it |
+| **Whole area** | There are no selections at all | The same as Default; Scan then treats the scan area as one item and Auto measures that area |
+
+The value a selection ends up with is built in three layers, per control (PLT-61): the **default** (the kind's values plus edits made in the Default scope), then what **Auto** measured from the selection's own pixels (levels, and the automatic threshold and paper colour where those are in use), then the selection's **manual changes** on top. A manual change always wins and is never discarded by Auto measuring again.
+
+#### Controls
 
 | # | Control | Widget | Default | Vis. | Behaviour |
 |---|---|---|---|---|---|
-| J0 | Show in preview | `switch` in the section heading | On | B | Runs the adjustment chain on the preview |
-| J1 | Auto exposure | `switch` | Photo: on. Document: off | B | |
-| J2 | Brightness | `Slider` (*app-local*) −100 to 100 with a `NumberField` | 0 | B | Double-click the slider, or its reset glyph, to return to 0 |
+| J0 | Show adjustments | `switch` in the section heading | On | B | Off draws the preview unadjusted everywhere. It does not change what Scan saves; the heading says "Hidden in preview" while it is off |
+| J16 | Editing | The numbered chip, then a `Dropdown`: "Default" · "Selection 1" … "Selection n" | The active selection, else "Default" | B | The scope row, first in the section and pinned under the heading while the section scrolls. Choosing an entry activates that selection on the canvas (and "Default" deselects), so the row and the canvas can never disagree. In the Default scope the chip is replaced by a hollow chip and the row reads "Default for every selection" |
+| J17 | Before | `Button`, quiet, held: the unadjusted picture shows while it is pressed | — | B, enabled when the scope's picture differs from the unadjusted one | Hold to compare. The active selection (every selection, in the Default scope) is drawn without adjustments, with its crop and rotation kept, and a "Before" tag on its chip. `\` does the same from the keyboard |
+| J18 | More | Icon `Button` "⋯" opening a `context_menu` | — | B | **Reset to auto** (drops this selection's manual changes and turns Auto on) · **Keep these values** (turns Auto off and keeps what it measured as manual values, so moving the selection no longer changes them) · **Copy to all selections** · **Copy adjustments** and **Paste adjustments** · **Reset to default** (drops manual changes and follows the default's Auto state). Each shows a toast with Undo. In the Default scope the menu is "Reset to the kind's defaults" and "Apply to all selections" (drops every selection's manual changes) |
+| J14 | Levels | *app-local* `LevelsStrip`: a 64 px histogram of the scope's pixels with three draggable markers (black point, midtone, white point) and three `NumberField`s under it | From Auto when it is on; else 0 · 1.00 · 255 | A | The grey fill is the histogram before adjustment, the line over it is after. Values measured by Auto are drawn muted with an "auto" tag; dragging a marker pins that value (a manual change). A channel `Dropdown` (All · Red · Green · Blue) appears while Restore faded colour is on. Replaces the Levels dialog of the first plan (PLT-66) |
+| J1 | Auto | `switch`, with the measured values as its hint | Photo: on. Document: off | B | Measures black point, white point and midtone from the selection's own pixels (PLT-60) and shows them: "Auto · 12 · 1.08 · 243". In Basic the hint is the only place the numbers appear. With no preview the hint is "Measured when scanning" |
+| J2 | Brightness | `Slider` (*app-local*) −100 to 100 with a `NumberField` | 0 | B | A refinement on top of the levels. Double-click the slider, or its reset glyph, to return it to the layer below (auto, else the default) |
 | J3 | Contrast | The same | 0 | B | |
 | J4 | Saturation | The same | 0 | A, colour only | |
 | J5 | Gamma | `Slider` 0.5 to 3.0, step 0.1 | 1.0 (no change) | A | |
-| J6 | Threshold | `Slider` 0 to 255 with an "Automatic" `checkbox` | Automatic | B, when Colour is black and white | |
+| J6 | Threshold | `Slider` 0 to 255 with an "Automatic" `checkbox` | Automatic | B, when Colour is black and white | Automatic is measured per selection, like Auto, and the value found is shown on the slider |
 | J7 | Sharpen | `Dropdown`: Off · Low · Medium · High | Photo: Low. Document: Off | B | Hint: "Approximate in preview" |
-| J8 | Reduce print pattern | `Dropdown`: Off · Newspaper · Magazine · Fine print | Off | B | For printed originals that show moiré |
-| J9 | Remove background | `Dropdown`: Off · Standard · Strong | Off | B, Document kind; A otherwise | |
-| J10 | Enhance text | `Dropdown`: Off · Standard · Strong | Off | B, Document kind; A otherwise | |
-| J11 | Restore faded colour | `switch` | Off | B, Photo kind; A otherwise; colour only | |
-| J12 | Fix backlighting | `Dropdown`: Off · Low · Medium · High | Off | B, Photo kind; A otherwise | |
+| J8 | Reduce print pattern | `Dropdown`: Off · Newspaper · Magazine · Fine print | Off | B | For printed originals that show moiré. Hint: "Approximate in preview" |
 | J13 | Remove dust | `Dropdown`: Off · Low · Medium · High | Off | B, Photo kind; A otherwise | Hint: "Approximate in preview" |
-| J14 | Levels… | `Button` (opens a dialog with a histogram and black, mid and white points) | — | A | P6, last |
-| J15 | Reset adjustments | `Button`, quiet variant | — | B, enabled when anything differs from the kind's defaults | |
+| J12 | Fix backlighting | `Dropdown`: Off · Low · Medium · High | Off | B, Photo kind; A otherwise | |
+| J9 | Remove background | `Dropdown`: Off · Standard · Strong | Off | B, Document kind; A otherwise | The paper colour is measured per selection |
+| J10 | Enhance text | `Dropdown`: Off · Standard · Strong | Off | B, Document kind; A otherwise | |
+| J11 | Restore faded colour | `switch` | Off | B, Photo kind; A otherwise; colour only | Per-channel levels, measured per selection |
 
-J9 and J10 are mutually exclusive, as in the reference tool: choosing one sets the other to Off.
+J9 and J10 are mutually exclusive, as in the reference tool: choosing one sets the other to Off. J15 (the old "Reset adjustments" button) is now the Reset entries of J18.
 
-### Section "Scanner options" (Advanced only)
+#### Layout: dense in Advanced
 
-Generated from the device's remaining options, in device order, under the device's own group headings. Titles and descriptions are the backend's own text, shown as data (not translated), with the description as the tooltip.
+- **One row per slider.** J2 to J5 are drawn as label · slider · number · reset on one 28 px row when the label fits in 96 px, and fall back to label-above when it does not (long translations; `en-XA` goldens cover both forms). The form does not depend on Basic or Advanced.
+- **Corrections in two columns.** J7, J8, J13, J12, J9 and J10 sit in a two-column `Grid`, label above control, so six dropdowns take three rows.
+- **Everything on one screen.** In Advanced at 1120 × 720 the whole section is about 470 px tall: with Scan, Area and Output folded to their summaries, the scope row, the levels strip, Auto, four sliders and the corrections are all visible with no scrolling, beside the picture they change.
+- **In Advanced the section opens by itself** the first time a preview finishes in a session, and remembers its state after that.
 
-| Option kind | Widget |
-|---|---|
-| Boolean | `switch` |
-| Number with a range | `Slider` with a `NumberField`, the unit as suffix |
-| Number with a list | `Dropdown` |
-| Number with no constraint | `NumberField` |
-| Text with a list | `Dropdown` |
-| Text with no constraint | `TextField` |
-| Action (a SANE button) | `Button` |
-| Supports automatic | An "Auto" `checkbox` beside the control |
-| Read-only | A label with the value |
+#### How it is made unmistakable
 
-An empty section says "This scanner reports no further options." A device's native brightness, contrast, threshold or sharpen appears here, named as the device names it, with a hint: "Applied by the scanner, before Platen's adjustments."
+- **The scope row** names the item: its chip (number, in the active selection's accent) and "Selection 2", or the hollow chip and "Default for every selection". It is announced as a polite live region when it changes.
+- **The marquee chip and the Items tile carry an adjustment badge**: `A` (Auto on, nothing changed by hand), `A+` (Auto on, with manual changes), `M` (Auto off, manual values), and no badge when the selection only follows a default that is itself neutral. The badge is text, never colour alone, and is in the selection's accessible description.
+- **A changed control is marked.** A control this selection has changed by hand shows a dot before its label and a reset glyph; a value supplied by Auto is drawn muted with "auto". In the Default scope there are no dots.
+- **Only the selection changes on screen.** In Glass view a change redraws that selection's rectangle and nothing else; the glass outside every selection is always the unadjusted scan, dimmed.
+
+#### Basic
+
+The same behaviour with fewer controls: J0, the scope row (J16, J17, J18), Auto (J1) with its values as a hint, Brightness, Contrast, Sharpen, Reduce print pattern and the kind's extras. No levels strip, no saturation or gamma. Photo has Auto on by default, so in Basic each detected photo is corrected on its own without anything being touched; Document has it off. A manual change made in Advanced is kept and applied when the window is switched to Basic, and the `A+` or `M` badge still shows it.
 
 ### Section "Output"
 
@@ -143,6 +164,24 @@ An empty section says "This scanner reports no further options." A device's nati
 | O10 | Save to | `FilePicker` (path field and "Browse…"), with a recent-folders `Dropdown` button and a reset icon `Button` | The default destination: the XDG Pictures folder + `Scans` | B | See "Destination" |
 | O11 | Use as default | `Button`, quiet, "Make default" | — | B, only while the folder differs from the default | |
 | O12 | Open folder after scanning | `switch` | Off | B | |
+
+### Section "Scanner options" (Advanced only, last)
+
+Generated from the device's remaining options, in device order, under the device's own group headings. Titles and descriptions are the backend's own text, shown as data (not translated), with the description as the tooltip.
+
+| Option kind | Widget |
+|---|---|
+| Boolean | `switch` |
+| Number with a range | `Slider` with a `NumberField`, the unit as suffix |
+| Number with a list | `Dropdown` |
+| Number with no constraint | `NumberField` |
+| Text with a list | `Dropdown` |
+| Text with no constraint | `TextField` |
+| Action (a SANE button) | `Button` |
+| Supports automatic | An "Auto" `checkbox` beside the control |
+| Read-only | A label with the value |
+
+An empty section says "This scanner reports no further options." A device's native brightness, contrast, threshold or sharpen appears here, named as the device names it, with a hint: "Applied by the scanner, before Platen's adjustments." It applies to the whole scan, not to a selection, and changing it after a preview marks the preview out of date (see "Live adjustments").
 
 ### Action footer (fixed)
 
@@ -165,7 +204,7 @@ Kind only supplies defaults; every control stays editable.
 | Resolution | 300 dpi | 200 dpi |
 | Size | Automatic | The locale's paper, else whole glass |
 | Detect after preview | Yes, several items | Yes, one item (the largest) |
-| Auto exposure | On | Off |
+| Auto (per selection) | On | Off |
 | Sharpen | Low | Off |
 | Format | JPEG, quality 90 | PDF, all in one file |
 | Extra adjustments in Basic | Restore faded colour, Fix backlighting, Remove dust | Remove background, Enhance text |
@@ -182,7 +221,7 @@ One row of icon buttons with tooltips (name, shortcut, and the reason when disab
 | Detect | Detect items | `Button` with icon and label | Runs detection on the current preview and replaces the detected selections (hand-made ones are kept). Disabled without a preview |
 | | Sensitivity | `Dropdown`: Low · Normal · High | A. Normal by default |
 | Selections | Add | toggle `Button` | The next drag on the canvas draws a new selection. Dragging on empty glass always draws one too; the button is for the keyboard and for discoverability |
-| | Duplicate | `Button` | Copies the active selection, offset by 5 mm |
+| | Duplicate | `Button` | Copies the active selection, offset by 5 mm, with its adjustments (Auto measures the copy's own pixels) |
 | | Remove | `Button` | Removes the active selection |
 | | Remove all | `Button` | With a confirmation toast that offers Undo |
 | Rotate | Rotate left · Rotate right | two `Button`s | Turns the active selection's output by 90°. With no selection, turns the whole preview's orientation (for a page laid sideways) |
@@ -198,15 +237,17 @@ One row of icon buttons with tooltips (name, shortcut, and the reason when disab
   - **Handles.** Four corners and four edges, 10 px squares with a 24 px hit area. A rotate handle on a short stem above the top edge, in Advanced only; it turns the rectangle itself (for an item lying askew), snapping at 0°, 90° and each 15° with Shift.
   - **Drag inside** moves; **drag a handle** resizes (Shift keeps proportions, Alt resizes from the centre); **drag on empty glass** draws a new one; **click** activates; **Escape** during a drag puts it back.
   - **Limits.** Kept inside the source's area; minimum size is the device's minimum or 5 mm; snapped to the device's step on release. At most 50 selections; the Add button says why when the limit is reached.
-  - **Badge.** A small numbered chip at each selection's top start corner (1, 2, 3 — the output order) with a tick box: unticked selections stay on the glass but are not scanned. Every new selection is ticked (PLT-27).
+  - **Badge.** A small numbered chip at each selection's top start corner (1, 2, 3 — the output order) with a tick box: unticked selections stay on the glass but are not scanned. Every new selection is ticked (PLT-27). After the tick comes the adjustment badge (`A`, `A+` or `M`; see "Adjustments"), and "Before" while J17 is held.
+  - **Deselect.** A click on empty glass that is not a drag, or Escape with nothing being dragged, leaves no selection active; the Adjustments section then edits the default.
+  - **Overlap.** Selections may overlap. Each is adjusted on its own from all the pixels inside its own rectangle, shared ones included; in Glass view the overlap is drawn as the active selection renders it (else the higher number), and the Items view shows each in full.
   - **Output rotation** is shown by a small arrow on the chip pointing to the output's top edge.
-- **Context menu** on a selection: Duplicate · Remove · Rotate left · Rotate right · Zoom to selection · Set size ▸ (the size list) · Include when scanning (ticked). On empty glass: Add selection here · Detect items · Select whole glass · Zoom to fit.
+- **Context menu** on a selection: Duplicate · Remove · Rotate left · Rotate right · Zoom to selection · Set size ▸ (the size list) · Adjustments ▸ (Auto, ticked · Reset to auto · Copy · Paste · Copy to all selections) · Include when scanning (ticked). On empty glass: Add selection here · Detect items · Select whole glass · Zoom to fit.
 - **While a preview runs** the picture fills in from the top; rows not yet scanned show the glass tone; a 2 px accent line marks the scan head. Selections from the previous preview are hidden until it ends.
 - **After a preview** with Size "Automatic", detection runs by itself and proposes selections, which appear with a short fade (none under reduced motion). A toast says "2 items found" with an Undo that removes them.
 
 ### Items view
 
-One tile per selection in output order (*app-local* tile grid): the cropped, rotated, adjusted picture as it will be saved, its number, a tick box, its size in the chosen units and pixels, and rotate and remove buttons that appear on hover and focus. Enter on a tile switches to Glass view zoomed to that selection. With no selections the view says "No items yet. Choose Detect items, or draw a selection in Glass view." This is the reference tool's thumbnail preview.
+One tile per selection in output order (*app-local* tile grid): the cropped, rotated, straightened, adjusted picture as it will be saved (the same pipeline the scan runs, on the preview's pixels), its number, a tick box, its adjustment badge, its size in the chosen units and pixels, and rotate and remove buttons that appear on hover and focus. Enter on a tile switches to Glass view zoomed to that selection. Selecting a tile makes that selection active, so the Adjustments section edits it and the tile updates live; the other tiles do not change. With no selections the view says "No items yet. Choose Detect items, or draw a selection in Glass view." This is the reference tool's thumbnail preview.
 
 ### Readout row
 
@@ -220,6 +261,52 @@ Selection 2 of 3    X 112.0  Y 18.5    101.6 × 152.4 mm    1200 × 1800 px    a
 - Pixels are at the chosen resolution; the size estimate uses the format and quality.
 - With no selection: the whole glass's size and the pointer's position while it is over the glass.
 - X and Y are always measured from the device's origin corner, in every locale.
+- In Advanced, while the pointer is over an adjusted selection, the end of the row shows the pixel under it before and after: `R 201 G 188 B 160 → 224 211 186`. It is dropped first when the row is short of room.
+
+## Live adjustments
+
+A preview is made once and refined afterwards: every change to a selection's adjustments, and every move of a selection, is shown on the preview's pixels without scanning again. The final scan then runs the same pipeline on each selection's own full-resolution pixels (PLT-62).
+
+### What is drawn
+
+- **Glass view.** The unadjusted preview, dimmed outside selections, with each selection's rectangle drawn through that selection's own adjustments, in place. Straightening is not shown here (the glass shows items as they lie), so for a rotated selection the Glass view is the same adjustments on unrotated pixels.
+- **Items view and the results.** The whole pipeline, geometry included: exactly the function the scan calls, on the preview's pixels.
+- **No selections.** The whole scan area is the one item and is drawn adjusted, undimmed.
+
+### When a control changes
+
+1. The control moves at once (it is on the UI thread and never waits for pixels).
+2. The change goes to the render worker ([architecture.md](architecture.md)) as the newest request for that selection. There is no fixed delay: an idle worker starts at once, and a request that arrives while one is running replaces any that is waiting and cancels the running one within a few rows. Only the newest ever finishes (latest wins).
+3. **Draft, then full.** A selection of more than about an eighth of a megapixel at preview resolution is first drawn from a half-scale copy (a draft, stretched to fit), then replaced by the full preview-resolution result. Smaller selections skip the draft. There is no spinner under 150 ms; after that the selection's chip shows a small busy mark until the full result lands.
+4. The levels strip's "after" line and the readout update with the same result, so numbers and picture never disagree.
+5. While a slider is being dragged only the active selection renders. Changes in the Default scope, and "Copy to all selections", render the active or nearest visible selection first and the rest after, in output order.
+
+Budgets (measured on the mock backend; see [work-packages.md](work-packages.md), WP-PLT-16): from a slider step to the adjusted selection on screen, 50 ms at the 95th percentile for a typical item (10 × 15 cm at 75 dpi, 295 × 443 pixels) with the Photo defaults; for a selection covering a 1-megapixel glass, 50 ms to the draft and 250 ms to the full result. A handle drag keeps its 16 ms redraw whatever the worker is doing.
+
+### When a selection moves or resizes
+
+- **During the drag** the rectangle is drawn with the values it already has, applied to the pixels now under it. Nothing is measured, so the exposure does not flicker while the hand is moving.
+- **150 ms after the last change** (or on release) Auto measures the new pixels, if Auto is on for that selection, the chip shows `A…` for the moment that takes, and the levels strip, the Auto hint and the picture update together.
+- **Manual changes are kept.** They sit on top of whatever Auto finds, before and after the move. A value pinned in the levels strip stays where it was put.
+- **Auto ignores a thin margin.** It measures the inner 94% of the rectangle (3% in from each edge), so a sliver of lid or a white border at the edge does not set the white point. A selection smaller than 32 × 32 preview pixels, or one with almost no tonal range (blank paper), is left at neutral levels and its Auto hint says why: "Too small to measure" or "Nothing to measure".
+- **Detected selections** are measured as they appear, the active one first; a new preview measures every selection with Auto on again and keeps every manual change.
+- **Rotating by quarter turns** changes no values. Turning the rectangle itself (the free angle) counts as a move.
+
+### The final scan agrees with the preview
+
+Scan applies, to each selection, the same pipeline with the same values that the preview showed. What Platen does to keep them matched, and what can still differ:
+
+| Topic | What Platen does | What can differ |
+|---|---|---|
+| Auto's values | They are **the ones on screen**: measured from the preview and carried into the scan, not measured again from the scan (PLT-62). With no preview, or one that is out of date, they are measured from the scan's own pixels in the selection, reduced to preview resolution first so the measurement is the same kind | The scan is a second pass of the lamp: noise and a few levels of exposure drift are the scanner's, and Platen does not chase them |
+| Resolution (a 75 dpi preview, a 600 dpi scan) | Every size in a correction is in millimetres, not pixels, so the same setting covers the same amount of paper at any resolution. Tone controls (levels, brightness, contrast, gamma, saturation, threshold, faded colour) do not depend on resolution at all | Sharpen, Reduce print pattern and Remove dust work on detail finer than a preview pixel. They are drawn at preview scale and marked "Approximate in preview". Zooming in cannot show detail the preview did not scan |
+| Bit depth | Values are fractions of the range, so a 16-bit scan takes the same curve as the 8-bit preview | A 16-bit result is smoother than the preview can show |
+| Colour mode | The preview is scanned in the chosen mode. Changing the mode afterwards marks the preview out of date | Until a new preview, a colour preview is shown converted by software |
+| The scanner's own options | The preview is scanned with them. Changing one afterwards marks the preview out of date | The same |
+| Geometry | The scan's area is snapped outward to device steps and cropped back to the selection | Up to half a preview pixel at the edges |
+| The item moved | Nothing can be done: the selection and its values describe where the item was. Preview again | Everything |
+
+**Out of date.** When Source, Colour, or a scanner option changes after a preview, a quiet strip over the canvas says "The preview is out of date." with a Preview button. Adjustments stay editable and live on the old picture; Auto's values are then measured from the scan itself, and the footer line says so ("Auto is measured when scanning").
 
 ## Scan, preview and cancel
 
@@ -234,13 +321,13 @@ Selection 2 of 3    X 112.0  Y 18.5    101.6 × 152.4 mm    1200 × 1800 px    a
 ```
 
 1. **Preview** scans the whole area of the source at the preview resolution (75 dpi, or the lowest the device offers at or above 50 dpi, capped so the picture stays near 1 megapixel) in the chosen colour mode (PLT-9). The settings column stays usable; Source and Scanner are disabled until it ends.
-2. **Scan** makes the job plan ([architecture.md](architecture.md)), checks the destination (exists or can be made, writable, free space against the estimate) and starts. A problem found before the scanner moves is shown inline at the control it concerns, with the focus moved there.
+2. **Scan** makes the job plan ([architecture.md](architecture.md)), with each selection's adjustment values as they stand on screen, checks the destination (exists or can be made, writable, free space against the estimate) and starts. A problem found before the scanner moves is shown inline at the control it concerns, with the focus moved there.
 3. **Progress** is in the action footer and, in short, in the status bar. For several items: the bar covers the whole job; the line names the item. Each finished output appears as a tile in a results strip that slides over the bottom of the preview: thumbnail, file name, and Open and Show in folder buttons.
 4. **Cancel** (the button or Escape) asks nothing when no file has been written yet. When some outputs are already saved, they are kept and the toast says "Scan cancelled. 1 of 3 files were saved." Cancel never deletes a finished file.
 5. **Done.** A success toast: "Saved 3 files to Scans" with the actions Open folder and (for one file) Open. The counter advances. If "Open folder after scanning" is on, the folder opens through the desktop's file manager. The preview and selections stay, so the next scan of the same layout is one press.
 6. **Feeder.** Scan runs until the feeder is empty. Each page appears in the results strip. At the end, with "All in one file", the file is written once; cancelling mid-job offers "Save the 4 pages scanned" or "Discard".
 
-Budgets: a click on Preview or Scan changes the footer within 100 ms; cancel returns to idle within 2 s on the mock backend; dragging a handle redraws within 16 ms at 1120 × 720 on the CPU renderer.
+Budgets: a click on Preview or Scan changes the footer within 100 ms; cancel returns to idle within 2 s on the mock backend; dragging a handle redraws within 16 ms at 1120 × 720 on the CPU renderer; an adjustment shows on a typical selection within 50 ms ("Live adjustments").
 
 ## Output
 
@@ -303,13 +390,23 @@ Each is a golden test. The tone column is how it is shown: *inline* (in the prev
 | Not writable, disk full | At check or write | Inline at Save to, plus an error toast if it happened mid-job | "Platen cannot write to this folder." · "There is not enough room in {folder}." | Browse… |
 | Large scan | Estimated page over 1 GiB | Dialog (confirm) | "This scan will be very large." / "About {size} per item at {dpi} dpi." | Scan anyway · Cancel |
 | Saved | Job done | Toast (success) | "Saved {n} files to {folder}" | Open folder · Open |
+| Measuring | Auto is measuring a selection (after a move, a detect or a new preview) | Chip badge `A…`; Auto hint muted | "Measuring…" | — |
+| Too small or flat | Auto is on and the selection is under 32 × 32 preview pixels, or has almost no tonal range | Auto hint, inline | "Too small to measure." · "Nothing to measure." | — |
+| Rendering | A full result takes longer than 150 ms | A busy mark on the selection's chip; the draft stays on screen | — (accessible value "Updating") | — |
+| Before | J17 or `\` is held | "Before" tag on the chip; the selection unadjusted | "Before" | Release |
+| Default scope | Nothing is selected | Scope row with the hollow chip | "Default for every selection" | — |
+| Adjustments hidden | J0 is off | Section heading; every badge muted | "Hidden in preview" | — |
+| Preview out of date | Source, Colour or a scanner option changed after the preview | Inline strip over the canvas; footer line | "The preview is out of date." · "Auto is measured when scanning" | Preview |
+| No preview yet | Adjustments edited before any preview | Auto hint | "Measured when scanning" | — |
+| Copied to all | After "Copy to all selections" | Toast (neutral) | "Adjustments copied to {n} selections." | Undo |
+| Reset | After a Reset entry of J18 | Toast (neutral) | "Selection {i} reset to auto." · "Selection {i} reset to the default." | Undo |
 | Settings reset | A settings file could not be read | Toast (warning) | "Settings could not be read and were reset." | Details |
 
 Errors never show a raw status code as the headline. "Details" opens a small dialog with the backend's text and a Copy button.
 
 ## Wireframes
 
-Left-to-right locale, Basic view, 1120 × 720. `(•)` is a selected segment, `[x]` a ticked box, `▾` a dropdown, `━` the accent.
+Left-to-right locale, 1120 × 720, Basic view unless the heading says Advanced. `(•)` is a selected segment, `[x]` a ticked box, `▾` a dropdown, `━` the accent.
 
 ### Idle: scanner ready, no preview yet
 
@@ -405,7 +502,89 @@ Left-to-right locale, Basic view, 1120 × 720. `(•)` is a selected segment, `[
 +--------------------------------------------------------------------------------------------------+
 ```
 
-Selection 1 is inactive (dashed, muted); selection 2 is active (accent line, eight handles `■`). `[1 x]` is the numbered chip with its tick.
+Selection 1 is inactive (dashed, muted); selection 2 is active (accent line, eight handles `■`). `[1 x]` is the numbered chip with its tick. With Auto on, as it is for Photo, each chip also carries its adjustment badge (`A`); the drawing leaves it out for room and the next one shows it.
+
+### Adjusting a selection (Advanced)
+
+```text
++--------------------------------+-----------------------------------------------------------------+
+| Scanner                        | (Glass) Items | Detect items | + ⧉ ✕ | ⟲ ⟳ | – [Fit ▾] + ⤢      |
+| [● Brother MFC-L8610CDW   ▾][↻]|-----------------------------------------------------------------|
+| Basic (Advanced)               |          +---------------------------------------+              |
+|--------------------------------|          |░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░|              |
+| ▸ Scan        Colour · 300 dpi |          |░░[1 x A]┄┄┄┄┄┐░░░░░░░░░░░░░░░░░░░░░░░░|              |
+| ▸ Area [2]   152.4 × 101.6 mm  |          |░░┆▒▒▒▒▒▒▒▒▒▒▒┆░░░░■━[2 x A+]━━━■━━━■░░|              |
+| ▾ Adjustments [2]       [ on ] |          |░░┆▒▒ photo ▒▒┆░░░░┃▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃░░|              |
+|   [2] Selection 2  ▾ [Before]⋯ |          |░░┆▒▒▒▒▒▒▒▒▒▒▒┆░░░░■▓▓▓▓ photo ▓▓▓▓▓■░░|              |
+|   ▁▂▄▆█▇▅▄▃▂▂▁▁▂▃▄▃▂▁▁▁▁▁▁▁▁   |          |░░└┄┄┄┄┄┄┄┄┄┄┄┘░░░░┃▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃░░|              |
+|   ▲          ▲            ▲    |          |░░░░░░░░░░░░░░░░░░░■━━━━━━━━■━━━━━━━■░░|              |
+|   [ 12 ]  [ 1.08 ]  [ 243 ]    |          |░░░░░░░░ (unadjusted, dimmed) ░░░░░░░░░|              |
+|    auto     auto      auto     |          +---------------------------------------+              |
+|   Auto · 12 · 1.08 · 243 [ on ]|                                                                 |
+|   Brightness ───●─── [   0 ]   |   Each rectangle is drawn through its own adjustments:          |
+| • Contrast   ─────●─ [ +12 ] ↺ |   1 follows Auto (A); 2 has Auto and one change by hand (A+).   |
+|   Saturation ───●─── [   0 ]   |   Moving the Contrast slider redraws rectangle 2 only.          |
+|   Gamma      ──●──── [ 1.0 ]   |                                                                 |
+|   Sharpen        Print pattern |                                                                 |
+|   [Low       ▾]  [Off       ▾] |                                                                 |
+|   Remove dust    Backlighting  |                                                                 |
+|   [Off       ▾]  [Off       ▾] |                                                                 |
+|   Background     Enhance text  |                                                                 |
+|   [Off       ▾]  [Off       ▾] |-----------------------------------------------------------------|
+|   Restore faded colour  [ off ]| Selection 2 of 2  X 112.0 Y 18.5  152.4 × 101.6 mm  1800 × 1200 |
+| ▸ Output         JPEG · Scans  | px  about 6.2 MB   R 201 G 188 B 160 → 224 211 186       [mm ▾] |
+|--------------------------------|                                                                 |
+| [   Preview    ] [━━ Scan ━━━] |                                                                 |
+| Scan 2 items to Scans          |                                                                 |
++--------------------------------+-----------------------------------------------------------------+
+| ● Brother MFC-L8610CDW · Ready                                 2 items · JPEG · 300 dpi · ~12 MB |
++--------------------------------------------------------------------------------------------------+
+```
+
+Selection 2 is active, so the Area and Adjustments headings carry its chip `[2]` and the scope row reads "Selection 2". The three level values are Auto's, measured from selection 2's pixels and marked "auto". Contrast was changed by hand: a dot before the label, a reset glyph `↺` after the number, and `A+` on the marquee chip. Selection 1 keeps its own Auto values (`A`). Scan, Area and Output are folded to their summaries, so the whole section fits without scrolling.
+
+### Nothing selected: editing the default
+
+```text
+| ▾ Adjustments [ ]       [ on ] |          |░░[1 x A]┄┄┄┄┄┐░░░░░░░░░░░░░░░░░░░░░░░░|              |
+|   [ ] Default for every      ⋯ |          |░░┆▒▒ photo ▒▒┆░░░░┌┄[2 x A+]┄┄┄┄┄┄┄┐░░|              |
+|       selection     [Before]   |          |░░└┄┄┄┄┄┄┄┄┄┄┄┘░░░░┆▒▒▒▒ photo ▒▒▒▒▒┆░░|              |
+|   Auto · per selection  [ on ] |          |░░░░░░░░░░░░░░░░░░░└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘░░|              |
+|   Brightness ───●─── [   0 ]   |          |  (no selection is active: both dashed) |              |
+```
+
+The chip is hollow, the row says "Default for every selection", there are no dots, and Auto's hint is "per selection" because there is no one set of numbers to show. Moving Brightness here moves it on every selection that has not set its own; selection 2's hand-set Contrast is untouched. The levels strip shows the histogram of every selection's pixels together, with no markers.
+
+### Items view with badges
+
+```text
+| (Glass)(Items) | Detect items | + ⧉ ✕ | ⟲ ⟳ | – [Fit ▾] + ⤢      |
+|-----------------------------------------------------------------|
+|   +----------------+    +━━━━━━━━━━━━━━━━━━━━━━+                |
+|   |                |    ┃                      ┃                |
+|   |    photo 1     |    ┃       photo 2        ┃                |
+|   |  (as it will   |    ┃   (updates live as   ┃                |
+|   |   be saved)    |    ┃   the sliders move)  ┃                |
+|   +----------------+    +━━━━━━━━━━━━━━━━━━━━━━+                |
+|   [x] 1  A              [x] 2  A+                               |
+|   101.6 × 152.4 mm      152.4 × 101.6 mm                        |
+|   1200 × 1800 px        1800 × 1200 px                          |
+```
+
+### Adjustments in Basic (Photo)
+
+```text
+| ▾ Adjustments [2]       [ on ] |
+|   [2] Selection 2  ▾ [Before]⋯ |
+|   Auto · 12 · 1.08 · 243 [ on ]|
+|   Brightness ───●─── [   0 ]   |
+| • Contrast   ─────●─ [ +12 ] ↺ |
+|   Sharpen        Print pattern |
+|   [Low       ▾]  [Off       ▾] |
+|   Remove dust    Backlighting  |
+|   [Off       ▾]  [Off       ▾] |
+|   Restore faded colour  [ off ]|
+```
 
 ### Scanning with progress
 
@@ -520,6 +699,13 @@ Everything works without a pointer. Shortcuts are shown in tooltips and in the a
 | Arrows | Move the selection by 1 mm (Shift: 10 mm; Ctrl: one device step) |
 | Alt+arrows | Resize the selection from its bottom end corner, same steps |
 | Space | Tick or untick the selection for scanning |
+| Escape (nothing running, nothing dragged) | Deselect: the Adjustments section edits the default |
+| `\` (held) | Before: show the selection unadjusted |
+| Ctrl+U | Auto on or off for the selection |
+| Ctrl+Shift+U | Reset the selection to auto |
+| Ctrl+Alt+C, Ctrl+Alt+V | Copy and paste adjustments between selections |
+| Ctrl+Shift+L | Copy adjustments to all selections |
+| Ctrl+J | Focus the Adjustments section (opens it) |
 | Ctrl+[ and Ctrl+] | Rotate left and right |
 | Ctrl+= , Ctrl+− , Ctrl+0 , Ctrl+1 , Ctrl+2 | Zoom in, out, fit, 100%, zoom to selection |
 | Ctrl+G | Switch between Glass and Items |
@@ -539,11 +725,12 @@ With no pointer, the arrow keys with no selection pan the canvas.
 
 - **Focus order** follows reading order: title bar's app menu → settings header (scanner, refresh, preset, detail) → each section's heading then its controls → footer (Preview, Scan or Cancel) → preview tool strip (one Tab stop; arrows move within it) → canvas → readout's units → status bar. The focus is always a visible 2 px accent ring.
 - **Names.** Every control has a name from the catalogue; icon buttons are named by their action ("Rotate left"), never by their glyph. Controls generated from device options are named by the device's title. `assert_a11y` runs on every screen in the tests.
-- **The canvas** is a group named "Preview". Each selection is a child named "Selection {i} of {n}" with a description of its place and size in the chosen units ("112 by 18.5 millimetres from the corner, 101.6 by 152.4 millimetres, included") and its ticked state. Moving or resizing by keyboard announces the new values politely, at most once a second.
+- **The canvas** is a group named "Preview". Each selection is a child named "Selection {i} of {n}" with a description of its place and size in the chosen units ("112 by 18.5 millimetres from the corner, 101.6 by 152.4 millimetres, included") its ticked state and its adjustments ("auto adjusted, 2 manual changes"). Moving or resizing by keyboard announces the new values politely, at most once a second; the values Auto finds after a move are announced once it settles.
+- **The scope row** is a polite live region ("Editing selection 2 of 3" · "Editing the default for every selection"). The levels strip is a group of three `Slider`s named "Black point", "Midtone" and "White point", each with value text that says "automatic" when Auto supplied it; the histogram itself is decoration. "Before" is a button with a pressed state.
 - **Live regions.** Progress is a `ProgressIndicator` with value text ("Scanning item 2 of 3, 41 percent"); state changes are announced politely; errors assertively. Toasts are announced by Lintel.
 - **Sections** expose expanded and collapsed. Disabled controls say why in their description (the tooltip's reason).
 - **Not colour alone.** The status dot is paired with text; the active selection differs by handles and line style, not only colour; invalid fields carry a message.
-- **Reduced motion** removes the detection fade, the results strip's slide and the scan-head animation's easing.
+- **Reduced motion** removes the detection fade, the cross-fade from draft to full result, the results strip's slide and the scan-head animation's easing.
 - **Text scale.** Layout is tested at 100%, 150% and 200%; at 200% the narrow layout rules apply earlier because they are driven by logical width.
 - Not promised: screen-reader behaviour is checked through the accessibility tree in tests; a pass with Orca on the real app is part of P8's evidence.
 
@@ -559,7 +746,7 @@ Key scheme: `platen.<area>.<item>[.<part>]`, lower case, hyphens inside a word g
 | `scanner` | Header, chooser, connection hints | `platen.scanner.label`, `platen.scanner.chooser.title`, `platen.scanner.connection.network` |
 | `scan` | The Scan section | `platen.scan.kind.photo`, `platen.scan.source.flatbed`, `platen.scan.colour.greyscale`, `platen.scan.resolution.hint` |
 | `area` | The Area section, sizes, units | `platen.area.size.automatic`, `platen.area.size.a4`, `platen.area.unit.mm` |
-| `adjust` | Adjustments | `platen.adjust.sharpen.label`, `platen.adjust.sharpen.low`, `platen.adjust.approximate` |
+| `adjust` | Adjustments, the scope row, badges and the levels strip | `platen.adjust.sharpen.label`, `platen.adjust.sharpen.low`, `platen.adjust.approximate`, `platen.adjust.scope.selection`, `platen.adjust.scope.default`, `platen.adjust.auto.hint`, `platen.adjust.auto.too-small`, `platen.adjust.badge.auto.a11y`, `platen.adjust.command.copy-to-all`, `platen.adjust.levels.black.a11y` |
 | `device` | The Scanner options section's own chrome | `platen.device.empty`, `platen.device.auto` |
 | `output` | Format, options, naming, destination | `platen.output.format.jpeg`, `platen.output.name.token.date`, `platen.output.name.error.unknown-token`, `platen.output.folder.make-default` |
 | `preview` | Tool strip, canvas, items view, readout | `platen.preview.tool.detect`, `platen.preview.selection.name`, `platen.preview.readout.size` |
@@ -576,5 +763,5 @@ A custom dialog ("Preferences", 560 × 480) with `tabs`:
 
 - **General**: theme (System · the four themes); units (mm · in); start in (Basic · Advanced); ask before quitting during a scan.
 - **Saving**: default destination (`FilePicker`); default template; digits; open folder after scanning.
-- **Preview**: preview resolution (Automatic · 50 · 75 · 100 · 150 dpi); detect items after preview (on); keep the last preview between runs (on).
+- **Preview**: preview resolution (Automatic · 50 · 75 · 100 · 150 dpi); detect items after preview (on); keep the last preview between runs (on); show adjustments in the preview (on).
 - **Scanners**: show other connections and cameras (off); forget saved scanner settings (a danger button with a confirmation).
