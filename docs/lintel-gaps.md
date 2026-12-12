@@ -52,6 +52,11 @@ Platen is built on Lintel (`liminal-hq-labs/lintel`). This page compares what Pl
 | G14 | **Drag and drop of files out of the window**, to drop a finished scan onto another app | None | P8 only | "Open folder" and "Copy path" actions on the result toast |
 | G15 | **A thumbnail grid**: selectable picture tiles with a caption and a tick | `List` rows are text; `card` is static | P2 (thumbnail preview), P7 (page list) | App-local tiles in a `Grid`, each a focusable widget (WP-PLT-8) |
 | G16 | **Wrapping a label at its container's width** | A label has no width of its own (UIK-189) | Empty and error states | Give long text an explicit width, as the gallery does |
+| G18 | **Image layers in the viewer**: several images placed in picture coordinates over the base picture and under the marquees, each replaceable on its own | `PaintCx::image_with` draws one image into an upright rectangle; the proposed viewer (G1) shows one picture | P6 if the viewer has replaced the app-local canvas by then | The app-local canvas draws the layers itself |
+| G19 | **Cheap fast-changing images**: an image identified by a generation, not by hashing its bytes, and replaceable in a sub-rectangle (G8 asks for rows only) | As G8 | P6 at large selections | Selections are small images at preview resolution; drafts are half scale |
+| G20 | **Key release, or a "held" state**, for hold-to-compare | Key events appear to be presses only (read from `lintel-core/src/event.rs`; not confirmed) | P6 polish | The key toggles; the held button uses pointer press and release |
+| G21 | **Slider extras**: a change event while dragging and a commit on release, a double-click reset, and a marker for a reference value | No slider yet (G3) | P6 | App-local slider |
+| G22 | **Input-to-frame timing in the harness**: the time at which a frame containing a given change was painted | `LINTEL_FRAME_STATS=1` reports frame times, not which change a frame holds | P6's latency gate | The app stamps messages and the harness test reads the stamps |
 | G17 | **GPU frames presented by the shell** | The shell draws on the CPU backend today | None; the budget in [ui.md](ui.md) assumes CPU | Keep the preview bitmap small on screen; measure with `LINTEL_FRAME_STATS=1` |
 
 ## Proposed Lintel work packages
@@ -116,6 +121,19 @@ Each is a request, with the finish line Platen needs. Order is by how much Plate
 
 Smaller requests, each its own package if taken: an editable dropdown (G12); a `description` and an error message drawn under a text field (G13); a selectable picture-tile grid (G15); dragging a file out of the window (G14).
 
+### For per-selection live adjustment (P6)
+
+Platen now adjusts each selection on its own and redraws it live as a control moves ([ui.md](ui.md), "Live adjustments"; PLT-60 to PLT-66). None of this blocks Platen, which draws one small image per selection with what Lintel has today, but it changes what the image viewer and the image type should offer. Additions to the requests above:
+
+- **WP-UIK-PLT-1 (image viewer): processed regions.** Beside the base picture, the viewer takes zero or more layers, each an id, a rectangle in picture coordinates and an `Image` with alpha, drawn over the base and under the marquees in the order given, moving with zoom and pan. The app replaces one layer without touching the others or the base. Optional per-layer opacity (for a cross-fade from a draft to the full result) and an optional dim of the base outside the marquees. Finish line addition: a gallery page where one of three regions is replaced 30 times a second while another is dragged, with the redraw under 8 ms.
+- **WP-UIK-PLT-8 (mutable images): sub-rectangles and generations.** Replace a rectangle of an image, not only a row range; the cache key is a generation counter, never a hash of the bytes; replacing a 0.25-megapixel image 30 times a second must not allocate per frame on the CPU backend. A way to draw an image scaled up from a smaller one (the half-scale draft) is already there through the destination rectangle.
+- **Rotated drawing is not needed.** Platen bakes a turned selection into an upright image with alpha. If the viewer ever draws a layer turned, Platen would drop that step, but it is not asked for.
+- **WP-UIK-PLT-9 (click count and long press): key release.** A widget can learn that a key it took was released, or the event carries a held state, so "hold to compare" works from the keyboard.
+- **WP-UIK-PLT-3 (slider).** `on_change` during a drag and `on_commit` on release; double-click resets to a given value; an optional marker at a reference value (where Auto put it); a compact one-row form (label, track, value) beside the label-above form.
+- **Histogram.** Platen's levels strip is app-local (filled bars, a line, three markers). It needs only filled rectangles and a stroked path, which `lintel-scene` has (`Shape::Path`). No Lintel widget is asked for unless a second app wants one.
+- **Messages from a worker.** Results arrive through `Proxy<Msg>` up to about 60 times a second. The need is only that several messages landing between two frames cause one redraw. Not checked whether this already holds.
+- **Harness.** A way for a test to learn when a frame that contains a given state was painted (a frame counter or stamp readable through the drive interface), so input-to-frame latency can be a gate.
+
 ## Which Platen phase waits on what
 
 | Phase | Needs | Blocked without Lintel work? |
@@ -126,7 +144,7 @@ Smaller requests, each its own package if taken: an editable dropdown (G12); a `
 | P3 SANE and the chooser | Nothing new | No |
 | P4 Scan to file | G13 | No |
 | P5 Detection | G1's overlay | No |
-| P6 Adjustments | G3 | No |
+| P6 Adjustments, per selection and live | G3, G18, G19, G20, G21, G22 | No: one small image per selection through today's `image_with`; app-local slider and levels strip |
 | P7 Feeder and PDF | G15 | No |
 | P8 OCR, presets, polish | G14, G8 | No |
 
