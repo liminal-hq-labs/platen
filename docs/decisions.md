@@ -1,9 +1,39 @@
 # Decisions
 
-Each decision is numbered and stays here even when superseded, with a note on what replaced it. Open questions move here once they are answered.
+Each decision is numbered and stays here even when superseded, with a note on what replaced it. Open questions move here once they are answered. `D-n` are the template's; `PLT-n` are Platen's. **Assumed** marks a default taken without the owner; those with a real choice in them are also in [owner-decisions.md](owner-decisions.md).
 
 | # | Decision | Choice | Why |
 |---|---|---|---|
 | D1 | Home | A Liminal HQ Labs experiment in `liminal-hq-labs/platen`, public from the first commit | Try the idea in the open before it earns a place in Liminal HQ |
 | D2 | Licence | `Apache-2.0 OR MIT` | House licence, compatible with both ecosystems |
 | D3 | Dependency updates | No Dependabot configuration until the project opts in | Labs repositories stay quiet by default. See the [Labs charter](https://github.com/liminal-hq-labs/.github/blob/main/docs/labs-charter.md#dependabot-is-opt-in) |
+| PLT-1 | Layout | Settings column at the start side, preview at the end side, in one window that never resizes itself; mirrored in right-to-left locales | It is what the reference tool does (seen in its screenshots), and settings beside the picture is the point of the product |
+| PLT-2 | Depth and commands | One layout with a Basic and Advanced switch and collapsible sections; no modes, no tabs, no ribbon | Two primary actions do not need a ribbon; a switch that only adds controls is easier to learn than modes that rearrange them. **Assumed** |
+| PLT-3 | Workspaces | Library crates in the root workspace; `apps/platen` its own workspace, excluded, with Lintel by local path and Lintel's winit patch | Lintel has no remote, so CI cannot build the app; a patch applies only at a workspace root. Same as Remix Builder |
+| PLT-4 | Backend seam | `Backend`, `Device` and `ScanStream` traits in `platen-backend`, with a mock backend as a first-class implementation | Tests, goldens and screenshots need no hardware; later backends plug in without touching the app |
+| PLT-5 | SANE binding | Our own thin FFI, declarations by hand from `sane.h`, `libsane.so.1` loaded at run time with `libloading`; never bundled or statically linked | Small surface, no libclang at build time, the app starts and explains itself without SANE, and dynamic use stays inside SANE's linking exception. The existing crates are too young or unmaintained |
+| PLT-6 | Threads | One long-lived backend thread makes every backend call; cancel is a flag that thread checks between bounded reads | SANE is not thread-safe; serializing calls makes that structural |
+| PLT-7 | Capability model | First-class controls for well-known options (source, mode, depth, resolution, area); everything else generic under "Scanner options"; descriptors distrusted by rule | The Brother's inactive options report nonsense ranges; real backends need defensive reading |
+| PLT-8 | Geometry | Selections in device millimetres from the device's origin, as `f64`; pixels are derived | SANE's geometry is millimetres; one coordinate space survives a resolution change |
+| PLT-9 | Preview | The whole source area at 75 dpi, or the lowest offered at or above 50 dpi, near 1 megapixel, in the chosen colour mode | Fast, small enough to rebuild the on-screen picture as rows arrive, and enough for detection |
+| PLT-10 | Passes | Several selections are scanned in one pass over their union when the union is at most 1.5 times their summed area, else one pass each | One pass is quicker for items close together; separate passes avoid scanning empty glass at high resolution. **Assumed** |
+| PLT-11 | Encoders | `image` and `png` for PNG, `tiff` for TIFF, `pdf-writer` for PDF | Maintained, permissive, and `pdf-writer` embeds a JPEG untouched and supports invisible text |
+| PLT-12 | Naming | A template with tokens, default `scan_{date}_{n}`; the next name is always shown; nothing is overwritten and there is no overwrite switch | A counter sorts and reads better than a timestamp; silent overwrite is the worst failure a scanner app can have. **Assumed** |
+| PLT-13 | Destination | Default is the XDG Pictures folder + `Scans`; the field in the window overrides it and the override persists until reset, marked as "not the default" | A project folder should stay put across a session and a restart; the default stays one click away. **Assumed** |
+| PLT-14 | Adjustments | Done in software for every scanner; a device's native versions are offered under "Scanner options" | The same control behaves the same everywhere, and the preview can show it |
+| PLT-15 | Imaging stack | Plain Rust with `imageproc`; no OpenCV; no Python anywhere | Detection needs thresholding, components and a minimum-area rectangle, all of which `imageproc` has. Python is never installed system-wide |
+| PLT-16 | Strings | Every visible string through Lintel's i18n as `UiText`; the catalogue in `apps/platen/messages/en-CA/*.toml` compiled by the app's build script; keys `platen.<area>.<item>[.<part>]` | Lintel has no app catalogue hook yet; this is Remix Builder's pattern |
+| PLT-17 | Persistence | TOML under `$XDG_CONFIG_HOME/platen/`, written atomically; per-scanner files keyed by a stable identity; saved values re-validated against the device | SANE device strings change between runs; a value from one scanner must not be forced on another |
+| PLT-18 | App id | `hq.liminal.Platen` | Follows the other Lintel app (Lintel's UIK-234). The Tauri products use `ca.liminalhq.<name>`. **Assumed** |
+| PLT-19 | Reference tool | Its ideas, not its name, artwork or look, in the app; no vendor screenshots in the repository | Platen works with every scanner and has its own house style |
+| PLT-20 | OCR | The `tesseract` command as a child process, reading TSV; the feature is absent when the command is | No link-time dependency; the pure-Rust option is Latin-only with models of unclear licence |
+| PLT-21 | Missing widgets | App-local widgets in `apps/platen/src/widgets/` and `src/preview/` on Lintel's `Widget` trait, shaped like the proposed Lintel widgets; Lintel is never patched from here | No phase is blocked; the swap is mechanical when Lintel's versions land |
+| PLT-22 | Depth and format | 16-bit scans save as TIFF or PNG only; JPEG and PDF are disabled with the reason | Those formats cannot hold it; converting silently would lose what the person asked for |
+| PLT-23 | Hardware in tests | Never by default. `PLATEN_SANE_TEST=1` runs against SANE's `test` device; `PLATEN_HW_TEST=1` with `PLATEN_HW_DEVICE` runs against a real one | A test must never move a scanner unasked |
+| PLT-24 | Evidence | Every phase leaves screenshots in `~/Documents/Liminal HQ/Platen/<package>/`, made with the mock backend at a fixed seed and clock | Repeatable pictures; no hardware needed to review a phase |
+| PLT-25 | Duplicate devices | One row per physical device, preferring a vendor backend, then `airscan`, then `escl`; cameras hidden | The same scanner often appears through several backends |
+| PLT-26 | Device defaults | Platen's defaults win over the device's (the Brother defaults to Lineart at 100 dpi); a device default is used only where Platen has none | Device defaults are often poor |
+| PLT-27 | Which selections scan | Every ticked selection, and new selections are ticked | The reference tool's "All" step is a known trap |
+| PLT-28 | Look | Lintel's `afterglow` themes following the system, compact density, a neutral preview surround, the picture never tinted; "Basic" and "Advanced" as the words | House style, adapted to a tool window. See [house-style.md](house-style.md). **Assumed** for the words |
+| PLT-29 | Packaging | AppImage first, then an Arch package; no Flatpak; SANE is a system dependency | How the other products ship; scanners need the system's SANE configuration |
+| PLT-30 | JPEG encoder | `image`'s built-in encoder to start | `jpeg-encoder` is better but its licence includes IJG, which is outside the allowlist. **Assumed** |
