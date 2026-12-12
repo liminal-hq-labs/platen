@@ -42,6 +42,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-12 | Juniper | WP-PLT-9 SANE backend (no scans) | `feat/sane` | running |
 | 2026-12-12 | Fennick | WP-UIK-19 Lintel marquee model and module scaffold | Lintel `feat/marquee-model` (parent `docs/platen-gaps-adjust`) | running |
 | 2026-12-12 | Fennick | WP-PLT-5 settings column from capabilities | `feat/settings` | merged (`c8d9c08`) |
 | 2026-12-12 | Corbel | Reconcile the Lintel plan with live per-selection adjustment needs (G18 to G22) | Lintel `docs/platen-gaps-adjust` (parent `docs/platen-gaps-plan`) | merged locally; PR #2, stack #3 |
