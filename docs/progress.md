@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## Plan revised: per-selection adjustments with a live preview (2026-12-12)
+
+**Done.** The owner's requirement (automatic adjustment applies to the selection, not the whole scan; a preview is refined before the final scan; all of it live) is now in the plan as a first-class feature. [ui.md](ui.md): the Adjustments section edits the active selection and names it, with Auto values shown, an inline levels strip, badges, Before, and reset and copy commands; a "Live adjustments" section; new states, keys and four wireframes; Scanner options moved after Output. [architecture.md](architecture.md): the data model, the pure pipeline (`measure`, `resolve`, `render`), the render worker, budgets and memory. [scanner-capabilities.md](scanner-capabilities.md): what Auto measures, the scanner's own adjustments, what depends on resolution. [work-packages.md](work-packages.md): P6 is now WP-PLT-15, 23, 16 and 24, with additions to WP-PLT-2, 6, 7, 8, 12 and 14. `SPEC.md`, decisions PLT-60 to PLT-67, owner decisions 19 to 26, and a new section in [lintel-gaps.md](lintel-gaps.md).
+
+**Evidence.** The documents, mirrored to `~/Documents/Liminal HQ/Platen/`. No pictures: nothing is built.
+
+**Not verified.** No code was written or run, so every latency and memory budget is a target, not a measurement. The `Adjustments` and `AutoAdjust` shape in `platen-core` is assumed from the brief; WP-PLT-2 was still in flight and its branch did not yet hold those types. Lintel was checked only by reading `lintel-scene` and `lintel-core` on its `main`: images are drawn into an upright rectangle and key events were seen for presses only. Whether a tile with alpha blends as expected, and what building a small image twenty times a second costs, were not measured. No scanner's own automatic exposure was observed.
+
+**Next.** WP-PLT-15 can start beside the preview packages (it needs only the core model). WP-PLT-6 and 7 should be briefed with their additions before they are dispatched. Pass the new Lintel section to the Lintel plan.
+
 ## WP-PLT-1: workspace, toolchain and CI (2026-12-12)
 
 **Done.** A Cargo workspace of five empty library crates (`platen-core`, `platen-backend`, `platen-sane`, `platen-imaging`, `platen-output`) with one smoke test each; Rust 1.98.0 pinned; `deny.toml` (Lintel's allowlist plus the `libloading` ISC exception); `Makefile` with `make validate`; the `ci` nextest profile; and CI jobs for format, clippy, tests and licences beside the existing markdown, header and banner jobs. `apps/platen` is excluded from the workspace (PLT-3). `AGENTS.md` and `CLAUDE.md` now describe the tooling, the architecture rules and the layout.
