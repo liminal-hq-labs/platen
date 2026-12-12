@@ -2,6 +2,12 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## Team formed, plan merged to main (2026-12-12)
+
+**Done.** `chore/init-project` and `docs/plan` merged into `main` with merge commits. [team.md](team.md) written (five seats, the lifetime rule, the dispatch log). Owner answers recorded: Basic and Advanced with Advanced as the primary mode (PLT-31), a `.deb` later (PLT-32), Lintel gaps filled in Lintel (ORCH-5), agents sign with their own model (ORCH-3), all work merged locally into `main` (ORCH-4), no milestone sign-offs (ORCH-6).
+
+**Next.** Corbel plans the Lintel gaps; Juniper builds WP-PLT-1; Fennick builds the hero and icon half of WP-PLT-22. See the dispatch log in [team.md](team.md).
+
 ## Plan written (2026-12-12)
 
 **Done.**
