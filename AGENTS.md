@@ -72,7 +72,10 @@ Platen is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) experiment: A 
 - **Shared CI images** come from [`liminal-hq/.github`](https://github.com/liminal-hq/.github) (`ci-rust`, `ci-web`, `tauri-ci-desktop` and others). Pick the leanest tier that fits and pin it by digest. A project image belongs here only when no shared tier covers it.
 - **Dependabot** is off. Add `.github/dependabot.yml` only when the project opts in (see `docs/new-project.md`).
 
-<!-- Add the project's toolchain pin, build container and single local gate (for example `make validate`) here. -->
+- **Toolchain:** Rust 1.98.0, the same release as Lintel, pinned in `rust-toolchain.toml` with rustfmt and clippy. Edition 2024. Workspace lints forbid `unsafe` everywhere except `platen-sane` (`deny`, with an allow at its FFI module) and warn on missing docs.
+- **The single local gate:** `make validate` runs `cargo fmt --all -- --check`, clippy with `-D warnings`, `cargo nextest run` (capped at 4 GB of address space and five minutes), `scripts/check-headers.sh`, `cargo deny check licenses bans sources` and markdownlint in Docker. Each check is also its own `make` target and its own CI job. `make actionlint` and `make banner` are separate. It needs `cargo-nextest`, `cargo-deny` and Docker.
+- **Workspaces:** the root workspace holds the five library crates and is what CI builds. `apps/platen` is a workspace of its own, excluded from the root (PLT-3).
+- **Dependencies:** none beyond `serde` and `thiserror` without a reason recorded in `docs/decisions.md`, and a licence inside `deny.toml`. Build output stays in `target/`.
 
 ## Licence headers
 
@@ -89,10 +92,14 @@ Use `#` comments for shell, YAML, TOML and Dockerfiles, and an XML comment for S
 
 ## Architecture rules
 
+The rules from [docs/architecture.md](docs/architecture.md), "Rules that keep it honest":
+
 - **Core first.** `platen-core`, `platen-imaging` and `platen-output` have no UI and no scanner dependency.
 - **One trait, many backends.** Only `platen-sane` names a SANE type; everything else sees `platen-backend`'s traits. The mock backend is a first-class backend.
 - **Capabilities are discovered, never assumed.** No resolution, source or area is hard-coded outside the mock's fixtures.
 - **Text is `UiText`.** Every visible string comes from the catalogue; the reference tool's name and artwork never appear in the app.
+- **`unsafe` lives in `platen-sane` only.** Every other crate forbids it.
+- **No Python, no OpenCV.** Imaging is plain Rust (PLT-15).
 - **Lintel is read-only from here.** A missing widget is built app-local and listed in `docs/lintel-gaps.md`.
 - **No scan without being asked.** No test moves a real scanner by default.
 - **SPEC first.** A change to behaviour, interfaces, settings or defaults updates `SPEC.md` in the same change.
@@ -119,6 +126,10 @@ State exactly what was and was not run when reporting results.
 ```text
 README.md SPEC.md AGENTS.md CLAUDE.md LICENSE-APACHE LICENSE-MIT
 .editorconfig .markdownlint.jsonc .gitignore rustfmt.toml
+Cargo.toml Cargo.lock rust-toolchain.toml deny.toml Makefile
+.config/       cargo-nextest profiles
+crates/        platen-core, platen-backend, platen-sane, platen-imaging, platen-output
+apps/platen/   the app, a workspace of its own (WP-PLT-3; not created yet)
 assets/        hero banner
 docs/          decisions and project notes
 scripts/       header check, banner check and its Chromium text-fit harness

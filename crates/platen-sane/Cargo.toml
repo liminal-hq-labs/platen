@@ -1,0 +1,22 @@
+# The `platen-sane` crate.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "platen-sane"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+# The only crate that may use `unsafe`: `deny`, with an allow at the FFI module (PLT-5). A crate
+# cannot override one workspace lint, so the rest are repeated here.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"

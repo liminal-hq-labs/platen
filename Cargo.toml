@@ -1,0 +1,41 @@
+# The Platen workspace: the library crates CI builds. The app is a workspace of its own (PLT-3).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[workspace]
+resolver = "3"
+members = [
+	"crates/platen-backend",
+	"crates/platen-core",
+	"crates/platen-imaging",
+	"crates/platen-output",
+	"crates/platen-sane",
+]
+# The app reaches Lintel by a local path that CI does not have, and Lintel's winit patch applies
+# only at a workspace root, so it keeps its own workspace (PLT-3).
+exclude = ["apps/platen"]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+publish = false
+rust-version = "1.98"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+# Only `platen-sane` relaxes `unsafe_code`, to `deny` with an allow at its FFI module (PLT-5).
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+codegen-units = 1

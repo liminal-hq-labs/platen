@@ -15,11 +15,13 @@ Platen is a Liminal HQ Labs experiment: A scanning app for Linux in the spirit o
 - **Headers.** SPDX header on every source, script, YAML, TOML and SVG file: summary line, blank, "(c) Copyright 2026 Liminal HQ, Scott Morris", `SPDX-License-Identifier: Apache-2.0 OR MIT`.
 - **CI.** One job per check. Shared images come from `liminal-hq/.github`. Dependabot is off unless the project opts in.
 - **Docs.** Update `SPEC.md` and `docs/decisions.md` in the same change as the behaviour. The plan lives in `docs/` (`ui.md`, `architecture.md`, `work-packages.md`, `progress.md`, `owner-decisions.md` and one document per topic).
+- **Toolchain.** Rust 1.98.0 (`rust-toolchain.toml`), edition 2024, hard tabs. `make validate` is the one local gate. The root workspace holds five library crates; `apps/platen` is a separate workspace (PLT-3).
 - **Architecture.** Core crates have no UI or scanner dependency; only `platen-sane` touches SANE; capabilities are discovered, never assumed; every string is `UiText`; Lintel is read-only from here; no test moves a real scanner by default.
 
 ## Commands
 
 ```sh
+make validate                    # fmt, clippy, nextest, headers, cargo deny, markdownlint
 bash scripts/check-headers.sh
 bash scripts/check-banner.sh     # add --shots /tmp/shots for review frames
 docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"
