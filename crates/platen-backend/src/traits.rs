@@ -62,6 +62,14 @@ pub trait Device: Send {
 	fn capabilities(&mut self) -> Result<Capabilities, ScanError>;
 	/// Sets one option.
 	fn set(&mut self, option: &OptionId, value: OptionValue) -> Result<SetOutcome, ScanError>;
+	/// Asks the device to choose the option's value itself (SANE `SET_AUTO`; offered when the
+	/// option's `auto` is true). A backend with no such thing refuses with `Unsupported`. To press a
+	/// button option (`OptionKind::Action`), `set` it to `OptionValue::Bool(true)`.
+	fn set_auto(&mut self, option: &OptionId) -> Result<SetOutcome, ScanError> {
+		Err(ScanError::Unsupported {
+			what: format!("automatic value for {option}"),
+		})
+	}
 	/// Starts one page. For a feeder, call again until `ScanError::FeederEmpty`.
 	fn start<'a>(
 		&'a mut self,
