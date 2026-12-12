@@ -4,12 +4,13 @@ The source of truth for behaviour. A change that alters behaviour updates this f
 
 ## Purpose
 
-Scanning on Linux tends to be either a one-button document tool that hides resolution, area and format, or a dense front end to raw driver options. The scanner makers' own tools get one thing right: a preview with the settings right beside it, selections drawn on the glass, each selection saved as its own file with a predictable name. Platen is that tool for Linux, for any scanner SANE can drive, built in Rust on Lintel. It previews the glass, finds the items on it, lets the person adjust the selections and the settings side by side, and saves each selection where and how they chose.
+Scanning on Linux tends to be either a one-button document tool that hides resolution, area and format, or a dense front end to raw driver options. The scanner makers' own tools get one thing right: a preview with the settings right beside it, selections drawn on the glass, each selection saved as its own file with a predictable name. Platen is that tool for Linux, for any scanner SANE can drive, built in Rust on Lintel. It previews the glass, finds the items on it, lets the person adjust the selections and the settings side by side, corrects each selection on its own with a live preview, and saves each selection where and how they chose.
 
 ## Users and scenarios
 
 - **A shoebox of photos.** Someone lays four prints on the glass, presses Preview, sees four selections proposed, nudges one, presses Scan and gets four straightened JPEGs named in sequence in `~/Pictures/Scans`.
 - **A document to send.** Someone scans a signed page from the glass, or a stack from the feeder, to one PDF in a folder they pick for this job.
+- **Mixed originals.** Someone lays a dark print and a faded one on the glass. Each selection is corrected from its own pixels, they nudge the contrast of one while watching it change, and the scan saves both as they looked in the preview.
 - **A careful scan.** Someone archiving artwork sets 600 dpi, 16 bits and TIFF, types an exact area in millimetres and checks the output size before scanning.
 - **A network multifunction printer.** Someone with an AirScan device and no vendor driver opens Platen and finds it listed, with only the controls that device supports.
 - **A keyboard or screen-reader user** does all of the above without a pointer and hears each control's name and state.
@@ -34,7 +35,7 @@ Scanning on Linux tends to be either a one-button document tool that hides resol
 | `platen-core` | Capability model, settings, selections and geometry, the scan job model, errors. No I/O |
 | `platen-backend` | The `Backend`, `Device` and `ScanStream` traits, the backend thread, and a mock backend with synthetic scans and scripted faults |
 | `platen-sane` | SANE behind the trait: `libsane.so.1` loaded at run time. Reaches AirScan devices and vendor backends through SANE |
-| `platen-imaging` | Item detection, crop, rotation, straightening, adjustments |
+| `platen-imaging` | Item detection, crop, rotation, straightening, measuring a selection, adjustments, and the one pipeline the preview and the scan share |
 | `platen-output` | File naming, destination, JPEG, PNG, TIFF, PDF; later the searchable text layer |
 | `apps/platen` | The app, on Lintel. Its own Cargo workspace |
 
@@ -65,8 +66,9 @@ One window. The settings column is at the start side (left in left-to-right loca
 ### Preview and selections (P2)
 
 - Preview scans the whole area of the source at low resolution and draws it as it arrives. It can be cancelled.
-- A selection is a rectangle on the glass in millimetres with an angle, an output rotation (0°, 90°, 180°, 270°) and a tick. Selections are drawn by dragging, moved, resized by eight handles, duplicated and removed, by pointer or keyboard, and stay inside the source's area, snapped to the device's step. At most 50.
-- Each ticked selection becomes one output. There is no separate "select all" step.
+- A selection is a rectangle on the glass in millimetres with an angle, an output rotation (0°, 90°, 180°, 270°), a tick, and its own adjustments (P6). Selections are drawn by dragging, moved, resized by eight handles, duplicated and removed, by pointer or keyboard, and stay inside the source's area, snapped to the device's step. At most 50.
+- Each ticked selection becomes one output. There is no separate "select all" step. Selections may overlap; each is treated on its own.
+- A selection can be deselected, leaving none active.
 - The Glass view shows the whole area; the Items view shows each selection as it will be saved.
 - Position, size in millimetres, inches or pixels, output pixels and an estimated file size are shown for the active selection.
 - A feeder source has no selections.
@@ -78,7 +80,7 @@ One window. The settings column is at the start side (left in left-to-right loca
 
 ### Scanning and saving (P4)
 
-- Scan saves each ticked selection (or the chosen size when there is no preview) at the chosen resolution, through the adjustments, in the chosen format, to the destination.
+- Scan saves each ticked selection (or the chosen size when there is no preview) at the chosen resolution, through that selection's own adjustments, in the chosen format, to the destination.
 - Progress shows the whole job and names the current item. Cancel stops the scanner; files already finished are kept and the message says how many.
 - A file is written under a temporary name and renamed when complete. An existing file is never overwritten: the counter advances or a suffix is added, and the name shown before scanning is the name used.
 - Before the scanner moves, Platen checks that the destination exists or can be made, is writable and has room, and reports a problem at the control it concerns.
@@ -86,7 +88,17 @@ One window. The settings column is at the start side (left in left-to-right loca
 
 ### Adjustments (P6)
 
-Auto exposure, brightness, contrast, saturation, gamma, threshold, sharpen, reduce print pattern, remove background, enhance text, restore faded colour, fix backlighting, remove dust and levels are done by Platen in software, in a fixed order, on any scanner, and shown in the preview. A device's own versions of these, where it has them, are under "Scanner options". See [docs/scanner-capabilities.md](docs/scanner-capabilities.md).
+Auto, levels, brightness, contrast, saturation, gamma, threshold, sharpen, reduce print pattern, remove background, enhance text, restore faded colour, fix backlighting and remove dust are done by Platen in software, in a fixed order, on any scanner. A device's own versions of these, where it has them, are under "Scanner options" and apply to the whole scan. See [docs/scanner-capabilities.md](docs/scanner-capabilities.md).
+
+- **Per selection.** Every selection has its own adjustments. Auto is measured from that selection's own pixels (its inner 94%), never from the whole scan. With no selections, the scan area is the one item.
+- **Three layers.** A selection's value for each control is the default, overlaid by what Auto measured, overlaid by what the person set by hand for that selection. A value set by hand always wins and is kept when Auto measures again.
+- **What the section edits.** The Adjustments section edits the active selection and names it. With nothing selected it edits the default, which every selection follows for each control it has not set by hand.
+- **Auto shows its work.** The values Auto found (black point, midtone, white point) are shown and can be refined on top. A selection can be reset to auto, have its Auto values kept as fixed values, and have its adjustments copied to one or all other selections. Each selection's marquee and tile show whether it is on Auto, on Auto with manual changes, or manual.
+- **Live.** The preview shows each selection through its own adjustments. A change redraws that selection, and only it, from the preview's pixels without scanning again; a newer change replaces an older one that has not finished. Large selections show a quick draft first. Holding Before shows the selection unadjusted.
+- **Moving or resizing** a selection keeps its manual values and, once the change settles, measures Auto again from the new pixels.
+- **The scan matches the preview.** Scan runs the same pipeline on each selection's own full-resolution pixels with the values shown in the preview; Auto's values are those measured from the preview, and are measured from the scan itself only when there is no current preview. Tone adjustments do not depend on resolution. Sharpen, reduce print pattern and remove dust act on detail finer than a preview pixel and are marked "Approximate in preview". What else can differ is listed in [docs/ui.md](docs/ui.md), "The final scan agrees with the preview".
+- **Out of date.** Changing the source, the colour mode or a scanner option after a preview marks the preview out of date and says so.
+- **Basic** behaves the same with fewer controls. Photo has Auto on, so each photo is corrected on its own with nothing touched.
 
 Adjustments belong to each selection, not to the whole scan. Auto is computed from the pixels under that selection, shown live in the preview, and can be refined by hand per selection before the final scan; what the person changes is kept apart from what Auto derived, so they can tweak on top of Auto and revert to it. A selection's effective adjustments are the document defaults, overlaid by Auto's values, overlaid by the manual overrides (PLT-40).
 
@@ -124,7 +136,10 @@ Every failure is shown in plain words with what to do next, never as a raw code;
 | Size | Automatic (Photo); the locale's paper if it fits, else whole glass (Document) | Automatic, whole glass, a paper or photo size, custom |
 | Rotate | 0° | Output rotation per selection |
 | Straighten | On | |
-| Adjustments | Auto exposure on and Sharpen low for Photo; all others off or neutral | Ranges in [docs/ui.md](docs/ui.md) |
+| Adjustments | Per selection. Auto on and Sharpen low for Photo; all others off or neutral | Ranges in [docs/ui.md](docs/ui.md). The default is kept per scanner; a selection's own values last as long as its preview |
+| Auto | On (Photo), off (Document) | Per selection: levels measured from the selection's pixels, clipping 0.1% at each end, ignoring a 3% margin |
+| Auto after a move or resize | Measured again 150 ms after the change settles | Manual values are kept |
+| Show adjustments in the preview | On | Does not change what is saved |
 | Format | JPEG (Photo), PDF (Document) | JPEG, PNG, TIFF, PDF; searchable PDF when available |
 | JPEG quality | 90 | 1 to 100 |
 | TIFF compression | LZW | None, LZW, Deflate, PackBits |
@@ -150,5 +165,8 @@ Platen talks to scanners through SANE, which may reach devices on the local netw
 | Template result | 200 bytes | The field is invalid |
 | Cancel | 2 s to idle on the mock backend | A test fails |
 | Handle drag redraw | 16 ms at 1120 × 720, CPU renderer | A test fails |
+| Adjustment to adjusted pixels on screen | 50 ms at the 95th percentile for a typical selection (10 × 15 cm at preview resolution) on the mock backend; 250 ms for a selection covering a 1-megapixel glass, with a draft within 50 ms | A test fails |
+| Smallest selection Auto measures | 32 × 32 preview pixels | Levels stay neutral and the control says why |
+| Memory for per-selection previews | 48 MB over the plain preview, with 50 selections | Older tiles are dropped and rendered again when shown |
 | Peak memory for a job | 3 times the largest page's raster | A test fails |
 | Window | 480 × 480 minimum | — |

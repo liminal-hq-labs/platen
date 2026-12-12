@@ -28,3 +28,12 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 ## Open (from the build)
 
 - **18.** ANSWERED 2026-12-12: create it, public (ORCH-10). Done: `liminal-hq-labs/lintel`, `main` pushed. The stacked PRs are opened as layers land.
+
+- **19.** OWNER DECISION: At scan time, use Auto's values as measured from the preview (what was on screen), or measure again from the full-resolution scan? | The preview's values; the scan is measured only when there is no current preview | `OutputPlan::adjust` (`Resolved` or `MeasureAtScan`) in `apps/platen/src/job/plan.rs`; PLT-62
+- **20.** OWNER DECISION: With nothing selected, does an edit change the default that every selection follows live, or only what new selections start from? | Followed live, for each control a selection has not set by hand | `resolve` in `platen-core` (make new selections copy the default instead of following it); PLT-61
+- **21.** OWNER DECISION: What does Auto cover: levels only (black, mid, white, with brightness and contrast as refinements on top at 0), or does it also move the brightness and contrast sliders? | Levels only; the sliders stay refinements | `measure` in `platen-imaging` and the fields `resolve` takes from `Measured`; PLT-61
+- **22.** OWNER DECISION: When a selection is moved or resized, measure Auto again when the change settles (150 ms), live during the drag, or only on request? | When it settles; manual values are always kept; "Keep these values" freezes a selection | `AUTO_SETTLE_MS` in `apps/platen/src/render/measure.rs`; PLT-65
+- **23.** OWNER DECISION: Levels as an inline strip with a histogram in the Advanced column, or a separate dialog as first planned? | Inline, Advanced only | `apps/platen/src/settings/adjust.rs` and `src/widgets/levels_strip.rs`; PLT-66
+- **24.** OWNER DECISION: Move "Scanner options" after "Output" so the daily sections stay together in Advanced? | Yes: Scan, Area, Adjustments, Output, Scanner options | The section list in `apps/platen/src/view/column.rs`; PLT-66
+- **25.** OWNER DECISION: Is a 3% margin right for what Auto ignores at a selection's edges, and 0.1% for the clip at each end of the histogram? | 3% and 0.1% | `MEASURE_INSET` and `CLIP_FRACTION` in `crates/platen-imaging/src/adjust/measure.rs`; PLT-65
+- **26.** OWNER DECISION: Do a selection's own adjustments outlive its preview (saved with presets or per scanner)? | No: they are kept with the cached last preview only; the default is kept per scanner | `apps/platen/src/settings/` persistence and the preview cache; PLT-67
