@@ -115,7 +115,7 @@ Not verified: the scan area for the `ADF` and `ADF Duplex` sources. Reading it m
 
 ## Mapping the reference tool's controls
 
-The reference tool's controls ([research.md](research.md)) fall into three groups: what the device does, what Platen asks the device for, and what Platen does in software afterwards. Software is the default for every adjustment (PLT-14), so the same control exists and behaves the same on every scanner; a device's native version, when it has one, is offered under "Scanner options" in Advanced.
+The reference tool's controls ([research.md](research.md)) fall into three groups: what the device does, what Platen asks the device for, and what Platen does in software afterwards. Software is the default for every adjustment (PLT-14), so the same control exists and behaves the same on every scanner; a device's native version, when it has one, is offered under "Scanner options" in Advanced. Platen's adjustments are per selection and automatic values are measured from each selection's own pixels (PLT-60), which only software can do: see "Per selection, and the scanner's own adjustments" below.
 
 | Reference control | Platen control | Device side (SANE) | Software side (`platen-imaging`) | Phase |
 |---|---|---|---|---|
@@ -130,22 +130,42 @@ The reference tool's controls ([research.md](research.md)) fall into three group
 | Correct Document Skew | Straighten | — | Deskew from the detected rectangle's angle, or from text lines for documents | P5 |
 | Auto-locate, thumbnail preview | Detect items | — | Item detection | P5 |
 | Brightness, Contrast, Gamma | Brightness, Contrast, Gamma sliders | `brightness`, `contrast` when present (Scanner options) | Tone curve | P6 |
-| Threshold (black and white) | Threshold | `threshold` when present | Global threshold; "Automatic" = Otsu | P6 |
+| Threshold (black and white) | Threshold | `threshold` when present | One threshold per selection; "Automatic" = Otsu on that selection's pixels | P6 |
 | Unsharp Mask | Sharpen: Off, Low, Medium, High | `sharpen` when present | Unsharp mask (radius and amount per level) | P6 |
 | Descreening | Reduce print pattern | — | Low-pass matched to the scan resolution, then a light sharpen | P6 |
 | Text Enhancement | Enhance text | — | Local contrast and background flattening | P6 |
-| Image Option: remove background | Remove background | — | Paper-colour estimate, then levels | P6 |
+| Image Option: remove background | Remove background | — | Paper-colour estimate from the selection, then levels | P6 |
 | Dust Removal | Remove dust | — | Small-speck detection and median fill; conservative, off by default | P6 |
-| Colour Restoration | Restore faded colour | — | Per-channel auto levels with a saturation lift | P6 |
+| Colour Restoration | Restore faded colour | — | Per-channel levels measured from the selection, with a saturation lift | P6 |
 | Backlight Correction | Fix backlighting | — | Shadow lift on a luminance curve | P6 |
-| Auto Exposure | Auto exposure | — | Histogram clip at 0.1% per end | P6 |
-| Histogram, Tone Correction | Levels (Advanced) | — | Black point, white point, midtone | P6 |
+| Auto Exposure | Auto, per selection | — | Black and white points at 0.1% from each end of the selection's histogram, midtone from its median; shown, and refinable on top | P6 |
+| Histogram, Tone Correction | Levels strip in the column (Advanced) | — | Black point, white point, midtone, with the selection's histogram before and after | P6 |
 | Edge Fill, punch hole removal, blank page skip | Skip blank pages (feeder) | — | Blank-page test on ink coverage | P7 |
 | Digital ICE (infrared) | Not planned | Needs an infrared channel that SANE rarely exposes | — | — |
 
 ### The order adjustments run in
 
-Fixed, so results are repeatable and the preview matches the scan: crop and rotate → straighten → auto exposure or levels → restore faded colour → fix backlighting → brightness, contrast and gamma → remove background → reduce print pattern → remove dust → sharpen → enhance text → colour-mode conversion and threshold. Every step is a pure function of a raster and its parameters. The preview pane runs the same chain on the preview raster, so what is seen at preview scale is what the file gets, apart from steps whose effect depends on resolution (sharpen, print pattern, dust), which are marked "approximate in preview" in the UI.
+Fixed, so results are repeatable and the preview matches the scan: crop and rotate → straighten → levels (Auto's measured points, or the manual ones) → restore faded colour → fix backlighting → brightness, contrast and gamma → saturation → remove background → reduce print pattern → remove dust → sharpen → enhance text → colour-mode conversion and threshold. Every step is a pure function of a raster, its parameters and the resolution. The chain runs once per selection, on that selection's pixels, with that selection's values; the preview and the scan call the same function ([architecture.md](architecture.md), "The pipeline").
+
+### Per selection, and the scanner's own adjustments
+
+| Question | Answer |
+|---|---|
+| What does Auto measure? | The pixels of one selection (its inner 94%), never the whole scan. A dark photo beside a pale one each get their own black and white points. With no selections the scan area is the one item |
+| Where do the numbers come from at scan time? | From the preview: the values shown are the values used (PLT-62). They are measured from the scan's own pixels only when there is no current preview |
+| Can the scanner do it instead? | No. A device option applies to a whole pass, and one pass may cover several selections (PLT-10); a device cannot be told to expose two photos differently in one sweep. So no Platen adjustment is ever mapped onto a device option, even on a device that has `brightness` or `contrast` |
+| What about the device's own `brightness`, `contrast`, `threshold`, `sharpen`, or gamma table? | They stay under "Scanner options", off or at the device's neutral value unless the person changes them (PLT-14). They act inside the scanner, before Platen sees a pixel, on the preview pass and the final pass alike, so Platen's measurement already includes them. Changing one after a preview marks the preview out of date, because the pixels Auto measured no longer describe what the scanner will send |
+| What about a device's own automatic exposure? | Some backends offer an automatic setting (the `AUTOMATIC` flag, or an option of their own) that the scanner works out afresh for each pass from the area it scans. A whole-glass preview and a pass over one photo can then differ before Platen's adjustments run. Platen leaves such options as the device has them and shows a hint beside them: "The scanner sets this for each scan by itself, so the preview may not match." This is the one mismatch Platen cannot remove |
+| Is the preview scanned differently? | Only in resolution. It uses the chosen source, colour mode and device options, at 8 bits, so what Auto measures is what the final pass will produce, coarser |
+
+### What depends on resolution
+
+| Step | Depends on resolution? | How the preview and the scan are kept alike |
+|---|---|---|
+| Levels, Auto, brightness, contrast, gamma, saturation, restore faded colour, threshold | No | Point operations on values held as fractions of the range. Identical at any resolution and bit depth |
+| Fix backlighting, remove background, enhance text | A little: they use a local average | The window is a size in millimetres, large beside a preview pixel, so the preview shows it faithfully |
+| Sharpen, reduce print pattern, remove dust | Yes: they act on detail a preview pixel cannot hold | The sizes are in millimetres and converted with the resolution, so the scan gets the right strength; the preview shows the step at its own scale and the control says "Approximate in preview" |
+| Measuring (Auto) | No, by construction | Input above preview resolution is reduced to about 75 dpi before it is measured |
 
 ## Sizes
 
