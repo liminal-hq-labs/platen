@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-11: output, naming, destination, encoders (2026-12-12)
+
+**Done.** `crates/platen-output`: the file name template (parse, validate, expand, the seven tokens with examples for the Insert menu), the allocator that never collides and the Resulting name line (`NamePreview`), the XDG default destination with override, reset, "Make default" and recent folders, destination checks (missing, not writable, disk full) with the error variants the UI names, encoders for JPEG (quality), PNG (three levels, 1, 8 and 16 bits), TIFF (none, LZW, Deflate, PackBits at 1, 8 and 16 bits) and single-page PDF (JPEG untouched or Flate), metadata (dpi, software, optional date and ICC), the injected `Clock` and `FileSystem` (with `MemFs` for tests, including full disk, read-only, interrupted and raced writes), and byte-exact goldens. Decisions PLT-100 to PLT-108.
+
+**Not verified.** No real scanner. The app is not wired (WP-PLT-12): the stub in `apps/platen/src/settings/naming.rs` is untouched. ICC embedding is tested with a dummy profile only, not a real sRGB one. Cross-file-system behaviour of the no-replace keep (FAT, network shares) is untested. `platen-imaging/src/geometry.rs` (crop and quarter-turn) was not part of this brief and is not done. The PNG budget (balanced, 600 dpi A4 colour of noisy synthetic pixels) passes with little room: 3.8 s of 4 s in release.
+
+**Next.** WP-PLT-12 calls `plan_names`, `check_destination`, `save_raster` and replaces the naming stub.
+
 ## WP-PLT-9: the SANE backend (2026-12-12)
 
 **Done.** `crates/platen-sane`: hand-written FFI over `libsane.so.1` loaded with `libloading` (`ffi.rs` only holds `unsafe`), a safe `SaneLib` trait and a fake of it for tests, the option table to `Capabilities` mapping with the mode and source classification table and every distrust rule, geometry unit conversion and write order, scan-line reading into rows (1, 8 and 16 bit, padded lines, `lines == -1`, three-pass), cancel, status mapping, PLT-25 grouping and the camera filter, `set_auto` and button presses (also added to `platen-backend`: `Device::set_auto`, `BackendCommand::SetAuto`, the mock, and the contract no longer assumes 7 dpi is unoffered). An example (`cargo run -p platen-sane --example list`) lists devices and prints the capability model. Decisions PLT-90 to PLT-98.
