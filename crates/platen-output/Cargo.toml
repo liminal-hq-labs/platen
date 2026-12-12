@@ -13,3 +13,24 @@ rust-version.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+platen-core = { path = "../platen-core" }
+thiserror.workspace = true
+# PLT-11: PNG with `png`, TIFF with `tiff`, PDF with `pdf-writer`; PLT-30: JPEG through `image`'s own encoder.
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+png = "0.18"
+tiff = "0.11"
+pdf-writer = "0.15"
+# Deflate for PDF and 1-bit TIFF strips, LZW for 1-bit TIFF strips (the `tiff` crate has no 1-bit colour type).
+miniz_oxide = "0.8"
+weezl = "0.1"
+# The local clock for `{date}` and `{time}`, free space, and atomic temp files.
+jiff = "0.2"
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }
+tempfile = "3"
+
+[dev-dependencies]
+# Independent decoders: `image` (zune-jpeg) reads our JPEG, `lopdf` reads our PDF.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
+lopdf = { version = "0.34", default-features = false, features = ["nom_parser"] }
