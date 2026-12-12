@@ -5,6 +5,17 @@
 
 //! Image processing in plain Rust: detection, straightening and adjustments. No UI, no scanner dependency.
 
+pub mod detect;
+pub mod geometry;
+
+pub use detect::{
+	DetectedItem, ItemKind, Sensitivity, corners, detect, detect_document, tilted_iou,
+};
+pub use geometry::{
+	Canvas, Edge, PixelRect, Skew, crop, crop_mm, deskew, estimate_skew, extract_rect,
+	extract_selection, rotate, rotate_quarters, straighten,
+};
+
 /// The crate's name, which the smoke test checks.
 pub const CRATE_NAME: &str = "platen-imaging";
 

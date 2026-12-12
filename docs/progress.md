@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-13: item detection and straightening (2026-12-12)
+
+**Done.** `crates/platen-imaging`: `detect.rs` (`detect`, `detect_document`, `Sensitivity`, `DetectedItem`, `tilted_iou`) and `geometry.rs` (crop, quarter turns, free rotation, `extract_rect` and `extract_selection`, `straighten`, `estimate_skew`, `deskew`). The `adjust/` folder is untouched and ready for WP-PLT-15. Decisions PLT-110 to PLT-116. Evidence in `~/Documents/Liminal HQ/Platen/WP-PLT-13/`.
+
+**Not verified.** No real scan: synthetic glasses only (the mock and a generator with gradients, noise and tilts). Not tried: lid shading or vignetting, paper texture, dust, two photos edge to edge (they merge), a faint page touching the glass frame, 16-bit and 1-bit previews through detect (only through geometry).
+
+**Next.** WP-PLT-14 wires `detect` and `extract_selection` into the app; WP-PLT-15 adds `adjust/` beside these files.
+
 ## WP-PLT-11: output, naming, destination, encoders (2026-12-12)
 
 **Done.** `crates/platen-output`: the file name template (parse, validate, expand, the seven tokens with examples for the Insert menu), the allocator that never collides and the Resulting name line (`NamePreview`), the XDG default destination with override, reset, "Make default" and recent folders, destination checks (missing, not writable, disk full) with the error variants the UI names, encoders for JPEG (quality), PNG (three levels, 1, 8 and 16 bits), TIFF (none, LZW, Deflate, PackBits at 1, 8 and 16 bits) and single-page PDF (JPEG untouched or Flate), metadata (dpi, software, optional date and ICC), the injected `Clock` and `FileSystem` (with `MemFs` for tests, including full disk, read-only, interrupted and raced writes), and byte-exact goldens. Decisions PLT-100 to PLT-108.
