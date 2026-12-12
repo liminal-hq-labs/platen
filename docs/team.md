@@ -43,7 +43,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
 | 2026-12-12 | Fennick | WP-PLT-5 settings column from capabilities | `feat/settings` | running |
-| 2026-12-12 | Corbel | Reconcile the Lintel plan with live per-selection adjustment needs (G18 to G22) | Lintel `docs/platen-gaps-adjust` (parent `docs/platen-gaps-plan`) | running |
+| 2026-12-12 | Corbel | Reconcile the Lintel plan with live per-selection adjustment needs (G18 to G22) | Lintel `docs/platen-gaps-adjust` (parent `docs/platen-gaps-plan`) | merged locally; PR #2, stack #3 |
 | 2026-12-12 | Juniper | WP-UIK-18 Lintel core input | Lintel `feat/core-input` (parent `docs/platen-gaps-plan`) | running |
 | 2026-12-12 | Vesper | Per-selection adjustments and live preview into the plan | `docs/selection-adjust` | merged |
 | 2026-12-12 | Fennick | WP-PLT-3 app shell with the static layout | `feat/shell` | merged (`092dbc7`) |
