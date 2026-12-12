@@ -53,3 +53,9 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 ## Repository created (2026-12-12)
 
 Initialized from the Labs template on `chore/init-project`.
+
+## WP-PLT-3: app shell with the static layout
+
+**Done.** `apps/platen` is its own workspace on Lintel by path. The window of "Idle" opens with the title bar and app menu, the settings column (header, collapsible sections, action footer), the empty preview with its tool strip and readout, and the status bar. Advanced shows the full set and Basic filters it; the three width layouts switch; F6 walks settings, preview and status. Goldens, accessibility trees, the catalogue test and the small-window tests are in `apps/platen/tests/`. Decisions PLT-40 to PLT-46.
+
+**Next.** WP-PLT-4 fills `src/widgets/`; WP-PLT-5 replaces `fixture.rs` with the backend's capabilities.

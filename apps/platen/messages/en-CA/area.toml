@@ -1,0 +1,33 @@
+# The Area and Adjustments sections, and the units both use.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.area.section" = "Area"
+# translator: the size of the scanned area, such as a paper size; not a file size.
+"platen.area.size.label" = "Size"
+"platen.area.size.automatic" = "Automatic"
+"platen.area.size.whole-glass" = "Whole glass"
+"platen.area.size.letter" = "Letter"
+"platen.area.size.a4" = "A4"
+"platen.area.size.photo" = "4 × 6 in"
+"platen.area.size.custom" = "Custom"
+"platen.area.orientation.label" = "Orientation"
+"platen.area.orientation.portrait" = "Portrait"
+"platen.area.orientation.landscape" = "Landscape"
+"platen.area.position.label" = "Position and size"
+"platen.area.position.x" = "X"
+"platen.area.position.y" = "Y"
+"platen.area.position.width" = "Width"
+"platen.area.position.height" = "Height"
+"platen.area.position.none" = "No selection"
+"platen.area.lock.label" = "Lock proportions"
+"platen.area.rotate.label" = "Rotate"
+"platen.area.straighten.label" = "Straighten"
+"platen.area.straighten.hint" = "Applied when scanning"
+"platen.area.unit.label" = "Units"
+"platen.area.unit.mm" = "mm"
+"platen.area.unit.in" = "in"
+"platen.area.unit.px" = "px"
+# translator: the Size control is called this when the source is the document feeder, where it chooses the sheet's size.
+"platen.area.size.paper-label" = "Paper size"

@@ -1,0 +1,9 @@
+# The action footer.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.job.preview" = "Preview"
+"platen.job.scan" = "Scan"
+# translator: {folder} is the name of the folder the file will be saved in; it is data.
+"platen.job.summary" = "Scan the whole glass to {folder}"

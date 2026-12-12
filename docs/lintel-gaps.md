@@ -131,3 +131,10 @@ Smaller requests, each its own package if taken: an editable dropdown (G12); a `
 | P8 OCR, presets, polish | G14, G8 | No |
 
 No phase is hard-blocked. The honest cost of not waiting is app-local widget code that duplicates what Lintel should own, and goldens that change when the swap happens.
+
+## Found by WP-PLT-3
+
+- **G-PLT-S1: window height.** `App::width_changed` reports only the width, so the height rule of "Narrow windows" cannot be driven by the window. Ask: `App::size_changed(width, height)` or a height beside the width.
+- **G-PLT-S2: segmented fit.** `segmented` options keep their padding and do not shrink, so four options overflow a 300 px column in the longer pseudo-locale. Ask: equal-width options that fill the track and ellipsize.
+- **G-PLT-S3: icons for small buttons.** No icon button and no icon set; the tool strip draws its own marks. Ask: an `IconButton` with the Ribbon icons plus duplicate, remove-all and zoom-to-selection.
+- **G-PLT-S4: a section widget.** `SectionHeader` in `apps/platen/src/view/parts.rs` is the app-local collapsible heading (G5 still stands).
