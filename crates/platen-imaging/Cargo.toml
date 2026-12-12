@@ -13,3 +13,11 @@ rust-version.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+platen-core = { path = "../platen-core" }
+imageproc = { version = "0.27", default-features = false }
+
+[dev-dependencies]
+platen-backend = { path = "../platen-backend" }
+platen-output = { path = "../platen-output" }
