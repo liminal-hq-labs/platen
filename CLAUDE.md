@@ -14,7 +14,8 @@ Platen is a Liminal HQ Labs experiment: A scanning app for Linux in the spirit o
 - **Formatting.** Tabs everywhere except YAML. Rust uses rustfmt with hard tabs (`rustfmt.toml`).
 - **Headers.** SPDX header on every source, script, YAML, TOML and SVG file: summary line, blank, "(c) Copyright 2026 Liminal HQ, Scott Morris", `SPDX-License-Identifier: Apache-2.0 OR MIT`.
 - **CI.** One job per check. Shared images come from `liminal-hq/.github`. Dependabot is off unless the project opts in.
-- **Docs.** Update `SPEC.md` and `docs/decisions.md` in the same change as the behaviour.
+- **Docs.** Update `SPEC.md` and `docs/decisions.md` in the same change as the behaviour. The plan lives in `docs/` (`ui.md`, `architecture.md`, `work-packages.md`, `progress.md`, `owner-decisions.md` and one document per topic).
+- **Architecture.** Core crates have no UI or scanner dependency; only `platen-sane` touches SANE; capabilities are discovered, never assumed; every string is `UiText`; Lintel is read-only from here; no test moves a real scanner by default.
 
 ## Commands
 

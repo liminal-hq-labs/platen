@@ -1,49 +1,152 @@
 # Platen specification
 
-<!-- The source of truth for behaviour. A change that alters behaviour updates this file in the same change. Delete the guidance comments as sections fill in. -->
+The source of truth for behaviour. A change that alters behaviour updates this file in the same change. **Nothing is built yet**: every section describes the contract the work packages in [docs/work-packages.md](docs/work-packages.md) build to, and each behaviour names the phase (P0 to P8) that delivers it.
 
 ## Purpose
 
-A scanning app for Linux in the spirit of Epson Scan, built on Lintel.
-
-<!-- One paragraph: the problem, who has it and what this does about it. -->
+Scanning on Linux tends to be either a one-button document tool that hides resolution, area and format, or a dense front end to raw driver options. The scanner makers' own tools get one thing right: a preview with the settings right beside it, selections drawn on the glass, each selection saved as its own file with a predictable name. Platen is that tool for Linux, for any scanner SANE can drive, built in Rust on Lintel. It previews the glass, finds the items on it, lets the person adjust the selections and the settings side by side, and saves each selection where and how they chose.
 
 ## Users and scenarios
 
-<!-- Who uses it and the concrete situations they are in. One bullet each. -->
-
-- …
+- **A shoebox of photos.** Someone lays four prints on the glass, presses Preview, sees four selections proposed, nudges one, presses Scan and gets four straightened JPEGs named in sequence in `~/Pictures/Scans`.
+- **A document to send.** Someone scans a signed page from the glass, or a stack from the feeder, to one PDF in a folder they pick for this job.
+- **A careful scan.** Someone archiving artwork sets 600 dpi, 16 bits and TIFF, types an exact area in millimetres and checks the output size before scanning.
+- **A network multifunction printer.** Someone with an AirScan device and no vendor driver opens Platen and finds it listed, with only the controls that device supports.
+- **A keyboard or screen-reader user** does all of the above without a pointer and hears each control's name and state.
+- **A scanner that misbehaves.** Someone whose scanner is off, busy or jammed is told what happened in plain words and what to do next.
 
 ## Non-goals
 
-<!-- What this deliberately does not do, so scope stays honest. -->
-
-- …
+- Printing, copying, faxing and emailing.
+- Editing pictures beyond the scan-time adjustments. Platen is not an image editor.
+- Managing a library of scans. The file manager does that.
+- Installing or configuring drivers, SANE backends, udev rules or network discovery.
+- Windows and macOS. Lintel runs on Windows, but Platen's scanner layer is SANE.
+- Infrared dust removal and film-holder frame detection in the first versions.
+- Bundling SANE or any backend in a package.
+- A command-line scanner. `scanimage` exists.
+- The reference tool's name, artwork or look in the app.
 
 ## Components
 
-<!-- The parts (library, app, command line, service) and how they relate. -->
+| Part | Role |
+|---|---|
+| `platen-core` | Capability model, settings, selections and geometry, the scan job model, errors. No I/O |
+| `platen-backend` | The `Backend`, `Device` and `ScanStream` traits, the backend thread, and a mock backend with synthetic scans and scripted faults |
+| `platen-sane` | SANE behind the trait: `libsane.so.1` loaded at run time. Reaches AirScan devices and vendor backends through SANE |
+| `platen-imaging` | Item detection, crop, rotation, straightening, adjustments |
+| `platen-output` | File naming, destination, JPEG, PNG, TIFF, PDF; later the searchable text layer |
+| `apps/platen` | The app, on Lintel. Its own Cargo workspace |
+
+See [docs/architecture.md](docs/architecture.md).
 
 ## Behaviour
 
-<!-- What happens, step by step, for each scenario. Include error cases. -->
+### Window (P0)
+
+One window. The settings column is at the start side (left in left-to-right locales, right in right-to-left ones) and the preview at the end side, with a title bar above and a status bar below. Under 640 logical pixels wide the two become tabs. Preview and Scan are always visible at the foot of the column. The full plan is [docs/ui.md](docs/ui.md).
+
+### Scanners (P1 mock, P3 real)
+
+- On start Platen opens the last scanner used, if it answers, and searches for others in the background.
+- With one scanner found and none remembered, it is chosen. With several, the chooser opens. With none, the window says so and offers to search again.
+- Cameras are not listed. The same device reached through several backends is listed once, preferring a vendor backend, then `airscan`, then `escl`; the others are under "Show other connections".
+- If libsane cannot be loaded the app still starts and says scanning support is not installed.
+
+### Settings from capabilities (P1)
+
+- The controls shown are those the open device reports, plus Platen's own software features. Nothing is assumed: sources, modes, resolutions, depths and area limits come from the device and are read again whenever the source or mode changes.
+- A control the device does not support is absent. A control that cannot apply in the current state is disabled and says why.
+- Basic shows the common controls; Advanced adds bit depth, exact position and size, the scanner's own options and the finer output options. Switching never moves a control.
+- Kind (Photo or Document) sets defaults and nothing else.
+- Options Platen does not recognize appear under "Scanner options" with the device's own titles.
+- Settings are remembered per scanner and re-validated against the device each time.
+
+### Preview and selections (P2)
+
+- Preview scans the whole area of the source at low resolution and draws it as it arrives. It can be cancelled.
+- A selection is a rectangle on the glass in millimetres with an angle, an output rotation (0°, 90°, 180°, 270°) and a tick. Selections are drawn by dragging, moved, resized by eight handles, duplicated and removed, by pointer or keyboard, and stay inside the source's area, snapped to the device's step. At most 50.
+- Each ticked selection becomes one output. There is no separate "select all" step.
+- The Glass view shows the whole area; the Items view shows each selection as it will be saved.
+- Position, size in millimetres, inches or pixels, output pixels and an estimated file size are shown for the active selection.
+- A feeder source has no selections.
+
+### Detection (P5)
+
+- With Size set to Automatic, Platen looks for items after each preview and proposes a selection for each (one for Document, several for Photo). Detect items runs it on request, at a chosen sensitivity. Hand-made selections are kept; proposals can be undone.
+- Straighten rotates each output by the small angle found.
+
+### Scanning and saving (P4)
+
+- Scan saves each ticked selection (or the chosen size when there is no preview) at the chosen resolution, through the adjustments, in the chosen format, to the destination.
+- Progress shows the whole job and names the current item. Cancel stops the scanner; files already finished are kept and the message says how many.
+- A file is written under a temporary name and renamed when complete. An existing file is never overwritten: the counter advances or a suffix is added, and the name shown before scanning is the name used.
+- Before the scanner moves, Platen checks that the destination exists or can be made, is writable and has room, and reports a problem at the control it concerns.
+- On success a toast names the folder and offers to open it.
+
+### Adjustments (P6)
+
+Auto exposure, brightness, contrast, saturation, gamma, threshold, sharpen, reduce print pattern, remove background, enhance text, restore faded colour, fix backlighting, remove dust and levels are done by Platen in software, in a fixed order, on any scanner, and shown in the preview. A device's own versions of these, where it has them, are under "Scanner options". See [docs/scanner-capabilities.md](docs/scanner-capabilities.md).
+
+### Feeder and multi-page (P7)
+
+A feeder job scans until the feeder is empty, both sides when asked. Pages can be rotated, removed and reordered before saving. PDF and TIFF can hold every page in one file. A jam stops the job and offers to continue, save what is scanned or discard.
+
+### Searchable PDF, presets (P8)
+
+When Tesseract is installed, PDF can carry an invisible text layer. Named presets hold a set of settings and apply to any scanner as far as it supports them.
+
+### Errors
+
+Every failure is shown in plain words with what to do next, never as a raw code; the backend's own text is under Details. The states and their wording are in [docs/ui.md](docs/ui.md), "States".
 
 ## Interfaces
 
-<!-- Command-line flags, APIs, file formats, protocols. Exact names and types. -->
+- **Binary:** `platen`. `--backend sane|mock` (also `PLATEN_BACKEND`), `--device <id>`, `--theme <id>`, `--locale <tag>`, `--version`, `--help`.
+- **App id:** `hq.liminal.Platen` (desktop entry, Wayland app id, X11 class).
+- **Backend traits:** `Backend`, `Device`, `ScanStream` in `platen-backend`.
+- **Naming template tokens:** `{date}`, `{time}`, `{n}`, `{i}`, `{scanner}`, `{kind}`, `{dpi}`. The extension is added from the format.
+- **Files:** `$XDG_CONFIG_HOME/platen/settings.toml`, `scanners/<slug>.toml`, `presets/<name>.toml`; `$XDG_CACHE_HOME/platen/` (last previews); `$XDG_STATE_HOME/platen/` (log).
+- **Environment:** `PLATEN_BACKEND`; for tests only, `PLATEN_SANE_TEST=1`, `PLATEN_HW_TEST=1` and `PLATEN_HW_DEVICE`. Lintel's own variables apply (`LINTEL_RENDERER` and others).
 
 ## Settings and defaults
 
-<!-- Every setting, its default and its range. -->
-
 | Setting | Default | Meaning |
 |---|---|---|
-| … | … | … |
+| Detail | Basic | Basic or Advanced |
+| Kind | Photo | Photo or Document; sets the defaults marked below |
+| Source | Flatbed if present | From the device |
+| Colour | Colour | Colour, greyscale, black and white, as the device or software allows |
+| Bit depth | 8 | 16 where the device offers it; TIFF and PNG only |
+| Resolution | 300 dpi (Photo), 200 dpi (Document), else the nearest offered | From the device's list or range |
+| Size | Automatic (Photo); the locale's paper if it fits, else whole glass (Document) | Automatic, whole glass, a paper or photo size, custom |
+| Rotate | 0° | Output rotation per selection |
+| Straighten | On | |
+| Adjustments | Auto exposure on and Sharpen low for Photo; all others off or neutral | Ranges in [docs/ui.md](docs/ui.md) |
+| Format | JPEG (Photo), PDF (Document) | JPEG, PNG, TIFF, PDF; searchable PDF when available |
+| JPEG quality | 90 | 1 to 100 |
+| TIFF compression | LZW | None, LZW, Deflate, PackBits |
+| Pages | All in one file for PDF; one file per item otherwise | |
+| File name | `scan_{date}_{n}` | Template; 3 digits, 2 to 6 |
+| Destination | The XDG Pictures folder + `Scans` | Overridable in the window; the override stays until reset |
+| Open folder after scanning | Off | |
+| Preview resolution | Automatic: 75 dpi, or the lowest offered at or above 50, near 1 megapixel | 50 to 150 dpi |
+| Detect after preview | On | |
+| Units | Millimetres; inches where the system uses them | mm, in, px |
+| Theme | Follows the system (`afterglow`, `afterglow-light`) | Also `afterglow-dark`, `afterglow-classic` |
 
 ## Security and privacy
 
-<!-- What data it touches, where it goes, what it never does. -->
+Platen talks to scanners through SANE, which may reach devices on the local network, and to nothing else: no telemetry, no updates check, no cloud. Scans are written only where the person chose. Text from a device (names, option titles, error messages) is treated as data: shown, never interpreted. The optional OCR step runs the system's `tesseract` as a child process on a temporary file that is removed afterwards. The automation interface Lintel offers for tests is compiled out of release builds.
 
 ## Limits
 
-<!-- Sizes, counts, timeouts and what happens at each limit. -->
+| Limit | Value | At the limit |
+|---|---|---|
+| Selections | 50 | Adding is disabled and says why |
+| One page's raster | 1 GiB | A confirmation before scanning |
+| Template result | 200 bytes | The field is invalid |
+| Cancel | 2 s to idle on the mock backend | A test fails |
+| Handle drag redraw | 16 ms at 1120 × 720, CPU renderer | A test fails |
+| Peak memory for a job | 3 times the largest page's raster | A test fails |
+| Window | 480 × 480 minimum | — |

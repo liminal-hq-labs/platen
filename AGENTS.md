@@ -89,8 +89,12 @@ Use `#` comments for shell, YAML, TOML and Dockerfiles, and an XML comment for S
 
 ## Architecture rules
 
-<!-- The few rules that keep the design honest, for example "core first: the library has no UI dependency" or "all I/O is async". Delete this comment when the first rule lands. -->
-
+- **Core first.** `platen-core`, `platen-imaging` and `platen-output` have no UI and no scanner dependency.
+- **One trait, many backends.** Only `platen-sane` names a SANE type; everything else sees `platen-backend`'s traits. The mock backend is a first-class backend.
+- **Capabilities are discovered, never assumed.** No resolution, source or area is hard-coded outside the mock's fixtures.
+- **Text is `UiText`.** Every visible string comes from the catalogue; the reference tool's name and artwork never appear in the app.
+- **Lintel is read-only from here.** A missing widget is built app-local and listed in `docs/lintel-gaps.md`.
+- **No scan without being asked.** No test moves a real scanner by default.
 - **SPEC first.** A change to behaviour, interfaces, settings or defaults updates `SPEC.md` in the same change.
 
 ## Testing
@@ -105,6 +109,7 @@ State exactly what was and was not run when reporting results.
 
 ## Documentation
 
+- **Where things are.** `docs/decisions.md` (numbered `PLT-n`, one line each with why), `docs/owner-decisions.md` (calls that are the owner's, each with the default taken), `docs/progress.md` (phase log, newest first), `docs/work-packages.md` (the packages, `WP-PLT-n`, and who owns which files), and one document per topic: `ui.md`, `architecture.md`, `scanner-capabilities.md`, `lintel-gaps.md`, `house-style.md`, `research.md`. A fresh agent can resume from these alone.
 - Update `SPEC.md` when behaviour changes, and add or amend a `docs/decisions.md` entry when a decision is made. A change that alters behaviour without touching the doc that describes it is incomplete.
 - `README.md` is for people who want to use or understand the project: short, scannable, no padding. Keep architecture and history out of it, and keep the `> **Status:**` line honest.
 - `CLAUDE.md` is a summary of this file. Keep them in sync.

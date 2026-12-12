@@ -10,28 +10,31 @@
 
 A scanning app for Linux in the spirit of Epson Scan, built on Lintel.
 
-<!-- Pitch: two or three sentences on what it does and why someone would want it. Plain words, no feature list. -->
+Platen puts the scanner's settings right beside a preview of the glass. It finds the photos or pages you laid down, lets you adjust each selection, and saves every one as its own file, named and filed the way you chose. It is meant to work with any scanner SANE can drive — USB, network or multifunction — and to show only the controls your scanner really has.
 
-> **Status:** experimental. <!-- Say what works today, what doesn't yet, and whether there are releases. -->
+> **Status:** experimental, and nothing is built yet. The repository holds the plan: the specification, the UI design, the architecture and the work packages. There is no code to run and there are no releases.
 
 ## What it's for
 
-<!-- Three to five bullets, each a real situation where someone reaches for it. -->
-
-- …
+- **A stack of old prints.** Lay several on the glass, preview once, and get one straightened file per photo.
+- **A page to send.** Scan from the glass or the feeder to a PDF, into the folder for that job.
+- **A careful scan.** Pick the resolution, bit depth, exact area and format, and see the output size before you commit.
+- **A network printer-scanner with no vendor software.** If SANE sees it, Platen lists it, with the options it reports.
+- **A scanner that is off, busy or jammed.** Be told what happened and what to do, in plain words.
 
 ## Install and run
 
-<!-- The shortest path from nothing to running it. Packages first if there are any, then from source. -->
-
-```sh
-# …
-```
+Not yet. When there is something to run, the steps will be here. Platen will need SANE (`sane` on Arch, `sane-airscan` for driverless network scanners) from your distribution.
 
 ## Documentation
 
 - [SPEC.md](SPEC.md) — behaviour and interfaces
-- [docs/decisions.md](docs/decisions.md) — decisions and why
+- [docs/ui.md](docs/ui.md) — the window, every control and state, with wireframes
+- [docs/architecture.md](docs/architecture.md) — crates, threads, errors and testing
+- [docs/scanner-capabilities.md](docs/scanner-capabilities.md) — how a scanner's report becomes the settings you see
+- [docs/work-packages.md](docs/work-packages.md) — the build plan, and [docs/progress.md](docs/progress.md) — where it stands
+- [docs/research.md](docs/research.md), [docs/house-style.md](docs/house-style.md), [docs/lintel-gaps.md](docs/lintel-gaps.md) — what the plan rests on
+- [docs/decisions.md](docs/decisions.md) and [docs/owner-decisions.md](docs/owner-decisions.md) — decisions and why
 - [AGENTS.md](AGENTS.md) — contributor and agent rules
 
 ## Contributing

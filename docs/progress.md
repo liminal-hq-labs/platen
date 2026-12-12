@@ -1,0 +1,33 @@
+# Progress
+
+Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
+
+## Plan written (2026-12-12)
+
+**Done.**
+
+- Research into the reference tool (current and legacy versions), five other scanning apps, SANE and the Rust crates: [research.md](research.md).
+- The UI plan with wireframes for each state: [ui.md](ui.md).
+- Crates, threads, errors, persistence and testing: [architecture.md](architecture.md).
+- The capability model with a real device's option list as the worked example: [scanner-capabilities.md](scanner-capabilities.md).
+- What Lintel has and lacks, as requests to Lintel's owner: [lintel-gaps.md](lintel-gaps.md).
+- The house style of the Liminal HQ products and how Platen follows it: [house-style.md](house-style.md).
+- 22 work packages in nine phases with briefs: [work-packages.md](work-packages.md).
+- `SPEC.md` filled in; decisions PLT-1 to PLT-30; 17 owner decisions with defaults taken: [owner-decisions.md](owner-decisions.md).
+
+**Evidence.** The plan documents themselves, mirrored to `~/Documents/Liminal HQ/Platen/`. Reference screenshots are in `~/.cache/platen-research/` with manifests; none are in the repository.
+
+**Not verified.** Nothing has been compiled. Crate choices rest on documentation. The reference tool's Linux build and its thumbnail preview were not seen in screenshots. The Brother's feeder scan area was not read. No scan was run on any device.
+
+**Not built.** Everything. There is no Rust code in the repository yet.
+
+**Next.**
+
+0. Merge `chore/init-project` and then `docs/plan` into `main` (merge commits), since builders branch from `main`.
+1. WP-PLT-1 (workspace and CI), alone.
+2. Then together: WP-PLT-2 (core, backend trait, mock), WP-PLT-3 (app shell), WP-PLT-4 (form widgets), and the hero and icon half of WP-PLT-22.
+3. Hand [lintel-gaps.md](lintel-gaps.md) to Lintel's lead; the image viewer request (WP-UIK-PLT-1) decides how much app-local canvas code P2 needs.
+
+## Repository created (2026-12-12)
+
+Initialized from the Labs template on `chore/init-project`.
