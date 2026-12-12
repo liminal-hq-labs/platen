@@ -42,3 +42,6 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-12 | Fennick | WP-PLT-22 hero and icon half | `feat/brand` | running |
+| 2026-12-12 | Juniper | WP-PLT-1 workspace, toolchain and CI | `build/workspace` | running |
+| 2026-12-12 | Corbel | Plan the Lintel gaps as a stacked-PR set | Lintel `docs/platen-gaps-plan` | running |

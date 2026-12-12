@@ -28,4 +28,3 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 ## Open (from the build)
 
 - **18.** OWNER DECISION: Create the public GitHub repository `liminal-hq-labs/lintel`, add it as Lintel's remote and open the stacked PRs? | Not done: Lintel has no remote and its `AGENTS.md` says GitHub comes on the owner's go; the PRs are prepared as stack-ready branches with `PR.md` text | Lintel's `AGENTS.md` ("Local only"), then `gh repo create` and `gh stack push` per `docs/platen-gaps.md`
-
