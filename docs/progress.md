@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-1: workspace, toolchain and CI (2026-12-12)
+
+**Done.** A Cargo workspace of five empty library crates (`platen-core`, `platen-backend`, `platen-sane`, `platen-imaging`, `platen-output`) with one smoke test each; Rust 1.98.0 pinned; `deny.toml` (Lintel's allowlist plus the `libloading` ISC exception); `Makefile` with `make validate`; the `ci` nextest profile; and CI jobs for format, clippy, tests and licences beside the existing markdown, header and banner jobs. `apps/platen` is excluded from the workspace (PLT-3). `AGENTS.md` and `CLAUDE.md` now describe the tooling, the architecture rules and the layout.
+
+**Not verified.** CI has not run: the repository has no remote. The `ci-rust` image digest is Lintel's pin, not checked against the shared pins page.
+
+**Next.** WP-PLT-2, 3, 4 and the hero and icon half of WP-PLT-22.
+
 ## Team formed, plan merged to main (2026-12-12)
 
 **Done.** `chore/init-project` and `docs/plan` merged into `main` with merge commits. [team.md](team.md) written (five seats, the lifetime rule, the dispatch log). Owner answers recorded: Basic and Advanced with Advanced as the primary mode (PLT-31), a `.deb` later (PLT-32), Lintel gaps filled in Lintel (ORCH-5), agents sign with their own model (ORCH-3), all work merged locally into `main` (ORCH-4), no milestone sign-offs (ORCH-6).
