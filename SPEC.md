@@ -88,6 +88,8 @@ One window. The settings column is at the start side (left in left-to-right loca
 
 Auto exposure, brightness, contrast, saturation, gamma, threshold, sharpen, reduce print pattern, remove background, enhance text, restore faded colour, fix backlighting, remove dust and levels are done by Platen in software, in a fixed order, on any scanner, and shown in the preview. A device's own versions of these, where it has them, are under "Scanner options". See [docs/scanner-capabilities.md](docs/scanner-capabilities.md).
 
+Adjustments belong to each selection, not to the whole scan. Auto is computed from the pixels under that selection, shown live in the preview, and can be refined by hand per selection before the final scan; what the person changes is kept apart from what Auto derived, so they can tweak on top of Auto and revert to it. A selection's effective adjustments are the document defaults, overlaid by Auto's values, overlaid by the manual overrides (PLT-40).
+
 ### Feeder and multi-page (P7)
 
 A feeder job scans until the feeder is empty, both sides when asked. Pages can be rotated, removed and reordered before saving. PDF and TIFF can hold every page in one file. A jam stops the job and offers to continue, save what is scanned or discard.
