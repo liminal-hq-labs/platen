@@ -44,7 +44,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 |---|---|---|---|---|
 | 2026-12-12 | Vesper | Per-selection adjustments and live preview into the plan | `docs/selection-adjust` | running |
 | 2026-12-12 | Fennick | WP-PLT-3 app shell with the static layout | `feat/shell` | running |
-| 2026-12-12 | Juniper | WP-PLT-2 core model, backend trait and mock | `feat/core` | running |
+| 2026-12-12 | Juniper | WP-PLT-2 core model, backend trait and mock | `feat/core` | merged |
 | 2026-12-12 | Fennick | WP-PLT-22 hero and icon half | `feat/brand` | merged (`fa609f9`) |
 | 2026-12-12 | Juniper | WP-PLT-1 workspace, toolchain and CI | `build/workspace` | merged (`6cebc8d`) |
-| 2026-12-12 | Corbel | Plan the Lintel gaps as a stacked-PR set | Lintel `docs/platen-gaps-plan` | running |
+| 2026-12-12 | Corbel | Plan the Lintel gaps as a stacked-PR set | Lintel `docs/platen-gaps-plan` | merged locally; PR #1 open |
