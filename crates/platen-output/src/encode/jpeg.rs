@@ -12,7 +12,7 @@ use crate::clock::LocalDateTime;
 use crate::error::OutputError;
 use crate::format::{Format, Metadata};
 
-pub(super) fn encode(
+pub(crate) fn encode(
 	raster: &Raster,
 	quality: u8,
 	meta: &Metadata,

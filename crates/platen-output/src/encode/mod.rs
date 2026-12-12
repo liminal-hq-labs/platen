@@ -8,10 +8,10 @@ use platen_core::{ColourSpace, Raster};
 use crate::error::OutputError;
 use crate::format::{Format, Metadata, OutputFormat};
 
-mod jpeg;
+pub(crate) mod jpeg;
 mod pdf;
 mod png;
-mod tiff;
+pub(crate) mod tiff;
 
 /// Encodes one page. The resolution written is the raster's own `dpi` (PLT-35).
 ///
