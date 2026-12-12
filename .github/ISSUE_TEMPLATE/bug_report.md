@@ -14,7 +14,7 @@ labels: bug
 
 ## Environment
 
-- {{PROJECT_TITLE}} version or commit:
+- Platen version or commit:
 - How it was installed (package, release download, source):
 - Operating system and version:
 

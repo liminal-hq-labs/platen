@@ -1,10 +1,10 @@
-# {{PROJECT_TITLE}} specification
+# Platen specification
 
 <!-- The source of truth for behaviour. A change that alters behaviour updates this file in the same change. Delete the guidance comments as sections fill in. -->
 
 ## Purpose
 
-{{PROJECT_DESCRIPTION}}.
+A scanning app for Linux in the spirit of Epson Scan, built on Lintel.
 
 <!-- One paragraph: the problem, who has it and what this does about it. -->
 
