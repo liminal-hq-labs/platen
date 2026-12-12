@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	Platen app icon master: a scanner lid raised over a glass with one light bar.
+
+	(c) Copyright 2026 Liminal HQ, Scott Morris
+	SPDX-License-Identifier: Apache-2.0 OR MIT
+
+	Render with scripts/render-icons.sh. The small variant (icon-small.svg) drops the lid for 16 to 24 px.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img">
+	<title>Platen</title>
+	<defs>
+		<linearGradient id="bg" x1="80" y1="64" x2="432" y2="448" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#0E0D12"/>
+			<stop offset="0.55" stop-color="#0A0A0D"/>
+			<stop offset="1" stop-color="#08080B"/>
+		</linearGradient>
+		<linearGradient id="brand" x1="96" y1="430" x2="420" y2="90" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#5D3147"/>
+			<stop offset="0.5" stop-color="#CF5D22"/>
+			<stop offset="1" stop-color="#F19B18"/>
+		</linearGradient>
+		<linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#CF5D22" stop-opacity="0.34"/>
+			<stop offset="1" stop-color="#5D3147" stop-opacity="0.16"/>
+		</linearGradient>
+		<radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(256 300) rotate(90) scale(100 190)">
+			<stop offset="0" stop-color="#F7E2BA" stop-opacity="0.34"/>
+			<stop offset="0.55" stop-color="#F19B18" stop-opacity="0.12"/>
+			<stop offset="1" stop-color="#F19B18" stop-opacity="0"/>
+		</radialGradient>
+		<filter id="soft" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+			<feGaussianBlur stdDeviation="16"/>
+		</filter>
+	</defs>
+	<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+	<ellipse cx="256" cy="300" rx="170" ry="80" fill="url(#glow)" filter="url(#soft)"/>
+	<!-- the lid, hinged along the back edge and lifted -->
+	<path d="M146 208L160 104H352L366 208Z" fill="url(#lid)" stroke="url(#brand)" stroke-width="22" stroke-linejoin="round"/>
+	<!-- the glass, seen at a slant, and the thin front of the body -->
+	<path d="M140 236H372L424 346H88Z" fill="#0A0A0D" stroke="url(#brand)" stroke-width="26" stroke-linejoin="round"/>
+	<path d="M140 236H372L424 346H88Z" fill="#F19B18" fill-opacity="0.12"/>
+	<path d="M88 346H424V382Q424 402 404 402H108Q88 402 88 382Z" fill="url(#brand)"/>
+	<!-- the light bar, across the glass -->
+	<path d="M126 296H386" stroke="#ffaa40" stroke-opacity="0.5" stroke-width="30" stroke-linecap="round" filter="url(#soft)"/>
+	<path d="M124 296H388" stroke="#F7E2BA" stroke-width="15" stroke-linecap="round"/>
+</svg>
