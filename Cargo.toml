@@ -35,6 +35,14 @@ missing_docs = "warn"
 dbg_macro = "warn"
 todo = "warn"
 
+# Pixel work is far too slow unoptimized: the detection and encoder tests would starve the timing tests
+# that run beside them. Optimizing just these crates keeps debug builds of the rest fast to compile.
+[profile.dev.package.platen-imaging]
+opt-level = 2
+
+[profile.dev.package.platen-output]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 strip = "symbols"
