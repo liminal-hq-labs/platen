@@ -42,6 +42,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-12 | Fennick | WP-UIK-20 Lintel image viewer and marquee layer | Lintel `feat/image-viewer` (parent `feat/marquee-model`) | running |
 | 2026-12-12 | Juniper | WP-PLT-9 SANE backend (no scans) | `feat/sane` | running |
 | 2026-12-12 | Fennick | WP-UIK-19 Lintel marquee model and module scaffold | Lintel `feat/marquee-model` (PR #5, stack #3) | merged locally |
 | 2026-12-12 | Fennick | WP-PLT-5 settings column from capabilities | `feat/settings` | merged (`c8d9c08`) |
