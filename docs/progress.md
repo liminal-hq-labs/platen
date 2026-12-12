@@ -10,6 +10,14 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** WP-PLT-2, 3, 4 and the hero and icon half of WP-PLT-22.
 
+## Hero and icon (WP-PLT-22, first half) (2026-12-12)
+
+**Done.** `assets/hero.svg` (own scene: lid lifts, light bar sweeps, two photos gain dashed selections; 10 KB of 61,440), `assets/icon/` (master, lid-less small master, symbolic, nine rasters), `assets/wordmark.svg` (outlined), `scripts/render-icons.sh`, [brand.md](brand.md). Decisions PLT-33 and PLT-34. `check-banner.sh`, `check-headers.sh` and markdownlint pass.
+
+**Not verified.** No real launcher, dock or panel was checked; the symbolic icon was seen only on flat backgrounds; the icon has not been loaded through Lintel's `WindowConfig::icon`.
+
+**Next.** The packaging half (desktop entry, AppStream, AppImage, Arch, workflow, `docs/packaging.md`) waits for WP-PLT-3.
+
 ## Team formed, plan merged to main (2026-12-12)
 
 **Done.** `chore/init-project` and `docs/plan` merged into `main` with merge commits. [team.md](team.md) written (five seats, the lifetime rule, the dispatch log). Owner answers recorded: Basic and Advanced with Advanced as the primary mode (PLT-31), a `.deb` later (PLT-32), Lintel gaps filled in Lintel (ORCH-5), agents sign with their own model (ORCH-3), all work merged locally into `main` (ORCH-4), no milestone sign-offs (ORCH-6).
