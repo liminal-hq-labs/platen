@@ -42,14 +42,16 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
-| 2026-12-18 | Fennick | Finish WP-PLT-6/7 preview (the earlier Fennick was stopped mid-way; continues its uncommitted work) | `feat/preview` | running |
+| 2026-12-18 | Fennick | WP-PLT-25 theme menu and Preferences dialog | `feat/prefs` | running |
+| 2026-12-18 | Juniper | WP-UIK-25 Lintel slider | Lintel `feat/slider` (parent `feat/icon-buttons`) | running |
+| 2026-12-18 | Fennick | Finish WP-PLT-6/7 preview (the earlier Fennick was stopped mid-way; continues its uncommitted work) | `feat/preview` | merged locally (gate re-run by the orchestrator: both exit 0) |
 | 2026-12-12 | Juniper | WP-UIK-22 Lintel icon buttons, canvas glyphs and toolbar | Lintel `feat/icon-buttons` (PR #11, stack #3) | merged locally; glyph budget exceeded 40 KB (85 KB), owner decision |
 | 2026-12-12 | Juniper | WP-UIK-24 Lintel collapsible section and split pane | Lintel `feat/section-split` (PR #10, stack #3) | merged locally |
 | 2026-12-12 | Halyard | Slim the golden Docker run after the disk filled (UIK-320) | Lintel `build/goldens-docker-slim` (PR #8, stack #3) | merged locally |
 | 2026-12-12 | Juniper | Finish WP-UIK-23 (continues the earlier Juniper's uncommitted work) | Lintel `feat/number-field` (PR #9, stack #3) | merged locally |
 | 2026-12-12 | Juniper | WP-UIK-23 Lintel text field hints and errors, number field | Lintel `feat/number-field` (parent `build/goldens-docker-slim`) | merged locally (PR #9, stack #3) after a restart following the disk incident |
 | 2026-12-12 | Juniper | WP-UIK-21 Lintel live images | Lintel `feat/live-image` (PR #7, stack #3) | merged locally |
-| 2026-12-12 | Fennick | WP-PLT-6/7 preview pane and selections on Lintel's ImageView | `feat/preview` | running |
+| 2026-12-12 | Fennick | WP-PLT-6/7 preview pane and selections on Lintel's ImageView | `feat/preview` | merged locally (gate re-run by the orchestrator: both exit 0) |
 | 2026-12-12 | Juniper | WP-PLT-18 multi-page PDF and TIFF | `feat/multipage` | merged |
 | 2026-12-12 | Juniper | WP-PLT-15 measuring, tone and the one adjustment pipeline | `feat/adjust` | merged |
 | 2026-12-12 | Juniper | WP-PLT-13 item detection and straightening | `feat/detect` | merged |
