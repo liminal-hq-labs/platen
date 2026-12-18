@@ -28,6 +28,12 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 		match app.job.stage {
 			crate::job::Stage::Cancelling => ui(keys::PLATEN_JOB_CANCELLING).resolve(),
 			crate::job::Stage::Saving => ui(keys::PLATEN_JOB_STATUS_SAVING).resolve(),
+			_ if app.job.feeder.is_some() => t(keys::PLATEN_JOB_STATUS_FEEDER)
+				.arg(
+					"page",
+					app.job.feeder.as_ref().map_or(1, |f| f.started.max(1)),
+				)
+				.resolve(),
 			_ => t(keys::PLATEN_JOB_STATUS_SCANNING)
 				.arg("percent", app.job.percent())
 				.resolve(),

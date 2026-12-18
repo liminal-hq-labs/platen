@@ -10,6 +10,7 @@
 //! writes each finished file and tells the model, which lists it in the results strip. Cancel stops the scanner and the
 //! worker; files already written stay. This module is the model's side: the state, the checks and the messages.
 
+pub mod feeder;
 pub mod pipeline;
 pub mod plan;
 pub mod results;
@@ -47,6 +48,10 @@ pub enum Stage {
 	Saving,
 	/// Cancel was asked for and the job has not stopped yet.
 	Cancelling,
+	/// A feeder scan is over and its pages wait for Save or Discard. Nothing is running, so the job is not busy.
+	Reviewing,
+	/// The feeder jammed and the job waits for the person's word.
+	Jammed,
 }
 
 /// Why Scan did not start, shown inline at the control it concerns.
@@ -111,6 +116,8 @@ pub struct JobState {
 	/// The toast the last job left, taken down when the next one starts.
 	toast: Option<lintel_widgets::toast::ToastId>,
 	total: u32,
+	/// What only a feeder job has: its pages, the jam and the blank pages left out.
+	pub(crate) feeder: Option<feeder::FeederState>,
 }
 
 impl Default for JobState {
@@ -132,6 +139,7 @@ impl Default for JobState {
 			last: None,
 			toast: None,
 			total: 0,
+			feeder: None,
 		}
 	}
 }
@@ -139,7 +147,7 @@ impl Default for JobState {
 impl JobState {
 	/// Whether a job is running or being stopped.
 	pub fn busy(&self) -> bool {
-		self.stage != Stage::Idle
+		!matches!(self.stage, Stage::Idle | Stage::Reviewing)
 	}
 
 	/// The share of the job done, 0 to 1.
@@ -301,6 +309,7 @@ impl Platen {
 	/// Scan was chosen.
 	pub(crate) fn start_scan(&mut self) -> Task<Msg> {
 		if self.job.busy()
+			|| self.pages_waiting()
 			|| self.preview.busy()
 			|| self.thread.is_none()
 			|| self.state != State::Ready
@@ -313,7 +322,12 @@ impl Platen {
 			self.job.problem = Some(Problem::Template(error));
 			return Task::none();
 		}
-		let Some(plan) = self.make_plan() else {
+		let plan = if self.form.feeder() {
+			self.make_feeder_plan()
+		} else {
+			self.make_plan()
+		};
+		let Some(plan) = plan else {
 			return Task::none();
 		};
 		let Some(dir) = output::folder(&self.form, &self.dirs) else {
@@ -373,6 +387,7 @@ impl Platen {
 	/// Starts the worker and the scanner's job together.
 	fn begin(&mut self, pending: Pending) -> Task<Msg> {
 		let plan = pending.plan;
+		let feeder = self.form.feeder();
 		let cancel = Arc::new(AtomicBool::new(false));
 		let (tx, rx) = channel();
 		let names = match output::name_plan(&self.form) {
@@ -394,8 +409,9 @@ impl Platen {
 			extension: self.form.extension().to_owned(),
 			metadata: Metadata::platen().at(now),
 			cancel: Arc::clone(&cancel),
+			feeder: feeder.then(|| self.feeder_options()),
 		};
-		let passes = plan.passes.iter().map(|p| p.request.clone()).collect();
+		let passes: Vec<_> = plan.passes.iter().map(|p| p.request.clone()).collect();
 		if let Some(old) = self.job.toast.take() {
 			self.toasts.dismiss(old);
 		}
@@ -405,6 +421,20 @@ impl Platen {
 			plan: Some(plan),
 			tx: Some(tx),
 			cancel,
+			feeder: feeder.then(|| feeder::FeederState {
+				pages: Vec::new(),
+				one_file: self.form.one_file && self.form.format.holds_pages(),
+				duplex: self.form.duplex(),
+				passes: passes.clone(),
+				started: 0,
+				done: 0,
+				blanks: 0,
+				jam: None,
+				ask: false,
+				empty: false,
+				held: false,
+				selected: lintel_widgets::tile_grid::Selection::new(),
+			}),
 			..JobState::default()
 		};
 		self.clear_undo_toast();
@@ -441,6 +471,11 @@ impl Platen {
 				self.job.stage = Stage::Cancelling;
 				self.job.cancel.store(true, Ordering::SeqCst);
 			}
+			// Cancel while the feeder waits for an answer: the pages stay for Save or Discard, as with the dialog's Escape.
+			Stage::Jammed => {
+				self.job.cancel.store(true, Ordering::SeqCst);
+				let _ = self.jam_answer(feeder::JamAnswer::Dismissed);
+			}
 			_ => {}
 		}
 	}
@@ -455,6 +490,9 @@ impl Platen {
 	pub(crate) fn job_backend_event(&mut self, event: BackendEvent) -> Option<BackendEvent> {
 		if !self.job.busy() {
 			return Some(event);
+		}
+		if self.job.feeder.is_some() {
+			return self.feeder_backend_event(event);
 		}
 		match event {
 			BackendEvent::PageStarted {
@@ -501,6 +539,10 @@ impl Platen {
 
 	/// What the worker said.
 	pub(crate) fn job_message(&mut self, message: JobMsg) -> Task<Msg> {
+		let message = match self.feeder_message(message) {
+			Ok(task) => return task,
+			Err(message) => message,
+		};
 		match message {
 			JobMsg::Working(index) => {
 				self.job.working = index;
@@ -511,12 +553,29 @@ impl Platen {
 				Task::none()
 			}
 			JobMsg::Done(summary) => self.job_done(summary),
+			JobMsg::Page(_) | JobMsg::Blank(_) | JobMsg::Held { .. } => Task::none(),
 		}
 	}
 
 	fn job_done(&mut self, summary: Summary) -> Task<Msg> {
-		let device_error = self.job.error.clone();
+		let feeder_empty = self.job.feeder.as_ref().is_some_and(|f| f.empty);
+		let feeder = self.job.feeder.is_some();
+		// Pages that were kept and then saved are a success, whatever the scanner said on the way.
+		let device_error = if feeder && summary.saved > 0 {
+			None
+		} else {
+			self.job.error.clone()
+		};
 		let total = self.job.total;
+		if let Some(held) = self.job.toast.take() {
+			self.toasts.dismiss(held);
+		}
+		if let Some(f) = self.job.feeder.as_mut() {
+			f.pages.clear();
+			f.held = false;
+			f.jam = None;
+			f.ask = false;
+		}
 		self.job.stage = Stage::Idle;
 		self.job.tx = None;
 		self.job.last = Some(summary.clone());
@@ -532,9 +591,17 @@ impl Platen {
 		let mut toast = if let Some(error) = &summary.failure {
 			self.job.problem = Some(Problem::of(error));
 			Toast::new(ToastTone::Error, ui(failure_key(error))).lasts(None)
+		} else if feeder_empty {
+			Toast::new(ToastTone::Warning, ui(keys::PLATEN_JOB_FEEDER_EMPTY))
+		} else if summary.discarded {
+			Toast::new(ToastTone::Info, ui(keys::PLATEN_JOB_FEEDER_DISCARDED))
 		} else if summary.cancelled {
 			let text = if summary.saved == 0 {
 				ui(keys::PLATEN_JOB_CANCELLED)
+			} else if feeder {
+				t(keys::PLATEN_JOB_FEEDER_CANCELLED_SOME)
+					.arg("saved", summary.saved)
+					.ui()
 			} else {
 				t(keys::PLATEN_JOB_CANCELLED_SOME)
 					.arg("saved", summary.saved)
@@ -546,6 +613,8 @@ impl Platen {
 			Toast::new(ToastTone::Error, ui(keys::PLATEN_JOB_ERROR))
 				.action(ui(keys::PLATEN_JOB_TRY_AGAIN), Msg::Scan)
 				.lasts(None)
+		} else if summary.saved == 0 && summary.blanks > 0 {
+			Toast::new(ToastTone::Info, ui(keys::PLATEN_JOB_FEEDER_ALL_BLANK))
 		} else {
 			let text = if summary.saved == 1 {
 				t(keys::PLATEN_JOB_SAVED_ONE)

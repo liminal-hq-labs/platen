@@ -310,6 +310,7 @@ impl Platen {
 	pub(crate) fn start_preview(&mut self) {
 		if self.preview.busy()
 			|| self.job.busy()
+			|| self.form.feeder()
 			|| self.thread.is_none()
 			|| self.state != crate::backend::State::Ready
 		{

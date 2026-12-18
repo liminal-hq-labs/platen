@@ -15,6 +15,7 @@ use lintel_i18n::UiText;
 use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::checkbox::Checkbox;
 use lintel_widgets::dropdown::{Dropdown, DropdownOption};
+use lintel_widgets::radio::{RadioGroup, RadioOption};
 use lintel_widgets::scroll::scroll_view;
 use lintel_widgets::segmented::segmented;
 use lintel_widgets::switch::Switch;
@@ -354,6 +355,29 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 			dropdown(app, Pick::Source, keys::PLATEN_SCAN_SOURCE_LABEL),
 		),
 		Control::Duplex => on_off(keys::PLATEN_SCAN_DUPLEX_LABEL, form.duplex(), Msg::Duplex),
+		Control::SkipBlank => column([
+			on_off(
+				keys::PLATEN_SCAN_SKIP_BLANK_LABEL,
+				form.skip_blank,
+				Msg::SkipBlank,
+			),
+			hint(ui(keys::PLATEN_SCAN_SKIP_BLANK_HINT)),
+		])
+		.gap(Space::S1)
+		.align(Align::Stretch),
+		Control::Pages => field(
+			keys::PLATEN_OUTPUT_PAGES_LABEL,
+			RadioGroup::new(
+				ui(keys::PLATEN_OUTPUT_PAGES_LABEL),
+				[
+					RadioOption::new(ui(keys::PLATEN_OUTPUT_PAGES_PER_FILE)),
+					RadioOption::new(ui(keys::PLATEN_OUTPUT_PAGES_ONE_FILE)),
+				],
+			)
+			.selected(Some(usize::from(form.one_file)))
+			.on_select(|index| Msg::OneFile(index == 1))
+			.into(),
+		),
 		Control::Colour if colour_as_dropdown(form) => field(
 			keys::PLATEN_SCAN_COLOUR_LABEL,
 			dropdown(app, Pick::Mode, keys::PLATEN_SCAN_COLOUR_LABEL),

@@ -37,6 +37,7 @@ pub fn pane(app: &Platen) -> Element<Msg> {
 	// With no scanner to use the panel stands where the glass would be, in either view.
 	let body = super::banner::panel(app).unwrap_or_else(|| canvas(app));
 	let mut parts = vec![strip(app), body.grow(1.0).min_height(Dim::Px(0.0))];
+	parts.extend(super::pages::strip(app));
 	parts.extend(super::results::strip(app));
 	parts.push(crate::preview::readout::bar(app));
 	column(parts)
@@ -107,22 +108,33 @@ fn groups(app: &Platen) -> Vec<Group> {
 	let pv = &app.preview;
 	let busy = pv.busy() || app.job.busy();
 	let has_active = pv.selections().active().is_some();
+	// A feeder takes whole sheets: it has no selections to make (S2).
+	let feeder = app
+		.form
+		.feeder()
+		.then_some(keys::PLATEN_PREVIEW_TOOL_FEEDER);
 	// Why a selection tool is off, if it is: the preview is running, or there is nothing to act on.
-	let needs_selection = if busy {
+	let needs_selection = if feeder.is_some() {
+		feeder
+	} else if busy {
 		Some(keys::PLATEN_PREVIEW_TOOL_PREVIEWING)
 	} else if !has_active {
 		Some(keys::PLATEN_PREVIEW_TOOL_NO_SELECTION)
 	} else {
 		None
 	};
-	let needs_any = if busy {
+	let needs_any = if feeder.is_some() {
+		feeder
+	} else if busy {
 		Some(keys::PLATEN_PREVIEW_TOOL_PREVIEWING)
 	} else if pv.selections().is_empty() {
 		Some(keys::PLATEN_PREVIEW_TOOL_NO_SELECTION)
 	} else {
 		None
 	};
-	let add_reason = if busy {
+	let add_reason = if feeder.is_some() {
+		feeder
+	} else if busy {
 		Some(keys::PLATEN_PREVIEW_TOOL_PREVIEWING)
 	} else if !pv.selections().has_room() {
 		Some(keys::PLATEN_PREVIEW_TOOL_LIMIT)
@@ -214,7 +226,9 @@ fn groups(app: &Platen) -> Vec<Group> {
 
 /// Detect items: on with a finished preview, off with the reason when it is not.
 fn detect_button(app: &Platen) -> Element<Msg> {
-	let reason = if app.preview.busy() || app.job.busy() {
+	let reason = if app.form.feeder() {
+		Some(keys::PLATEN_PREVIEW_TOOL_FEEDER)
+	} else if app.preview.busy() || app.job.busy() {
 		Some(keys::PLATEN_PREVIEW_TOOL_PREVIEWING)
 	} else if app.preview.detect_state().running() {
 		Some(keys::PLATEN_PREVIEW_TOOL_DETECTING)
@@ -370,6 +384,8 @@ fn canvas(app: &Platen) -> Element<Msg> {
 		None => {
 			let text = if pv.phase() == Phase::Failed {
 				keys::PLATEN_PREVIEW_CANVAS_FAILED
+			} else if app.form.feeder() {
+				keys::PLATEN_PREVIEW_CANVAS_EMPTY_FEEDER
 			} else {
 				keys::PLATEN_PREVIEW_CANVAS_EMPTY
 			};

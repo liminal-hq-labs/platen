@@ -7,5 +7,6 @@
 //! Each is a small app of its own that tells the main window what changed through a sink, so the change applies at once.
 
 pub mod manage_presets;
+pub mod jam;
 pub mod preferences;
 pub mod save_preset;

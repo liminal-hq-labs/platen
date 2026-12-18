@@ -14,6 +14,7 @@ pub mod footer;
 pub mod icon;
 pub mod menu;
 pub mod options;
+pub mod pages;
 pub mod parts;
 pub mod preview;
 pub mod results;
