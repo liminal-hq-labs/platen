@@ -20,6 +20,7 @@ use lintel_tokens::ThemeId;
 use lintel_widgets::image_view::{MarqueeEvent, Zoom};
 use lintel_widgets::marquee::MarqueeRect;
 use platen_app::Platen;
+use platen_app::history::HistoryMsg;
 use platen_app::msg::{Detail, Msg, Pane, View};
 use platen_app::preview::CanvasMsg;
 use platen_app::render::TileKind;
@@ -370,7 +371,7 @@ fn remove_takes_the_selection_away_and_the_toast_undoes_it() {
 	assert_eq!(rig.count(), 2);
 	assert!(rig.app().preview_state().selections().get(ids[1]).is_none());
 	assert!(rig.app().preview_state().can_undo());
-	rig.send(Msg::Canvas(CanvasMsg::Undo));
+	rig.send(Msg::History(HistoryMsg::Undo));
 	rig.settle();
 	assert_eq!(rig.count(), 3);
 	assert!(rig.app().preview_state().selections().get(ids[1]).is_some());

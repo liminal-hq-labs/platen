@@ -25,6 +25,8 @@ use super::app_with;
 pub struct Rig {
 	/// The window.
 	pub ui: Harness<Platen>,
+	/// The page the mock's preview describes.
+	pub params: platen_core::PageParams,
 }
 
 impl Rig {
@@ -61,7 +63,7 @@ impl Rig {
 			.build(source);
 		platen_app::i18n::set_locale(locale);
 		ui.pump();
-		let mut rig = Rig { ui };
+		let mut rig = Rig { ui, params };
 		let rows = params.height.unwrap();
 		rig.send(Msg::Backend(BackendEvent::PageStarted {
 			job: JobKind::Preview,
@@ -77,6 +79,16 @@ impl Rig {
 		rig.send(Msg::Backend(BackendEvent::PageDone { page: 0, rows }));
 		rig.send(Msg::Backend(BackendEvent::JobDone { pages: 1 }));
 		rig
+	}
+
+	/// A new preview begins arriving (its first page starts), as it does when Preview is pressed.
+	pub fn begin_preview(&mut self) {
+		let params = self.params;
+		self.send(Msg::Backend(BackendEvent::PageStarted {
+			job: JobKind::Preview,
+			page: 0,
+			params,
+		}));
 	}
 
 	/// Sends a message and pumps.

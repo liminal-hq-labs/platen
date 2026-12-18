@@ -26,6 +26,7 @@ use lintel_tokens::ThemeId;
 use lintel_widgets::image_view::MarqueeEvent;
 use lintel_widgets::marquee::{MarqueeId, MarqueeRect};
 use platen_app::Platen;
+use platen_app::history::HistoryMsg;
 use platen_app::msg::{Detail, Msg, View};
 use platen_app::preview::CanvasMsg;
 use platen_app::render::{
@@ -297,7 +298,7 @@ fn undo_returns_the_picture_to_what_it_was() {
 	live.set(0, AdjustField::Brightness, 40.0);
 	live.settle();
 	assert_ne!(live.shown(a), before);
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	live.settle();
 	assert_eq!(live.shown(a), before);
 }
@@ -712,7 +713,7 @@ fn a_removed_selection_takes_its_pictures_with_it_and_undo_brings_them_back() {
 	let shown = live.shown(a);
 	live.send(Msg::Canvas(CanvasMsg::Remove));
 	assert!(live.shown(a).is_none());
-	live.send(Msg::Canvas(CanvasMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	live.settle();
 	assert_eq!(live.shown(a), shown);
 }

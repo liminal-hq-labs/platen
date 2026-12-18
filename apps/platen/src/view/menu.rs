@@ -3,7 +3,7 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! The app menu (`docs/ui.md`, "Window anatomy"): Choose scanner…, Refresh scanners, Presets, View, Preferences…, Keyboard
+//! The app menu (`docs/ui.md`, "Window anatomy"): Undo and Redo (disabled when there is nothing to do), Choose scanner…, Refresh scanners, Presets, View, Preferences…, Keyboard
 //! shortcuts, About Platen and Quit. There is no menu bar yet; "Show menu bar" arrives with the rest of the View menu.
 //! Each dialog opens in a window of its own (`dialogs/`). The keys beside the items come from `shortcuts.rs`, the table the
 //! window dispatches from, so a key shown is a key bound.
@@ -17,6 +17,7 @@ use lintel_widgets::shortcuts::Shortcuts;
 
 use crate::app::Platen;
 use crate::dialogs::preferences::theme_label;
+use crate::history::HistoryMsg;
 use crate::i18n::{Key, keys, ui};
 use crate::msg::{Detail, Msg, Pick, View};
 use crate::presets::{Entry, PresetMsg};
@@ -173,6 +174,21 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 		],
 	);
 	vec![
+		MenuItem::new(
+			ui(keys::PLATEN_APP_MENU_UNDO),
+			Msg::History(HistoryMsg::Undo),
+		)
+		.shortcut(key(keys::PLATEN_SHORTCUTS_UNDO))
+		.enabled(app.can_undo())
+		.into(),
+		MenuItem::new(
+			ui(keys::PLATEN_APP_MENU_REDO),
+			Msg::History(HistoryMsg::Redo),
+		)
+		.shortcut(key(keys::PLATEN_SHORTCUTS_REDO))
+		.enabled(app.can_redo())
+		.into(),
+		MenuEntry::Separator,
 		MenuItem::new(ui(keys::PLATEN_APP_MENU_CHOOSE_SCANNER), Msg::ChooseScanner)
 			.shortcut(key(keys::PLATEN_SHORTCUTS_CHOOSE))
 			.into(),

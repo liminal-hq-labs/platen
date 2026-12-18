@@ -230,7 +230,7 @@ One row of icon buttons with tooltips (name, shortcut, and the reason when disab
 | Selections | Add | toggle `Button` | The next drag on the canvas draws a new selection. Dragging on empty glass always draws one too; the button is for the keyboard and for discoverability |
 | | Duplicate | `Button` | Copies the active selection, offset by 5 mm, with its adjustments (Auto measures the copy's own pixels) |
 | | Remove | `Button` | Removes the active selection |
-| | Remove all | `Button` | With a confirmation toast that offers Undo |
+| | Remove all | `Button` | With a confirmation toast that offers Undo (the one history: Ctrl+Z undoes it, Ctrl+Shift+Z and Ctrl+Y redo it; the app menu lists Undo and Redo, disabled when there is nothing to do) |
 | Rotate | Rotate left · Rotate right | two `Button`s | Turns the active selection's output by 90°. With no selection, turns the whole preview's orientation (for a page laid sideways) |
 | Zoom | Zoom out · level · Zoom in | `Button`, `Dropdown` (Fit · Fill · 50% · 100% · 200% · 400%), `Button` | |
 | | Zoom to item | `Button` | Fits the active selection to the pane |

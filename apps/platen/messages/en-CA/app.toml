@@ -7,6 +7,8 @@
 "platen.app.title" = "Platen"
 # translator: the accessible name of the button that opens the app menu.
 "platen.app.menu.button" = "Menu"
+"platen.app.menu.undo" = "Undo"
+"platen.app.menu.redo" = "Redo"
 "platen.app.menu.choose-scanner" = "Choose scanner…"
 "platen.app.menu.refresh" = "Refresh scanners"
 "platen.app.menu.presets" = "Presets"

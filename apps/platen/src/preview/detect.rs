@@ -15,7 +15,7 @@
 //! - **Straighten.** With it on, a proposal keeps the tilt found and the scan job rotates the output upright. With it off the
 //!   proposal is the item's upright bounding box, so the output is the item as it lies. Both geometries are measured up front,
 //!   so the switch swaps them with no second pass.
-//! - **Undo.** The merge saves the selections as they were; Undo (the toast's button, Ctrl+Z) brings them back.
+//! - **Undo.** The merge is one step of the history (`crate::history`); Undo (the toast's button, Ctrl+Z) brings the selections back.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -119,7 +119,7 @@ pub struct DetectState {
 	running: bool,
 	/// A preview has just finished and Size may ask for detection.
 	wanted: bool,
-	/// The selections detection proposed, by id (kept for ids that an Undo can bring back).
+	/// The selections detection proposed, by id (kept for ids that Undo and Redo can bring back).
 	proposals: HashMap<u64, Proposal>,
 	/// What Auto measured, by selection id.
 	measured: HashMap<u64, MeasuredAt>,
@@ -169,12 +169,6 @@ impl DetectState {
 			.get(&id)
 			.filter(|m| m.rect == sel.rect && m.angle == sel.angle_deg)
 			.map(|m| m.values)
-	}
-
-	/// Forgets what an Undo has taken away.
-	pub(super) fn keep_only(&mut self, selections: &Selections) {
-		self.proposals.retain(|id, _| selections.get(*id).is_some());
-		self.measured.retain(|id, _| selections.get(*id).is_some());
 	}
 }
 
@@ -405,7 +399,6 @@ impl Platen {
 		if self.job.busy() {
 			return Task::none();
 		}
-		self.remember();
 		let defaults = self.form.settings.adjust_defaults;
 		let straighten = self.form.straighten;
 		let merged = merge(
@@ -422,7 +415,6 @@ impl Platen {
 		}
 		if merged.added.is_empty() && merged.replaced == 0 {
 			// Nothing changed: there is nothing to undo.
-			self.preview.undo = None;
 			self.preview.undo_offered = None;
 			self.clear_undo_toast();
 			return self.found_toast(0, false);
@@ -445,7 +437,7 @@ impl Platen {
 		if undoable {
 			toast = toast.action(
 				ui(keys::PLATEN_PREVIEW_TOAST_UNDO),
-				Msg::Canvas(super::CanvasMsg::Undo),
+				Msg::History(crate::history::HistoryMsg::Undo),
 			);
 		}
 		let (id, announce) = self.toasts.push(toast);

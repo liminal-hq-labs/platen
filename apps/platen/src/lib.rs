@@ -14,6 +14,7 @@ pub mod backend;
 pub mod dialogs;
 #[cfg(feature = "drive")]
 pub mod drive;
+pub mod history;
 pub mod i18n;
 pub mod job;
 pub mod layout;

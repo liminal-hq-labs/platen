@@ -21,6 +21,7 @@ use lintel_tokens::ThemeId;
 use lintel_widgets::image_view::MarqueeEvent;
 use lintel_widgets::marquee::MarqueeRect;
 use platen_app::Platen;
+use platen_app::history::HistoryMsg;
 use platen_app::msg::{Detail, Kind, Msg, Pick, Section, View};
 use platen_app::preview::CanvasMsg;
 use platen_app::render::{AdjustField, AdjustMsg, AdjustTarget, Stage, TileData, TileKind};
@@ -338,7 +339,7 @@ fn a_real_slider_drag_changes_only_the_active_selection_and_is_one_undo() {
 		"and was not asked for again"
 	);
 	// Several steps went to the model, and one Undo takes the whole drag back.
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	live.settle();
 	assert_eq!(
 		live.adjust_of(1).manual.brightness,
@@ -465,7 +466,7 @@ fn a_change_in_the_default_scope_reaches_selections_that_have_not_set_the_contro
 	// No dots in the Default scope.
 	assert!(!live.ui.names().iter().any(|n| n.starts_with('\u{2022}')));
 	// And it undoes.
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	assert_eq!(
 		live.app().form().settings.adjust_defaults.values.contrast,
 		0
@@ -639,14 +640,14 @@ fn each_command_changes_what_it_says_and_undoes() {
 	assert_eq!(live.adjust_of(0).manual, second.manual);
 	assert!(live.adjust_of(0).auto.enabled);
 	assert!(live.app().toast_count() > 0, "a toast with its Undo");
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	assert_eq!(live.adjust_of(0), first);
 	// Copy and Paste.
 	live.send(Msg::Adjust(AdjustMsg::Copy));
 	live.send(Msg::Pick(Pick::Scope, 1));
 	live.send(Msg::Adjust(AdjustMsg::Paste));
 	assert_eq!(live.adjust_of(0).manual.contrast, Some(25));
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	assert_eq!(live.adjust_of(0).manual.contrast, None);
 	// Keep these values: Auto off, and its levels kept as manual numbers.
 	live.send(Msg::Pick(Pick::Scope, 2));
@@ -656,7 +657,7 @@ fn each_command_changes_what_it_says_and_undoes() {
 	assert!(!kept.auto.enabled);
 	let levels = kept.manual.levels.flatten().expect("levels kept");
 	assert!(levels.black > 0 || levels.white < 255, "{levels:?}");
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	assert!(live.adjust_of(1).auto.enabled && live.adjust_of(1).manual.levels.is_none());
 	// Reset to auto: manual values go, Auto is on. Reset to default follows the default's Auto.
 	live.send(Msg::Adjust(AdjustMsg::Auto {
@@ -665,7 +666,7 @@ fn each_command_changes_what_it_says_and_undoes() {
 	}));
 	live.send(Msg::Adjust(AdjustMsg::ResetToAuto(AdjustTarget::Active)));
 	assert!(live.adjust_of(1).auto.enabled && live.adjust_of(1).manual.is_empty());
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	assert!(!live.adjust_of(1).auto.enabled && live.adjust_of(1).manual.contrast == Some(25));
 	live.send(Msg::Adjust(AdjustMsg::ResetToDefault(AdjustTarget::Active)));
 	assert!(live.adjust_of(1).auto.enabled && live.adjust_of(1).manual.is_empty());
@@ -675,7 +676,7 @@ fn each_command_changes_what_it_says_and_undoes() {
 	live.send(Msg::Pick(Pick::Scope, 0));
 	live.send(Msg::Adjust(AdjustMsg::ApplyToAll));
 	assert!(live.adjust_of(0).manual.is_empty() && live.adjust_of(1).manual.is_empty());
-	live.send(Msg::Adjust(AdjustMsg::Undo));
+	live.send(Msg::History(HistoryMsg::Undo));
 	assert_eq!(live.adjust_of(0).manual.gamma, Some(1.5));
 }
 

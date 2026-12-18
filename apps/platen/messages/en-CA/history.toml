@@ -1,0 +1,22 @@
+# Undo and redo: what is said aloud when a step is taken back or done again.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# translator: said aloud after Undo. {step} is a short phrase naming what was taken back, such as "item drawn".
+"platen.history.undone" = "Undone: {step}."
+# translator: said aloud after Redo. {step} is a short phrase naming what was done again, such as "item drawn".
+"platen.history.redone" = "Redone: {step}."
+# translator: the phrases below name a step of the history in lower case, to complete "Undone: …" and "Redone: …".
+"platen.history.step.draw" = "item drawn"
+"platen.history.step.add" = "item added"
+"platen.history.step.move" = "item moved or resized"
+"platen.history.step.turn" = "item turned"
+"platen.history.step.remove" = "item removed"
+"platen.history.step.tick" = "tick changed"
+"platen.history.step.found" = "items found"
+"platen.history.step.adjust" = "adjustment changed"
+"platen.history.step.correction" = "correction changed"
+"platen.history.step.auto" = "Auto changed"
+"platen.history.step.reset" = "adjustments reset"
+"platen.history.step.area" = "item changed in the Area section"

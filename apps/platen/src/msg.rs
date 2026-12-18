@@ -287,6 +287,8 @@ pub enum Msg {
 	Detect(crate::preview::detect::DetectMsg),
 	/// The Items view: a tile was selected, ticked, turned, removed or opened.
 	Items(crate::preview::items::ItemsMsg),
+	/// Undo or Redo: the one history of what is done to the items and their adjustments.
+	History(crate::history::HistoryMsg),
 	/// A selection's own adjustments changed, or how they are shown (WP-PLT-16; the controls are WP-PLT-24's).
 	Adjust(crate::render::AdjustMsg),
 	/// The render worker made something.

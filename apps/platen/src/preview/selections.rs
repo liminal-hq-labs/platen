@@ -170,11 +170,6 @@ impl Selections {
 		}
 	}
 
-	/// Replaces the list, for undo.
-	pub fn restore(&mut self, saved: Selections) {
-		*self = saved;
-	}
-
 	/// The items as the viewer draws them: its marquees, in output order.
 	pub fn marquee_rects(&self) -> Vec<(MarqueeId, MarqueeRect)> {
 		self.items

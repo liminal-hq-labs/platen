@@ -2,6 +2,12 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-33: one undo and redo history (2026-12-18)
+
+**Done.** `src/history.rs` replaces the one-level selection undo and the 64-step adjustment stack with one history of snapshots taken around `update` (PLT-380 to PLT-389). Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y, the app menu's Undo and Redo (disabled when empty) and the toasts' Undo all run `Msg::History`; each change of state is announced. `can_undo`, `can_redo` and the messages are ready for the title bar's buttons, which wait for a Lintel package. Tests: `tests/history.rs` (a test per kind of edit, a mixed sequence checked by tile checksums, the keys, the menu goldens), scenario `28-undo-redo`. Goldens moved by this package: the shortcuts window (`polish/shortcuts-*`, `text-*-shortcuts`) and `prefs/theme-menu`.
+
+**Next.** The title bar's Undo and Redo buttons (after the Lintel title bar package) and a "Undo {step}" label in the menu if wanted.
+
 ## WP-ASYNC-PLAN: the async-first plan (2026-12-18)
 
 **Done.** [async.md](async.md) decides the executor, the `Task` API, how Platen's threads map onto it, testing without sleeps, the packages WP-UIK-33, WP-UIK-34 and WP-PLT-34 to 36, the risks and seven owner decisions (ASYNC-1 to ASYNC-15).
