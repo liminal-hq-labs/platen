@@ -37,7 +37,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | Action | Does |
 |---|---|
 | `platen.state` | Read-only JSON: `presets` (saved `names`, `selected` position, `applied` name or `photo`, `document`, `last-used`, `changed`, `note`, `deleted`), detail, view, pane, theme, `active_theme` (the theme id showing), `theme_override` (`status`: `none`, `applied`, `rejected`, `reset` or `reset-failed`, and `detail`), layout, the scanner list and state, the preview phase, percent and every selection, and the form's main settings. |
-| `scanner.refresh` | Search again. The first call also starts the backend in a runner with no appearance event (PLT-164), so every scenario begins with it. |
+| `scanner.refresh` | Search again. The backend itself starts in `App::started` in every runner (PLT-400), so a scenario may begin with it only to be sure a search has run. |
 | `scanner.choose` `{index}` | The Scanner dropdown. |
 | `scanner.retry`, `scanner.chooser`, `scanner.use` `{value}` | Try again; Choose scanner… (opens a window, so nothing in a headless session); the dialog's Use scanner by device id. |
 | `mock.unplug`, `mock.plug`, `mock.busy`, `mock.free` `{value}` | `flatbed`, `office` or `film`: pull or restore the mock's cable, or mark it in use by another program (PLT-177). Nothing on screen changes until the app next talks to the scanner or searches. |

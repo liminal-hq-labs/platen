@@ -62,7 +62,7 @@ impl Rig {
 				home: Some("/home/ada".into()),
 				pictures: Some("/home/ada/Pictures".into()),
 			})
-			.with_detect_sink(Arc::new(|_| {}));
+			.with_detection_held(true);
 		let (params, data) = mock_scan(&source);
 		let mut ui = Harness::builder()
 			.size(width, height)

@@ -97,9 +97,10 @@ pub struct Platen {
 	pub(crate) dirs: platen_output::UserDirs,
 	/// Where the worker's messages go when the window has no runtime (tests); `None` sends them through the proxy.
 	pub(crate) job_sink: Option<Emit>,
-	/// Where the detection worker's answer goes when the window has no runtime (tests); `None` sends it through the proxy.
-	pub(crate) detect_sink:
-		Option<std::sync::Arc<dyn Fn(crate::preview::detect::DetectMsg) + Send + Sync>>,
+	/// A detection starts and never answers, so a window can be looked at while one is under way (tests and goldens).
+	pub(crate) detect_held: bool,
+	/// A search for scanners is under way, so another Refresh does nothing (PLT-402).
+	discovering: bool,
 	/// The render worker and each selection's adjusted pictures (WP-PLT-16).
 	pub(crate) render: crate::render::RenderState,
 	/// Whether Open and Open folder ask the desktop to open anything (off in tests and driven runs).
@@ -164,7 +165,8 @@ impl Platen {
 			)),
 			dirs: platen_output::UserDirs::system(),
 			job_sink: None,
-			detect_sink: None,
+			detect_held: false,
+			discovering: false,
 			render: crate::render::RenderState::default(),
 			open_real: false,
 			large_limit: crate::job::LARGE_PAGE_BYTES,
@@ -271,13 +273,11 @@ impl Platen {
 		self
 	}
 
-	/// Runs detection on a plain thread and sends its answer to `sink` (a test feeds it back as `Msg::Detect`).
+	/// A detection starts (the window says so and Detect items waits) but no worker runs, so it never answers: for a test or a
+	/// golden of the window while one is under way.
 	#[must_use]
-	pub fn with_detect_sink(
-		mut self,
-		sink: std::sync::Arc<dyn Fn(crate::preview::detect::DetectMsg) + Send + Sync>,
-	) -> Platen {
-		self.detect_sink = Some(sink);
+	pub fn with_detection_held(mut self, held: bool) -> Platen {
+		self.detect_held = held;
 		self
 	}
 
@@ -561,7 +561,7 @@ impl Platen {
 		};
 		self.publish();
 		let shared = Arc::clone(&self.snapshot);
-		Task::spawn(move |proxy| {
+		Task::with_proxy(move |proxy| {
 			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
 			use lintel_widgets::dialog::DialogAnswer;
 			let window =
@@ -585,6 +585,7 @@ impl Platen {
 					chooser::ChooserDialog::new(shared, crate::view::STYLE, choose, refresh)
 				},
 			);
+			Msg::Noop
 		})
 	}
 
@@ -670,7 +671,7 @@ impl Platen {
 		let prefs = self.prefs.clone();
 		let names = self.presets.names();
 		let (over, scheme) = (self.over.clone(), self.appearance.scheme);
-		Task::spawn(move |proxy| {
+		Task::with_proxy(move |proxy| {
 			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
 			use lintel_widgets::dialog::DialogAnswer;
 			let window = DialogWindow::new(crate::dialogs::scaled(
@@ -705,6 +706,7 @@ impl Platen {
 						.with_presets(names, manage)
 				},
 			);
+			Msg::Noop
 		})
 	}
 
@@ -751,7 +753,10 @@ impl Platen {
 			.lock()
 			.unwrap_or_else(std::sync::PoisonError::into_inner)
 			.begin_search();
-		self.send(vec![BackendCommand::Discover]);
+		// A second Refresh while the first is still being answered would list the scanners twice (PLT-402).
+		if self.thread.is_some() && !std::mem::replace(&mut self.discovering, true) {
+			self.send(vec![BackendCommand::Discover]);
+		}
 	}
 
 	/// The scanner stopped being usable: its settings leave the form until it is open again.
@@ -862,6 +867,9 @@ impl Platen {
 
 	/// What the backend thread said.
 	fn backend_event(&mut self, event: BackendEvent) {
+		if matches!(event, BackendEvent::Devices(_) | BackendEvent::Failed(_)) {
+			self.discovering = false;
+		}
 		let Some(event) = self.job_backend_event(event) else {
 			return;
 		};
@@ -1250,6 +1258,7 @@ impl App for Platen {
 			}
 			Msg::BackendStarted(handoff) => {
 				self.thread = handoff.take();
+				self.discovering = false;
 				self.search();
 				Task::none()
 			}
@@ -1291,12 +1300,7 @@ impl App for Platen {
 			}
 			Msg::Refresh => {
 				self.search();
-				// A runner with no appearance event (the headless one) never reached `appearance_changed`, where the
-				// backend normally starts: the first Refresh starts it, and its handoff then searches.
-				match self.factory.take() {
-					Some(factory) => Task::spawn(move |proxy| backend::start(factory, proxy)),
-					None => Task::none(),
-				}
+				Task::none()
 			}
 			other => {
 				let follows = FormEdit::of(&other);
@@ -1364,11 +1368,14 @@ impl App for Platen {
 	fn appearance_changed(&mut self, appearance: &Appearance) -> Task<Msg> {
 		self.appearance = appearance.clone();
 		// The window follows the choice again: the shell's own "follow the desktop" would otherwise override a fixed theme.
-		let theme = self.theme_task();
+		self.theme_task()
+	}
+
+	fn started(&mut self) -> Task<Msg> {
+		// The backend starts once, before the window's first frame, whatever the desktop reported (PLT-400).
 		match self.factory.take() {
-			// The backend starts once, when the window first opens, so it can be given the proxy its events come back on.
-			Some(factory) => theme.and(Task::spawn(move |proxy| backend::start(factory, proxy))),
-			None => theme,
+			Some(factory) => backend::start(factory),
+			None => Task::none(),
 		}
 	}
 }

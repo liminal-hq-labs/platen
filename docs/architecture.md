@@ -80,14 +80,14 @@ pub trait ScanStream {
 
 ## Threads
 
-Lintel is Elm-style: `update(&mut self, Msg) -> Task<Msg>` on the UI thread, `Task::spawn` for work, and `Proxy<Msg>` to post messages from any thread. Nothing blocks `update`.
+Lintel is Elm-style: `update(&mut self, Msg) -> Task<Msg>` on the UI thread. Work runs as tasks: `Task::blocking` and `Task::blocking_stream` on a pool, `Task::stream` for a channel read on the UI thread, `Task::spawn` for a thread that waits on a person, and `Proxy<Msg>` to post messages from a thread of the app's own. `App::started` runs once per window before its first frame, and the backend starts there (PLT-400). Nothing blocks `update`.
 
 | Thread | Owns | Talks through |
 |---|---|---|
 | UI | The app model, the view, the preview `Image` | Receives `Msg` |
-| Backend thread (one, long-lived) | The `Backend` and the open `Device`. Every backend call happens here, in order | Takes `BackendCmd` from an `mpsc` channel; posts `Msg::Backend(BackendEvent)` through the `Proxy` |
+| Backend thread (one, long-lived) | The `Backend` and the open `Device`. Every backend call happens here, in order | Takes `BackendCommand` from an `mpsc` channel; sends `BackendEvent` down a Lintel channel that a stream task reads on the UI thread as `Msg::Backend`, and tells the runtime when it has commands outstanding (`StreamSink`, PLT-401) |
 | Pipeline worker (one per scan job) | Rasters, post-processing, encoding, file writes | Posts `Msg::Job(JobEvent)` |
-| Detect worker (short-lived) | A shared reference to the preview raster | Posts `Msg::Detected(Vec<Selection>)` |
+| Detect job (a keyed blocking task on the shared pool, replaced by the next run) | A shared reference to the preview raster | Answers `Msg::Detect(Done)` (PLT-403) |
 | Render worker (one, long-lived, from the first preview) | A shared reference to the preview raster (`Arc<Raster>`), the half-scale copy, its scratch buffers | Takes the newest `RenderRequest` per selection from a latest-wins slot; posts `Msg::Render(RenderEvent)` |
 
 Why one backend thread: SANE is not thread-safe, `sane_init` and `sane_exit` are process-wide, and several backends misbehave when calls come from more than one thread. Serializing every call on one thread makes the rule structural (PLT-6).

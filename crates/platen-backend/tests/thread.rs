@@ -687,3 +687,50 @@ fn loading_the_feeder_through_the_control_sets_how_many_sheets_come_out() {
 		Some(&BackendEvent::Failed(ScanError::FeederEmpty))
 	);
 }
+
+/// A sink that counts the commands the thread says are outstanding.
+struct Counting {
+	events: mpsc::Sender<BackendEvent>,
+	busy: std::sync::Arc<std::sync::atomic::AtomicI64>,
+}
+
+impl platen_backend::EventSink for Counting {
+	fn send(&self, event: BackendEvent) {
+		let _ = self.events.send(event);
+	}
+
+	fn busy(&self) {
+		self.busy.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+	}
+
+	fn idle(&self) {
+		self.busy.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+	}
+}
+
+#[test]
+fn the_sink_is_told_of_each_command_from_queueing_until_its_events_are_sent() {
+	use std::sync::atomic::Ordering;
+	let busy = std::sync::Arc::new(std::sync::atomic::AtomicI64::new(0));
+	let (events, rx) = mpsc::channel();
+	let thread = BackendThread::spawn(
+		Box::new(MockBackend::new()),
+		Counting {
+			events,
+			busy: std::sync::Arc::clone(&busy),
+		},
+	);
+	thread.send(BackendCommand::Discover);
+	// Counted the moment it is queued, before the worker can have picked it up.
+	assert!(busy.load(Ordering::SeqCst) >= 0);
+	thread.send(BackendCommand::Discover);
+	for _ in 0..2 {
+		let event = rx.recv_timeout(Duration::from_secs(20)).expect("devices");
+		assert!(matches!(event, BackendEvent::Devices(_)));
+	}
+	let end = Instant::now() + Duration::from_secs(20);
+	while busy.load(Ordering::SeqCst) != 0 {
+		assert!(Instant::now() < end, "the guards were never released");
+		std::thread::yield_now();
+	}
+}

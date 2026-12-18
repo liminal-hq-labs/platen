@@ -1,15 +1,16 @@
-// The app's end of the backend thread: the proxy sink, the hand-off of the started thread and the error mapping.
+// The app's end of the backend thread: the stream sink, the hand-off of the started thread and the error mapping.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Starting the [`BackendThread`] and listening to it (PLT-6). The thread belongs to the app's model; it is started from a
-//! task so it can be given Lintel's [`Proxy`], which is how its events come back as [`Msg`]s on the UI thread. Nothing
-//! here names a SANE type: the app sees only `platen-backend`'s traits (PLT-4).
+//! Starting the [`BackendThread`] and listening to it (PLT-6, PLT-400). The thread belongs to the app's model; `App::started`
+//! builds the backend on a pool thread and hands the started thread back as a message. Its events come back as [`Msg`]s on
+//! the UI thread through a Lintel stream. Nothing here names a SANE type: the app sees only `platen-backend`'s traits (PLT-4).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use lintel_core::proxy::Proxy;
+use lintel_core::exec::{Busy, Sender};
+use lintel_core::task::Task;
 use platen_backend::{Backend, BackendEvent, BackendThread, DeviceInfo, EventSink};
 use platen_core::ScanError;
 
@@ -20,12 +21,44 @@ use crate::settings::Notice;
 /// that will own it.
 pub type Factory = Box<dyn FnOnce() -> Box<dyn Backend> + Send>;
 
-/// Sends the backend thread's events to the app through a proxy.
-pub struct ProxySink(pub Proxy<Msg>);
+/// Sends the backend thread's events down a Lintel channel, which the app reads as a stream (PLT-400), and tells the runtime
+/// when the thread has commands to work through: a guard is held from the moment a command is queued until its events are
+/// all sent, so the runtime is not settled while a discovery, an open or a preview runs, and is while the thread waits.
+pub struct StreamSink {
+	events: Sender<Msg>,
+	held: Mutex<Vec<Busy>>,
+}
 
-impl EventSink for ProxySink {
+impl StreamSink {
+	/// A sink over `events`.
+	pub fn new(events: Sender<Msg>) -> StreamSink {
+		StreamSink {
+			events,
+			held: Mutex::new(Vec::new()),
+		}
+	}
+}
+
+impl EventSink for StreamSink {
 	fn send(&self, event: BackendEvent) {
-		self.0.send(Msg::Backend(event));
+		let _ = self.events.send(Msg::Backend(event));
+	}
+
+	fn busy(&self) {
+		let guard = self.events.busy();
+		self.held
+			.lock()
+			.unwrap_or_else(PoisonError::into_inner)
+			.push(guard);
+	}
+
+	fn idle(&self) {
+		let guard = self
+			.held
+			.lock()
+			.unwrap_or_else(PoisonError::into_inner)
+			.pop();
+		drop(guard);
 	}
 }
 
@@ -52,10 +85,18 @@ impl std::fmt::Debug for Handoff {
 	}
 }
 
-/// The task that starts the backend: it builds the backend, starts the thread over the proxy and hands it to the model.
-pub fn start(factory: Factory, proxy: Proxy<Msg>) {
-	let thread = BackendThread::spawn(factory(), ProxySink(proxy.clone()));
-	proxy.send(Msg::BackendStarted(Handoff::new(thread)));
+/// The tasks that start the backend: a stream of its events, and a blocking job that builds the backend from `factory`,
+/// starts the thread over the stream's channel and hands it to the model. Called from `App::started`.
+pub fn start(factory: Factory) -> Task<Msg> {
+	let (events, stream) = lintel_core::exec::channel::<Msg>();
+	let sink = StreamSink::new(events);
+	let events = Task::stream(stream).label("backend events");
+	let start = Task::blocking(move |_| {
+		let thread = BackendThread::spawn(factory(), sink);
+		Msg::BackendStarted(Handoff::new(thread))
+	})
+	.label("backend start");
+	events.and(start)
 }
 
 /// Which backend the person asked for: `PLATEN_BACKEND` or `--backend` (PLT-190).
