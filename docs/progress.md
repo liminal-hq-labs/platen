@@ -16,6 +16,18 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** WP-PLT-24 binds the dropdowns J8 to J13 to the new fields; WP-PLT-16's worker needs no change.
 
+## WP-PLT-16: render worker and per-selection live preview (2026-12-18)
+
+**Done.** One render worker with a latest-wins slot and generation per selection, cancellation at the next 32-row check, the active selection first, a half-scale draft then the full picture, results through the proxy with stale ones dropped, the Glass overlays and a minimal Items grid, Auto measured once when geometry settles, manual values kept across move, resize and a new preview, a 32 MB tile cache, and `Msg::Adjust` with the temporary `adjust.*` drive actions (PLT-235 to PLT-241).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-16/` (README there). Scenarios 16-live-preview and 17-scan-equals-preview; `tests/live_preview.rs`.
+
+**Found.** The imaging crate's `render_in_place` and `render` copy the source before their cancellable loop, so a very large render does not stop within 5 ms (21 ms at 5000 by 5000 px); the glass's own sizes do (about 1 ms). Not changed here.
+
+**Not verified.** A real GPU renderer; a real scanner's preview; the photo defaults (WP-PLT-23); the controls (WP-PLT-24).
+
+**Next.** WP-PLT-24 puts controls and the histogram on `Msg::Adjust`; WP-PLT-8 replaces the Items grid.
+
 ## WP-PLT-14: item detection in the app (2026-12-18)
 
 **Done.** With Size "Automatic" detection runs after each preview on a worker thread over the preview's own pixels and proposes selections; Detect items (button, Ctrl+D), the sensitivity dropdown (which looks again), the "n items found" toast with Undo and Straighten (tilted rectangle or upright box) work. Hand-made selections survive a re-detect; a find covering a replaced proposal (IoU 0.8) inherits its manual adjustments, Auto switch, tick and turn; each find is measured from its own pixels and the scan job uses that measurement while the selection is unmoved. PLT-210 to PLT-217. New: `src/preview/detect.rs`, `tests/detect.rs` (10 tests, two goldens), 5 unit tests, scenario 07 for real, drive actions `detect.run`, `sensitivity.set`, `selection.undo`, `selection.tick`.

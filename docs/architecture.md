@@ -186,8 +186,8 @@ UI thread                                  Render worker
                                            then visible ones, then the rest in output order
                                            [measure] ─▶ RenderEvent::Measured {id, generation, measured}
                                            draft (half scale, if over 1/8 megapixel)
-                                              ─▶ RenderEvent::Tile {id, generation, Draft, rgba, histogram}
-                                           full ─▶ RenderEvent::Tile {id, generation, Full, rgba, histogram}
+                                              ─▶ RenderEvent::Tile {id, generation, Draft, rgba}
+                                           full ─▶ RenderEvent::Tile {id, generation, Full, rgba}
   drops any event whose generation is
   older than generation[id]; swaps the
   selection's tile image; one redraw
@@ -198,6 +198,7 @@ UI thread                                  Render worker
 - **Measure and render are one request** when the pixels under a selection changed, so the values in the column and the picture change in the same frame.
 - **What is drawn.** The canvas paints the unadjusted preview once, dimmed, and over it one small image per selection (its `render_in_place` tile, with alpha), placed at the selection's bounding box. A change to one selection replaces one small image; the glass picture is not rebuilt. This needs nothing Lintel lacks today (`Image::from_rgba8`, `PaintCx::image_with` into a rectangle); what would make it cheaper is in [lintel-gaps.md](lintel-gaps.md), "For per-selection live adjustment".
 - **Scan time.** The job plan takes each ticked selection's `ResolvedAdjustments` from the model as it stands, so the scan uses the values on screen. A selection whose `Measured` is missing or stale (no preview, or the preview is out of date) is planned as "measure at scan": the pipeline worker calls `measure` on the scan's own pixels, then `resolve`, then `render`.
+- **As built (WP-PLT-16).** A reconcile step at the end of `update` submits what changed (PLT-241); the settle timer is in the worker (PLT-233); the cache is capped at 32 MB (PLT-234); the histogram is left to WP-PLT-24 (PLT-238); the event types are `TileKind`, `Stage` and `RenderEvent` in `src/render/`. A superseded render stops within about 1 ms at the glass's sizes, but the imaging crate's pre-loop source copy is not cancellable.
 - **No GPU.** Everything above is CPU code on plain rasters and is budgeted for the CPU renderer. A GPU would change nothing in the design and is not required.
 
 ### Budgets

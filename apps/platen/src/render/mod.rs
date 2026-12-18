@@ -3,7 +3,7 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Per-selection live preview (WP-PLT-16, PLT-59 to PLT-67, PLT-230 and up). The model keeps, for each selection, a generation
+//! Per-selection live preview (WP-PLT-16, PLT-59 to PLT-67, PLT-235 to PLT-241). The model keeps, for each selection, a generation
 //! counter, the key of what it asked the worker for and of what is installed, Auto's measurement and the pictures.
 //! After every `update` the model is *reconciled* with the worker: a selection whose geometry, turn, adjustments, the
 //! document defaults or the colour mode differ from what its picture was made from gets one new request (latest wins, the
