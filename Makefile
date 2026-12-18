@@ -45,4 +45,6 @@ SHARED_TARGET := $(abspath $(shell git rev-parse --git-common-dir)/../apps/plate
 E2E_TARGET ?= $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(SHARED_TARGET))
 e2e:
 	cd apps/platen && CARGO_TARGET_DIR=$(E2E_TARGET) CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --features drive
-	python3 -I $(CURDIR)/scripts/e2e/run.py --bin $(E2E_TARGET)/debug/platen
+	# The shared target is rebuilt by whichever worktree builds last, so run a private copy of the binary (PLT-272).
+	rm -rf $(CURDIR)/.e2e-bin && mkdir -p $(CURDIR)/.e2e-bin && cp $(E2E_TARGET)/debug/platen $(CURDIR)/.e2e-bin/platen
+	python3 -I $(CURDIR)/scripts/e2e/run.py --bin $(CURDIR)/.e2e-bin/platen; status=$$?; rm -rf $(CURDIR)/.e2e-bin; exit $$status
