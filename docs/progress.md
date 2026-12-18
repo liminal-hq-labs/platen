@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-26: the drive hook, MCP registration and end-to-end scenarios (2026-12-18)
+
+**Done.** `apps/platen` has a `drive` feature (off by default; a release build refuses it) that registers `platen.state` and fourteen commands in Lintel's drive registry (`src/drive.rs`, PLT-160 to PLT-163). `.mcp.json` names Lintel's `lintel-mcp`. `scripts/e2e/` holds five ready scenarios and two pending ones (WP-PLT-12 and 14) and `run.py`, a stdio MCP client that replays them; `make e2e` runs them headless on the mock backend (PLT-165, PLT-166); `docs/e2e.md` explains it all.
+
+**Found and fixed.** A headless Platen never found a scanner: the backend started from the first appearance event, which the headless runner never sends. The first Refresh now starts it (PLT-164, a small change in `app.rs`).
+
+**Tests.** `tests/e2e.rs` (3, two behind `--features drive`). The five scenarios were run through `lintel-mcp` headless, and scenario 02 also on a private Xvfb with the real window.
+
+**Not verified.** A recorded `lintel_record` script was not checked in; the scenarios are the checked-in form. Nothing was driven on a real display or with a real scanner. Visual issues seen in the pictures are listed in the report to the orchestrator, not fixed here.
+
+**Next.** Each app package from WP-PLT-10 on extends a scenario; WP-PLT-12 and 14 turn the pending ones on.
+
 ## WP-PLT-25: the Theme menu and the Preferences dialog (2026-12-18)
 
 **Done.** View ▸ Theme lists Follow the system, Dark, Light, Dark violet and Classic and applies and remembers the choice (PLT-152). Preferences… (and Ctrl+,) opens a modal dialog window (`dialogs/preferences.rs`) with the theme, the default destination folder (Lintel's `FilePicker` and the folder chooser), the units and the default format; each change applies at once and is saved to `preferences.toml` (`settings/prefs.rs`), which is read at start (PLT-150 to PLT-156). The en-CA messages are in `messages/en-CA/prefs.toml` and `app.toml`.

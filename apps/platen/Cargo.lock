@@ -1269,6 +1269,7 @@ dependencies = [
  "arboard",
  "libc",
  "lintel-core",
+ "lintel-drive",
  "lintel-render",
  "lintel-scene",
  "lintel-tokens",
@@ -1972,6 +1973,7 @@ version = "0.1.0"
 dependencies = [
  "accesskit",
  "lintel-core",
+ "lintel-drive",
  "lintel-i18n",
  "lintel-scene",
  "lintel-shell",
@@ -1983,6 +1985,7 @@ dependencies = [
  "platen-core",
  "png 0.18.1",
  "serde",
+ "serde_json",
  "toml",
 ]
 

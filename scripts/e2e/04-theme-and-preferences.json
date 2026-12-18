@@ -1,0 +1,352 @@
+{
+	"scenario": "04-theme-and-preferences",
+	"description": "Switch the theme through the action, open the Preferences window, read its names, close it with its own Close button, check the theme choice held.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		]
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "light"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"as": "light"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "theme-light"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "violet"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"as": "violet"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "theme-violet"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "dark"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"as": "dark"
+					}
+				},
+				{
+					"call": {
+						"name": "prefs.open",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Preferences",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"assert": {
+						"query": {
+							"select": {
+								"role": "RadioButton",
+								"window": 2
+							},
+							"expect": [
+								{
+									"count": {
+										"eq": 5
+									}
+								},
+								{
+									"named": true
+								}
+							]
+						}
+					}
+				},
+				{
+					"assert": {
+						"query": {
+							"select": {
+								"role": "RadioButton",
+								"name": "Dark",
+								"window": 2
+							},
+							"expect": [
+								{
+									"count": {
+										"eq": 1
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"assert": {
+						"query": {
+							"select": {
+								"role": "Tab",
+								"name": "Basic"
+							},
+							"expect": [
+								{
+									"count": {
+										"eq": 1
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"screenshot": {
+						"name": "preferences-open",
+						"window": 2
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "RadioButton",
+							"name": "Light",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"as": "chosen-in-prefs"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "preferences-light",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-light-behind-preferences"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Done",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"as": "after-close"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Tab",
+							"name": "Items"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"as": "items-after-close"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-after-close"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "light",
+			"path": "theme",
+			"equals": "light"
+		},
+		{
+			"as": "violet",
+			"path": "theme",
+			"equals": "violet"
+		},
+		{
+			"as": "dark",
+			"path": "theme",
+			"equals": "dark"
+		},
+		{
+			"as": "chosen-in-prefs",
+			"path": "theme",
+			"equals": "light"
+		},
+		{
+			"as": "after-close",
+			"path": "theme",
+			"equals": "light"
+		},
+		{
+			"as": "items-after-close",
+			"path": "view",
+			"equals": "items"
+		}
+	]
+}

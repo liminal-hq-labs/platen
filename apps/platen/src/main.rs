@@ -8,6 +8,9 @@
 //! `PLATEN_RENDERER=auto|cpu|gpu` picks the renderer (auto: the GPU when a hardware adapter works, else the CPU) and
 //! `PLATEN_TIMING=1` prints how long the window took to be ready.
 
+#[cfg(all(feature = "drive", not(debug_assertions)))]
+compile_error!("the `drive` feature is for debug builds only: it must never ship in a release");
+
 use std::process::ExitCode;
 
 use lintel_shell::app::ShellOptions;
@@ -156,6 +159,8 @@ fn main() -> ExitCode {
 				eprintln!("{NAME}: window ready after {:?}", started.elapsed());
 			}
 		})),
+		#[cfg(feature = "drive")]
+		drive: Some(Box::new(platen_app::drive::actions())),
 	};
 	match lintel_shell::run(app, ShellText::new(), shell_options) {
 		Ok(()) => ExitCode::SUCCESS,

@@ -1,0 +1,200 @@
+{
+	"scenario": "02-selection-by-pointer",
+	"description": "Preview, draw a selection on the glass with a pointer drag, check the selection and the tool strip, select everything, then clear.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		]
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "blank"
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 520,
+					"y": 200
+				},
+				"to": {
+					"x": 820,
+					"y": 460
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "drawn"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Remove all selections"
+					},
+					"expect": [
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "selection-drawn"
+			}
+		},
+		{
+			"call": {
+				"name": "selection.all",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "all"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "selection-all"
+			}
+		},
+		{
+			"call": {
+				"name": "selection.none",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "none"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Remove all selections"
+					},
+					"expect": [
+						{
+							"all": {
+								"disabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "selection-cleared"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "blank",
+			"path": "preview.selections.0",
+			"equals": null
+		},
+		{
+			"as": "drawn",
+			"path": "preview.selections.0.w",
+			"min": 10
+		},
+		{
+			"as": "drawn",
+			"path": "preview.selections.0.included",
+			"equals": true
+		},
+		{
+			"as": "all",
+			"path": "preview.selections.0.w",
+			"min": 200
+		},
+		{
+			"as": "none",
+			"path": "preview.selections.0",
+			"equals": null
+		}
+	]
+}

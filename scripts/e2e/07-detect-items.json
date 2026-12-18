@@ -1,0 +1,22 @@
+{
+	"scenario": "07-detect-items",
+	"description": "Preview the mock film scanner's glass, choose Detect items and check one selection per detected item.",
+	"status": "pending",
+	"pending_reason": "WP-PLT-14 (detection wired in the app) is not built: Detect items is disabled and does nothing.",
+	"session": {
+		"size": [
+			1120,
+			720
+		]
+	},
+	"intended_steps": [
+		"scanner.choose the film scanner (index 2), preview.start",
+		"click Detect items",
+		"wait for the selections",
+		"expect preview.selections count equals the mock picture's item count",
+		"switch to Items and check one tile per selection",
+		"screenshot both views"
+	],
+	"steps": [],
+	"expect": []
+}

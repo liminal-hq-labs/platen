@@ -1,0 +1,77 @@
+# End-to-end scenarios
+
+How Platen is driven as a user would, with no window on the owner's desktop: an agent (or `make e2e`) starts the app headless through Lintel's MCP server, uses it by name and by pointer, and checks the tree, the model and screenshots. Decisions PLT-160 to PLT-166.
+
+## The pieces
+
+| Piece | Where | What it is |
+|---|---|---|
+| The hook | `apps/platen`, feature `drive` | Lintel's `lintel-drive` protocol, started only when `LINTEL_DRIVE=1`. Off by default; a release build refuses the feature. |
+| The actions | `apps/platen/src/drive.rs` | The app's registry: one query and commands that each become one of the app's own messages. |
+| The server | Lintel's `lintel-mcp` | A stdio MCP server. Build it with `CARGO_TARGET_DIR=~/source/liminal-hq-labs/lintel/target cargo build -p lintel-mcp` in Lintel. |
+| The registration | `.mcp.json` | Names that binary as the `lintel` server, with `LINTEL_MCP_ROOTS=/home/scott/source`. A client that reads `.mcp.json` gets `lintel_session`, `lintel_batch`, `lintel_call_action` and the rest. Change the paths on another machine. |
+| The scenarios | `scripts/e2e/*.json` | Replayable files. |
+| The runner | `scripts/e2e/run.py` | Speaks MCP to `lintel-mcp` the way an agent's client does and replays the files. Standard library only. |
+
+## Running
+
+```sh
+make e2e
+```
+
+It builds the app with `--features drive`, then runs every scenario headless on the mock backend and writes the pictures under `$TMPDIR/platen-e2e/<scenario>/`. Exit status is 0 when every ready scenario passed. `make e2e` is not part of `make validate`: it needs Lintel's checkout with `lintel-mcp` built beside this repository, and python3. What `make validate` and `cargo test` do cover is `apps/platen/tests/e2e.rs`: the files parse, each ready scenario has steps and checks the model, and with `--features drive` every action a scenario calls is registered and accepts its parameters.
+
+By hand, with the `lintel` server registered, an agent does the same with tools: `lintel_session` (`start`, `command` the drive binary), `lintel_call_action`, `lintel_batch` with a scenario's steps, `lintel_screenshot`, then `lintel_session` (`stop`). `lintel_record` turns a hand session into a script.
+
+```sh
+cd apps/platen && cargo build --features drive
+python3 scripts/e2e/run.py --bin target/debug/platen scripts/e2e/02-selection-by-pointer.json
+```
+
+Add `"display": "xvfb"` to a scenario's `session` to run the real window shell on a private X server instead of headless (it passes there too).
+
+## The actions
+
+`lintel_list_actions` gives the live list with schemas.
+
+| Action | Does |
+|---|---|
+| `platen.state` | Read-only JSON: detail, view, pane, theme, layout, the scanner list and state, the preview phase, percent and every selection, and the form's main settings. |
+| `scanner.refresh` | Search again. The first call also starts the backend in a runner with no appearance event (PLT-164), so every scenario begins with it. |
+| `scanner.choose` `{index}` | The Scanner dropdown. |
+| `preview.start`, `preview.cancel`, `scan.start` | The buttons. `scan.start` does nothing until WP-PLT-12. |
+| `selection.add`, `selection.all`, `selection.none` | The tool strip's Add, a selection over the whole glass, and Remove all. |
+| `setting.set` `{name, value}` | One of 26 named settings with its value as text (`kind`, `colour`, `source`, `depth`, `resolution`, `resolution.dpi`, `size`, `orientation`, `rotate`, `area.x`, `area.y`, `area.width`, `area.height`, `units`, `duplex`, `straighten`, `lock`, `embed`, `open_after`, `format`, `compression`, `quality`, `template`, `digits`, `counter`, `folder`). Lists are by position. |
+| `theme.set`, `detail.set`, `view.set`, `pane.set` | The theme (`system`, `dark`, `light`, `violet`, `classic`), Basic or Advanced, Glass or Items, the stacked layout's tab. |
+| `prefs.open` | Opens the Preferences window. Closing it is a click on its Done button with `"window": 2` (PLT-163). |
+
+## A scenario file
+
+```json
+{"scenario": "name", "description": "…", "status": "ready", "session": {"size": [1120, 720]},
+ "steps": [ …lintel_batch steps… ], "expect": [{"as": "found", "path": "scanner.state", "equals": "ready"}]}
+```
+
+- `steps` are `lintel_batch` steps (`call`, `act`, `wait_for`, `assert`, `query`, `screenshot`). `phases` (a list of `{"steps"}`) split a scenario into several batch calls on one session.
+- `expect` checks the result of a `call` step that has an `as`, by a dotted path (`preview.selections.0.w`), with `equals`, `min` or `max`. This is how the model, which is not on screen, is checked.
+- `status: "pending"` marks a scenario written ahead of its package. It has `pending_reason` and `intended_steps` and is listed, not run.
+- Wait for the scanner with a `wait_for` on the status line (`Status`, name contains `Ready`), not on the Scanner dropdown's value: the name appears while the scanner is still opening.
+- A batch cannot wait for work that needs the app's event loop, so opening a window (Preferences) and closing it are separate phases.
+
+## The scenarios
+
+| File | Status | Covers |
+|---|---|---|
+| `01-launch-and-preview` | ready | Headless start, the three mock scanners, names and enabled states of the main controls, a preview filling the glass. |
+| `02-selection-by-pointer` | ready | A pointer drag on the glass makes one selection; the tool strip enables; Select all; Remove all. |
+| `03-change-settings` | ready | Settings by name and by clicking a tab; the model, the status line and the file name field agree. |
+| `04-theme-and-preferences` | ready | The four themes by action; the Preferences window opened, read, a theme chosen in it, closed with Done; the main window works again. |
+| `05-detail-and-view` | ready | Basic hides Preset and Bit depth, Advanced shows them; Glass and Items. |
+| `06-scan-to-folder` | pending (WP-PLT-12) | Scan to a temporary folder and check the file. |
+| `07-detect-items` | pending (WP-PLT-14) | Detect items on the film scanner and check one selection per item. |
+
+From WP-PLT-26 on, each app package adds or extends a scenario here.
+
+## What it does not show
+
+The pictures are Lintel's CPU rasteriser, exact and independent of the GPU, so they say nothing about the GPU path, the compositor's shadow or real window chrome. Input goes in at Lintel's event boundary, not through X11 or Wayland, so a real pointer, the keyboard layout and the system's focus rules are not exercised. The backend is the mock.

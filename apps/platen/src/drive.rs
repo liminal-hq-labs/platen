@@ -1,0 +1,338 @@
+// The actions Platen registers for Lintel's drive interface (feature `drive`).
+//
+// (c) Copyright 2026 Liminal HQ, Scott Morris
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+//! The drive actions (`docs/e2e.md`, PLT-160 to PLT-166). They let an agent or a test reach what a scenario needs by
+//! name rather than by pixel position: one read-only query, `platen.state`, and commands that each become one of the
+//! app's own messages, so the app's rules hold exactly as for a click. Nothing here writes to the model directly.
+//!
+//! The Preferences window is a second window with its own runtime, and an action runs against the main window's, so
+//! there is an action to open it but not one to close it: a scenario presses its Close button (`window` selector).
+
+use lintel_drive::{DriveActions, schema::Schema};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::app::Platen;
+use crate::msg::{Detail, Kind, Msg, NumberField, Pane, Pick, View};
+use crate::preview::CanvasMsg;
+use crate::settings::AreaField;
+use crate::theme::ThemeChoice;
+
+/// Every setting `setting.set` can name, with the kind of value it takes.
+const SETTINGS: &[(&str, &str)] = &[
+	("kind", "photo or document"),
+	("colour", "a colour mode, by position"),
+	("source", "a source, by position"),
+	("depth", "a bit depth, by position"),
+	("resolution", "a resolution, by position in the list"),
+	("resolution.dpi", "a typed resolution in dpi"),
+	("size", "a paper size, by position"),
+	("orientation", "portrait or landscape"),
+	("rotate", "0 to 3 quarter turns"),
+	("area.x", "the area's left edge in the chosen units"),
+	("area.y", "the area's top edge"),
+	("area.width", "the area's width"),
+	("area.height", "the area's height"),
+	("units", "millimetres, inches or pixels, by position"),
+	("duplex", "true or false"),
+	("straighten", "true or false"),
+	("lock", "true or false"),
+	("embed", "true or false"),
+	("open_after", "true or false"),
+	(
+		"format",
+		"a file format, by position (JPEG, PNG, TIFF, PDF)",
+	),
+	("compression", "the format's compression, by position"),
+	("quality", "JPEG quality, 1 to 100"),
+	("template", "the file name template"),
+	(
+		"digits",
+		"the counter's digits, by position (0 is two digits)",
+	),
+	("counter", "the next file number"),
+	("folder", "the destination folder"),
+];
+
+#[derive(Deserialize)]
+struct Index {
+	index: usize,
+}
+
+#[derive(Deserialize)]
+struct SetSetting {
+	name: String,
+	value: String,
+}
+
+#[derive(Deserialize)]
+struct Word {
+	value: String,
+}
+
+fn schema(value: Value) -> Schema {
+	Schema::parse(&value.to_string()).expect("a valid schema")
+}
+
+fn word_schema(about: &str, words: &[&str]) -> Schema {
+	schema(json!({
+		"type": "object",
+		"required": ["value"],
+		"properties": {"value": {"type": "string", "enum": words, "description": about}},
+	}))
+}
+
+/// The word a theme goes by: the one Preferences keeps in `preferences.toml`.
+fn word(choice: ThemeChoice) -> &'static str {
+	match choice {
+		ThemeChoice::System => "system",
+		ThemeChoice::Dark => "dark",
+		ThemeChoice::Light => "light",
+		ThemeChoice::Violet => "violet",
+		ThemeChoice::Classic => "classic",
+	}
+}
+
+fn flag(value: &str) -> Result<bool, String> {
+	match value {
+		"true" | "on" | "yes" | "1" => Ok(true),
+		"false" | "off" | "no" | "0" => Ok(false),
+		other => Err(format!("{other:?} is not true or false")),
+	}
+}
+
+fn position(value: &str) -> Result<usize, String> {
+	value
+		.parse()
+		.map_err(|_| format!("{value:?} is not a position (a whole number from 0)"))
+}
+
+/// The message a named setting and its value stand for.
+pub fn setting(name: &str, value: &str) -> Result<Msg, String> {
+	let number = |field: NumberField| Msg::Number(field, value.to_string());
+	Ok(match name {
+		"kind" => Msg::Kind(match value {
+			"photo" => Kind::Photo,
+			"document" => Kind::Document,
+			other => return Err(format!("{other:?} is not photo or document")),
+		}),
+		"colour" => Msg::Colour(position(value)?),
+		"source" => Msg::Pick(Pick::Source, position(value)?),
+		"depth" => Msg::Pick(Pick::Depth, position(value)?),
+		"resolution" => Msg::Pick(Pick::Resolution, position(value)?),
+		"resolution.dpi" => number(NumberField::Resolution),
+		"size" => Msg::Pick(Pick::Size, position(value)?),
+		"orientation" => Msg::Orientation(match value {
+			"portrait" => 0,
+			"landscape" => 1,
+			other => return Err(format!("{other:?} is not portrait or landscape")),
+		}),
+		"rotate" => Msg::Rotate(position(value)?),
+		"area.x" => number(NumberField::Area(AreaField::X)),
+		"area.y" => number(NumberField::Area(AreaField::Y)),
+		"area.width" => number(NumberField::Area(AreaField::Width)),
+		"area.height" => number(NumberField::Area(AreaField::Height)),
+		"units" => Msg::Pick(Pick::Units, position(value)?),
+		"duplex" => Msg::Duplex(flag(value)?),
+		"straighten" => Msg::Straighten(flag(value)?),
+		"lock" => Msg::Lock(flag(value)?),
+		"embed" => Msg::Embed(flag(value)?),
+		"open_after" => Msg::OpenAfter(flag(value)?),
+		"format" => Msg::Pick(Pick::Format, position(value)?),
+		"compression" => Msg::Pick(Pick::Compression, position(value)?),
+		"quality" => number(NumberField::Quality),
+		"template" => Msg::Template(value.to_string()),
+		"digits" => Msg::Pick(Pick::Digits, position(value)?),
+		"counter" => number(NumberField::Counter),
+		"folder" => Msg::Folder(value.to_string()),
+		other => return Err(format!("no setting called {other:?}")),
+	})
+}
+
+/// What `platen.state` answers: the parts of the model a scenario checks.
+pub fn state(app: &Platen) -> Value {
+	let preview = app.preview_state();
+	let selections = preview.selections();
+	let form = app.form();
+	json!({
+		"detail": format!("{:?}", app.detail()).to_lowercase(),
+		"view": format!("{:?}", app.view).to_lowercase(),
+		"pane": format!("{:?}", app.pane()).to_lowercase(),
+		"theme": word(app.theme_choice()),
+		"layout": format!("{:?}", app.layout()).to_lowercase(),
+		"scanner": {
+			"state": format!("{:?}", app.state()).to_lowercase(),
+			"index": app.device,
+			"devices": app.devices().iter().map(crate::backend::display_name).collect::<Vec<_>>(),
+		},
+		"preview": {
+			"phase": format!("{:?}", preview.phase()).to_lowercase(),
+			"percent": preview.percent(),
+			"has_picture": preview.picture().is_some(),
+			"selections": selections.items().iter().map(|item| json!({
+				"id": item.id,
+				"x": item.sel.rect.x, "y": item.sel.rect.y, "w": item.sel.rect.w, "h": item.sel.rect.h,
+				"angle": item.sel.angle_deg, "included": item.sel.included,
+			})).collect::<Vec<_>>(),
+			"active": selections.active_id(),
+		},
+		"settings": {
+			"kind": format!("{:?}", form.kind).to_lowercase(),
+			"mode": format!("{:?}", form.settings.mode).to_lowercase(),
+			"depth": form.settings.depth,
+			"resolution": form.settings.resolution,
+			"area": {
+				"x": form.settings.area.x, "y": form.settings.area.y,
+				"w": form.settings.area.w, "h": form.settings.area.h,
+			},
+			"duplex": form.duplex(),
+			"straighten": form.straighten,
+			"lock": form.lock,
+			"format": form.extension(),
+			"quality": form.quality,
+			"template": form.template,
+			"folder": form.folder,
+			"next_name": form.next_name(),
+		},
+	})
+}
+
+/// Platen's registry.
+pub fn actions() -> DriveActions<Platen> {
+	let names: Vec<&str> = SETTINGS.iter().map(|(name, _)| *name).collect();
+	let about: Vec<String> = SETTINGS
+		.iter()
+		.map(|(name, what)| format!("{name}: {what}"))
+		.collect();
+	let set = schema(json!({
+		"type": "object",
+		"required": ["name", "value"],
+		"properties": {
+			"name": {"type": "string", "enum": names, "description": about.join("; ")},
+			"value": {"type": "string", "description": "The value as text: a word, a whole number, a number or true or false."},
+		},
+	}));
+	let themes: Vec<&str> = ThemeChoice::ALL
+		.iter()
+		.map(|choice| word(*choice))
+		.collect();
+	let mut actions = DriveActions::new();
+	actions
+		.query(
+			"platen.state",
+			"The window's model: detail, view, theme, scanner and its state, preview phase and selections, the settings.",
+			Schema::empty_object(),
+			|app: &Platen, _: Value| Ok(state(app)),
+		)
+		.command(
+			"scanner.choose",
+			"Choose a scanner from the dropdown, by position in the list.",
+			schema(json!({"type": "object", "required": ["index"], "properties": {"index": {"type": "integer", "minimum": 0}}})),
+			|params: Index| Ok(Msg::Pick(Pick::Scanner, params.index)),
+		)
+		.command(
+			"scanner.refresh",
+			"Search for scanners again.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Refresh),
+		)
+		.command(
+			"preview.start",
+			"Preview, as the button does.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Preview),
+		)
+		.command(
+			"preview.cancel",
+			"Cancel the running preview.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Canvas(CanvasMsg::Cancel)),
+		)
+		.command(
+			"scan.start",
+			"Scan, as the button does (a no-op until the scan job exists).",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Scan),
+		)
+		.command(
+			"selection.add",
+			"Add a selection, centred.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Canvas(CanvasMsg::Add)),
+		)
+		.command(
+			"selection.all",
+			"One selection over the whole glass.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Canvas(CanvasMsg::SelectAll)),
+		)
+		.command(
+			"selection.none",
+			"Remove every selection.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Canvas(CanvasMsg::RemoveAll)),
+		)
+		.command(
+			"setting.set",
+			"Set a setting by name, as typing in or choosing from its control does.",
+			set,
+			|params: SetSetting| setting(&params.name, &params.value),
+		)
+		.command(
+			"prefs.open",
+			"Open the Preferences window (close it by pressing its Close button in the `Preferences` window).",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Preferences),
+		)
+		.command(
+			"theme.set",
+			"Choose a theme, as View, Theme does.",
+			word_schema("The theme.", &themes),
+			|params: Word| {
+				ThemeChoice::ALL
+					.iter()
+					.find(|choice| word(**choice) == params.value)
+					.map(|choice| Msg::Theme(*choice))
+					.ok_or_else(|| format!("no theme called {:?}", params.value))
+			},
+		)
+		.command(
+			"detail.set",
+			"Basic or Advanced.",
+			word_schema("The detail.", &["basic", "advanced"]),
+			|params: Word| {
+				Ok(Msg::Detail(if params.value == "basic" {
+					Detail::Basic
+				} else {
+					Detail::Advanced
+				}))
+			},
+		)
+		.command(
+			"view.set",
+			"Glass or Items.",
+			word_schema("The view.", &["glass", "items"]),
+			|params: Word| {
+				Ok(Msg::View(if params.value == "glass" {
+					View::Glass
+				} else {
+					View::Items
+				}))
+			},
+		)
+		.command(
+			"pane.set",
+			"A tab of the stacked layout.",
+			word_schema("The tab.", &["settings", "preview"]),
+			|params: Word| {
+				Ok(Msg::Pane(if params.value == "settings" {
+					Pane::Settings
+				} else {
+					Pane::Preview
+				}))
+			},
+		);
+	actions
+}

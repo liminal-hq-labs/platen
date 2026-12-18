@@ -1,0 +1,199 @@
+{
+	"scenario": "01-launch-and-preview",
+	"description": "Start the app headless, find the three mock scanners, check the window's names and states, run a preview and check the glass is filled.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		]
+	},
+	"steps": [
+		{
+			"screenshot": {
+				"name": "launch-before-search"
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "found"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Platen Mock Flatbed"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Scan"
+					},
+					"expect": [
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Tab"
+					},
+					"expect": [
+						{
+							"named": true
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "ready-before-preview"
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "previewed"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Zoom out"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"visible": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "preview-done"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "found",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "found",
+			"path": "scanner.devices.2",
+			"equals": "Platen Mock Film"
+		},
+		{
+			"as": "found",
+			"path": "preview.phase",
+			"equals": "idle"
+		},
+		{
+			"as": "previewed",
+			"path": "preview.phase",
+			"equals": "done"
+		},
+		{
+			"as": "previewed",
+			"path": "preview.percent",
+			"equals": 100
+		},
+		{
+			"as": "previewed",
+			"path": "preview.has_picture",
+			"equals": true
+		}
+	]
+}

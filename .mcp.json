@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"lintel": {
+			"command": "/home/scott/source/liminal-hq-labs/lintel/target/debug/lintel-mcp",
+			"env": {"LINTEL_MCP_ROOTS": "/home/scott/source"}
+		}
+	}
+}
