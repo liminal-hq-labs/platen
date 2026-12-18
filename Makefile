@@ -39,7 +39,10 @@ banner:
 # The end-to-end scenarios (docs/e2e.md): builds the app with the `drive` feature, then replays scripts/e2e/*.json through
 # Lintel's `lintel-mcp` on the mock backend, headless. Not part of `validate`: it needs Lintel's checkout beside this one
 # with `lintel-mcp` built (`cargo build -p lintel-mcp` there) and python3.
-E2E_TARGET ?= $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(CURDIR)/apps/platen/target)
+# The app's build output is large (about 20 GB with debug builds), so by default every worktree shares the main checkout's
+# `apps/platen/target` (found through the common git directory) instead of making its own (PLT-207). `CARGO_TARGET_DIR` overrides it.
+SHARED_TARGET := $(abspath $(shell git rev-parse --git-common-dir)/../apps/platen/target)
+E2E_TARGET ?= $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(SHARED_TARGET))
 e2e:
-	cd apps/platen && cargo build --features drive
+	cd apps/platen && CARGO_TARGET_DIR=$(E2E_TARGET) CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --features drive
 	python3 -I $(CURDIR)/scripts/e2e/run.py --bin $(E2E_TARGET)/debug/platen
