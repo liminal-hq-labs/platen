@@ -508,6 +508,7 @@ fn job_state(app: &Platen) -> Value {
 			"cancelled": summary.cancelled,
 			"failed": summary.failure.is_some(),
 			"next_counter": summary.next_counter,
+			"discarded": summary.discarded,
 		})),
 		"toasts": app.toast_count(),
 		"feeder": app.feeder().map(|feeder| json!({

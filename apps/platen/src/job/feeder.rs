@@ -275,7 +275,8 @@ impl Run<'_> {
 			raster,
 			&Geometry::Whole,
 			&resolved,
-			&Cancel::Flag(&spec.cancel),
+			// A page the scanner has handed over is kept when the person cancels: only the pages still in the feeder stop.
+			&Cancel::Never,
 		)
 		.map_err(|e| match e {
 			RenderError::Cancelled => Stop::Cancelled,

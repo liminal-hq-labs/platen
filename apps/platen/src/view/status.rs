@@ -28,6 +28,7 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 		match app.job.stage {
 			crate::job::Stage::Cancelling => ui(keys::PLATEN_JOB_CANCELLING).resolve(),
 			crate::job::Stage::Saving => ui(keys::PLATEN_JOB_STATUS_SAVING).resolve(),
+			crate::job::Stage::Jammed => ui(keys::PLATEN_JOB_FEEDER_JAMMED).resolve(),
 			_ if app.job.feeder.is_some() => t(keys::PLATEN_JOB_STATUS_FEEDER)
 				.arg(
 					"page",
