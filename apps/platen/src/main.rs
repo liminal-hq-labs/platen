@@ -125,7 +125,7 @@ fn main() -> ExitCode {
 	let mut app = Platen::new()
 		.with_theme_choice(options.theme)
 		.with_date(platen_app::settings::naming::today())
-		.with_backend_factory(|| Box::new(platen_backend::MockBackend::new()));
+		.with_backend_factory(mock);
 	if let Some(dir) = config {
 		app = app.with_config_dir(dir);
 	}
@@ -157,4 +157,23 @@ fn main() -> ExitCode {
 			ExitCode::FAILURE
 		}
 	}
+}
+
+/// The mock backend. `PLATEN_MOCK_SLOW_MS` makes every row take that many milliseconds, so a preview can be looked at
+/// while it fills in (evidence runs use it).
+fn mock() -> Box<dyn platen_backend::Backend> {
+	use platen_backend::{Fault, MOCK_FILM, MOCK_FLATBED, MOCK_OFFICE, MockBackend};
+	let mut backend = MockBackend::new();
+	if let Some(ms) = std::env::var("PLATEN_MOCK_SLOW_MS")
+		.ok()
+		.and_then(|value| value.trim().parse::<u64>().ok())
+	{
+		for device in [MOCK_FLATBED, MOCK_OFFICE, MOCK_FILM] {
+			backend = backend.with_fault(
+				device,
+				Fault::SlowRows(std::time::Duration::from_millis(ms)),
+			);
+		}
+	}
+	Box::new(backend)
 }

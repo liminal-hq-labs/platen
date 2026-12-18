@@ -44,13 +44,18 @@ pub fn quit_key() -> Shortcut {
 }
 
 /// The keys the window answers wherever the focus is.
-pub fn window_shortcuts() -> Shortcuts<Msg> {
+fn base_shortcuts() -> Shortcuts<Msg> {
 	Shortcuts::new()
 		.bind(preview_key(), Msg::Preview)
 		.bind(scan_key(), Msg::Scan)
 		.bind(detail_key(), Msg::ToggleDetail)
 		.bind(view_key(), Msg::ToggleView)
 		.bind(quit_key(), Msg::Quit)
+}
+
+/// The keys the window answers wherever the focus is.
+pub fn window_shortcuts() -> Shortcuts<Msg> {
+	crate::preview::keys::with_preview_keys(base_shortcuts())
 }
 
 /// The menus: no menu bar yet, so the model holds nothing and the app menu carries the commands.

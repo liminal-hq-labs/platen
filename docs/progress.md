@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-6 and 7: the preview pane and selections (2026-12-18)
+
+**Done.** The pane is Lintel's `ImageView` (PLT-140). `apps/platen/src/preview/` holds the model and update (`mod.rs`, `picture.rs`, `selections.rs`, `transform.rs`, `readout.rs`, `keys.rs`); `view/preview.rs`, `view/footer.rs` and `view/status.rs` draw it. Preview runs on the mock thread, the picture fills in row by row with the scan line, progress and Cancel are in the footer and the status bar, and Escape cancels. Selections are drawn, activated, moved, resized, rotated by quarter turns, duplicated, ticked, removed and deselected with the pointer and the keyboard (Tab, arrows, Alt+arrows, Space, Delete, Ctrl+N, Ctrl+Shift+D, Ctrl+A, Ctrl+Z, Ctrl+[ and ]); the Area section, Size, Rotate and the readout follow the active selection both ways (PLT-142); at most 50; every change is logged settled or in progress (PLT-143); removal is undone through a toast (PLT-144). PLT-140 to PLT-146.
+
+**Tests.** `tests/preview.rs` (23: fill-in, millimetres, threaded preview, cancel, Escape, failure and retry, draw, handle drag with in-progress and exactly one settled change, move and Escape mid-drag, deselect by click and Escape, arrows, Tab, area two-way, paper size, strip, limit, zoom and Ctrl+wheel, shortcuts, goldens at 1x and 2x, Basic, light, narrow, `ar-XB` and `en-XA`, undo toast, 50-selection drag budget) and unit tests in `selections.rs` and `transform.rs` (never leaves the glass, resize then inverse, zoom keeps the point).
+
+**Budget.** A drag step plus a redraw with 50 selections: median 3.0 ms on the dev profile (headless, CPU) against 16 ms. Pan and zoom run in `ImageView`; its own redraw was not timed here.
+
+**Not verified.** A real scanner; a real compositor (the pointer was driven with `xdotool` on a bare Xvfb with no window manager, so focus and the system accent differ from a desktop: the marquee drew in the session's accent); the 1 MP pan and zoom budget and idle-makes-no-redraws and the 20 MB RSS figure were not measured; Items view is a stub (WP-PLT-8); tile layers wait for WP-PLT-16 (PLT-141, G18); the viewer's empty-state text is not announced (G23).
+
+**Next.** WP-PLT-8 (Items view and tiles); WP-PLT-14 wires Detect items; WP-PLT-16 reads `PreviewState::changes` and adds tile layers.
+
 ## WP-PLT-18: multi-page PDF and TIFF (2026-12-12)
 
 **Done.** `crates/platen-output`: `multipage.rs` (`MultiPageWriter`, `Spill`, `FileSpill`, `MemSpill`, `PagePlan`, `Rotation`, `PageOptions`, `PagesMode` and `job_names`), `pdf_multi.rs` and `tiff_multi.rs`; PLT-130 to PLT-136. Pages go in one at a time, spill to disk, and are assembled at finish in the plan's order with turns and deletions. Jam saves the pages so far, cancel leaves nothing. The invisible-text hook for WP-PLT-19 is `PageOptions::overlay`. Single-page encoders are unchanged except for `pub(crate)` on a few helpers.

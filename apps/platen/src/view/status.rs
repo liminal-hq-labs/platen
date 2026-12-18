@@ -30,6 +30,17 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 		State::None => keys::PLATEN_SCANNER_STATUS_NONE,
 	})
 	.resolve();
+	let word = if app.preview.busy() {
+		if app.preview.phase() == crate::preview::Phase::Cancelling {
+			ui(keys::PLATEN_JOB_CANCELLING).resolve()
+		} else {
+			t(keys::PLATEN_JOB_STATUS_PREVIEWING)
+				.arg("percent", app.preview.percent())
+				.resolve()
+		}
+	} else {
+		word
+	};
 	let state = match app.scanner_name() {
 		Some(name) if app.state != State::None => t(keys::PLATEN_STATE_STATUS_SCANNER)
 			.arg("scanner", name)

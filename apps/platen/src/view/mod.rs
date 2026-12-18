@@ -99,7 +99,12 @@ pub fn window(app: &Platen) -> Element<Msg> {
 		}
 	}
 	top.push(status::bar(app));
-	menus.host(column(top).align(Align::Stretch))
+	let content = column(top).align(Align::Stretch);
+	menus.host(lintel_widgets::toast::toast_layer(
+		content,
+		&app.toasts,
+		Msg::DismissToast,
+	))
 }
 
 /// A label above a control: the column is narrow and translations run long.

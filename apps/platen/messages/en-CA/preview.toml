@@ -38,3 +38,31 @@
 # translator: {width} and {height} are lengths in the unit {unit} (mm, in or px).
 "platen.preview.readout.size" = "{width} × {height} {unit}"
 "platen.preview.readout.pixels" = "{width} × {height} px"
+"platen.preview.canvas.failed" = "The preview could not be finished. Choose Preview to try again."
+"platen.preview.picture.name" = "Preview scan"
+"platen.preview.selections.name" = "Selections"
+# translator: {index} is the selection's number and {count} how many there are, for example "Selection 2 of 3".
+"platen.preview.selection.name" = "Selection {index} of {count}"
+# translator: spoken description of a selection. {x} and {y} are its distance from the glass's corner, {width} and {height} its size, all in {unit} (millimetres, inches or pixels, written out); {state} is "included" or "not included".
+"platen.preview.selection.description" = "{x} by {y} {unit} from the corner, {width} by {height} {unit}, {state}"
+"platen.preview.selection.included" = "included"
+"platen.preview.selection.excluded" = "not included"
+"platen.preview.unit.mm" = "millimetres"
+"platen.preview.unit.in" = "inches"
+"platen.preview.unit.px" = "pixels"
+"platen.preview.tool.previewing" = "Wait for the preview to finish."
+"platen.preview.tool.limit" = "There are already 50 selections."
+# translator: {percent} is a zoom level that is not in the list, for example "125%".
+"platen.preview.zoom.custom" = "{percent}%"
+# translator: {index} is the selection's number and {count} how many there are.
+"platen.preview.readout.selection" = "Selection {index} of {count}"
+# translator: {x} and {y} are distances from the glass's top start corner, in the chosen unit.
+"platen.preview.readout.position" = "X {x}  Y {y}"
+# translator: {size} is a file size such as "6 MB".
+"platen.preview.readout.estimate" = "about {size}"
+# translator: {count} is the most selections there can be.
+"platen.preview.readout.limit" = "At most {count} selections"
+# translator: {x} and {y} are the pointer's distances from the glass's corner, in the chosen unit.
+"platen.preview.readout.pointer" = "Pointer X {x}  Y {y}"
+"platen.preview.toast.removed" = "Selection removed"
+"platen.preview.toast.undo" = "Undo"

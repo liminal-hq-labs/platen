@@ -1,2 +1,5 @@
 # Build output
 /target/
+
+# Golden comparison failures (actual and diff pictures)
+/tests/golden/failures/
