@@ -66,3 +66,8 @@
 "platen.preview.readout.pointer" = "Pointer X {x}  Y {y}"
 "platen.preview.toast.removed" = "Selection removed"
 "platen.preview.toast.undo" = "Undo"
+"platen.preview.toast.found.none" = "No items found"
+"platen.preview.toast.found.one" = "1 item found"
+# translator: {count} is how many items detection found, at least 2.
+"platen.preview.toast.found.many" = "{count} items found"
+"platen.preview.tool.detecting" = "Looking for items…"

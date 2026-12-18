@@ -32,6 +32,10 @@ pub fn with_preview_keys(table: Shortcuts<Msg>) -> Shortcuts<Msg> {
 	table
 		.bind(add_key(), pane(CanvasMsg::Add))
 		.bind(duplicate_key(), pane(CanvasMsg::Duplicate))
+		.bind(
+			Shortcut::ctrl('d'),
+			Msg::Detect(super::detect::DetectMsg::Run),
+		)
 		.bind(Shortcut::ctrl('a'), pane(CanvasMsg::SelectAll))
 		.bind(Shortcut::ctrl('z'), pane(CanvasMsg::Undo))
 		.bind(Shortcut::ctrl('['), pane(CanvasMsg::Turn(false)))

@@ -280,8 +280,12 @@ impl Platen {
 			.iter()
 			.map(|item| (item.id, item.sel))
 			.collect();
-		// Nothing measures a selection yet (WP-PLT-16 keeps measurements): every Auto selection is measured at the scan.
-		let measured = |_id: u64| None;
+		// What detection measured from a selection's own preview pixels is carried into the scan (PLT-62), while the selection
+		// still holds the rectangle it was measured for. Every other Auto selection is measured at the scan.
+		let measured = |id: u64| {
+			let item = self.preview.selections().get(id)?;
+			self.preview.detect_state().measured(id, &item.sel)
+		};
 		Some(plan::plan(&PlanInput {
 			items,
 			// With selections that are all unticked, the whole glass; with none, the Size the person chose.
