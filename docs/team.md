@@ -43,7 +43,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
 | 2026-12-18 | Juniper | WP-PLT-16 render worker and per-selection live preview (the headline feature), with latency budget | `feat/live` | running |
-| 2026-12-18 | Fennick | WP-PLT-23 area corrections (crate side: sharpen, descreen, dust, backlight, background, text) | `feat/corrections` | running |
+| 2026-12-18 | Fennick | WP-PLT-23 area corrections (crate side: sharpen, descreen, dust, backlight, background, text) | `feat/corrections` | merged locally (validate re-run by the orchestrator: exit 0) |
 | 2026-12-18 | Juniper | WP-UIK-29 Lintel held-input release on focus loss and frame stamps | Lintel `feat/held-input` (PR #15, stack #3) | merged locally |
 | 2026-12-18 | Fennick | WP-PLT-14 item detection in the app, real driven detect scenario | `feat/detect` | merged locally (gate re-run by the orchestrator: all three exit 0; 17 scenarios pass) |
 | 2026-12-18 | Fennick | WP-PLT-27 Platen's side of the Afterglow ladder; clears the 3 red theme tests | `feat/platen-themes` | merged locally (gate re-run by the orchestrator: all three exit 0, main is green again) |
