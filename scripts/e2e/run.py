@@ -10,10 +10,14 @@ library only. See `docs/e2e.md`.
 
     run.py --bin apps/platen/target/debug/platen [--mcp PATH] [--out DIR] [scenario.json ...]
 
-A scenario is `{"scenario", "description", "status", "session", "steps", "expect"}`: `steps` are `lintel_batch` steps (or
+A scenario is `{"scenario", "description", "status", "session", "setup", "steps", "expect", "files"}`: `steps` are `lintel_batch` steps (or
 `phases`, a list of `{"steps"}`, each its own batch call), and
 `expect` checks the results of `call` steps that carry an `as` (`{"as", "path", "equals"|"min"|"max"}`), which is how the
 model is read through the `platen.state` action. `status: "pending"` marks a scenario written ahead of its package.
+`{tmp}` anywhere in a scenario is the run's own temporary folder. `setup` may name folders to make (`mkdir`) and folders to
+make read-only (`readonly`) before the session starts. `files` checks what the app wrote after the steps ran, by glob:
+`{"glob", "count" or "min_count" and "max_count", "magic", "min_bytes", "min_size": [w, h]}` (`magic` is JPEG, PNG, TIFF or PDF; `min_size` is read from
+a PNG's header or a JPEG's frame header).
 
 Exit status: 0 when every ready scenario passed, 1 when one failed, 2 on a setup problem. Scenarios marked pending are
 listed and skipped.
@@ -112,6 +116,65 @@ def check_expectations(expect, results):
 	return problems
 
 
+MAGIC = {"JPEG": b"\xff\xd8\xff", "PNG": b"\x89PNG\r\n\x1a\n", "PDF": b"%PDF-"}
+
+
+def image_size(data):
+	"""The width and height of a PNG or JPEG from its header, or None."""
+	if data.startswith(MAGIC["PNG"]):
+		return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+	if data.startswith(MAGIC["JPEG"]):
+		at = 2
+		while at + 9 < len(data):
+			if data[at] != 0xFF:
+				return None
+			marker = data[at + 1]
+			size = int.from_bytes(data[at + 2:at + 4], "big")
+			if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+				return int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big")
+			at += 2 + size
+	return None
+
+
+def has_magic(data, name):
+	if name == "TIFF":
+		return data[:4] in (b"II*\x00", b"MM\x00*")
+	return data.startswith(MAGIC[name])
+
+
+def check_files(checks, scratch):
+	"""What the app wrote: how many files match, that each is the format it says and no smaller than it should be."""
+	problems = []
+	for check in checks:
+		pattern = check["glob"].replace("{tmp}", scratch)
+		found = sorted(glob.glob(pattern))
+		if "count" in check and len(found) != check["count"]:
+			problems.append(f"{pattern}: {check['count']} files, found {len(found)}")
+		if "min_count" in check and len(found) < check["min_count"]:
+			problems.append(f"{pattern}: at least {check['min_count']} files, found {len(found)}")
+		if "max_count" in check and len(found) > check["max_count"]:
+			problems.append(f"{pattern}: at most {check['max_count']} files, found {len(found)}")
+		for path in found:
+			with open(path, "rb") as handle:
+				data = handle.read()
+			if "magic" in check and not has_magic(data, check["magic"]):
+				problems.append(f"{path} is not {check['magic']}: starts {data[:8]!r}")
+			if "min_bytes" in check and len(data) < check["min_bytes"]:
+				problems.append(f"{path} is {len(data)} bytes, under {check['min_bytes']}")
+			if "min_size" in check:
+				size = image_size(data)
+				if size is None or size[0] < check["min_size"][0] or size[1] < check["min_size"][1]:
+					problems.append(f"{path} is {size}, under {check['min_size']}")
+			print(f"           file {os.path.basename(path)}: {len(data)} bytes, {image_size(data) or 'size not read'}")
+	return problems
+
+
+def forget(function, path, _):
+	"""Removal of a folder the scenario made read-only: make it writable again, then remove."""
+	os.chmod(os.path.dirname(path), 0o755)
+	function(path)
+
+
 def run_scenario(mcp, path, binary, out):
 	with open(path) as handle:
 		scenario = json.load(handle)
@@ -122,6 +185,13 @@ def run_scenario(mcp, path, binary, out):
 	session = scenario.get("session", {})
 	# `{tmp}` in an env value is a fresh folder for this scenario (removed after), so a scenario that keeps settings starts clean.
 	scratch = tempfile.mkdtemp(prefix="platen-e2e-")
+	for folder in scenario.get("setup", {}).get("mkdir", []):
+		os.makedirs(folder.replace("{tmp}", scratch), exist_ok=True)
+	for folder in scenario.get("setup", {}).get("readonly", []):
+		made = folder.replace("{tmp}", scratch)
+		os.makedirs(made, exist_ok=True)
+		os.chmod(made, 0o555)
+	scenario = json.loads(json.dumps(scenario).replace("{tmp}", scratch.replace("\\", "\\\\")))
 	# Every scenario runs on the mock unless it says otherwise: the app's default is `auto`, which would use the machine's real
 	# SANE scanners (PLT-190). A SANE scenario sets `PLATEN_BACKEND` and a private `SANE_CONFIG_DIR` itself.
 	env = {"PLATEN_BACKEND": "mock"}
@@ -134,7 +204,7 @@ def run_scenario(mcp, path, binary, out):
 	failed, data, _ = mcp.tool("lintel_session", start)
 	if failed:
 		print(f"FAIL     {name}: session did not start: {data}")
-		shutil.rmtree(scratch, ignore_errors=True)
+		shutil.rmtree(scratch, onerror=forget)
 		return "fail"
 	shots = os.path.join(out, name)
 	os.makedirs(shots, exist_ok=True)
@@ -152,9 +222,14 @@ def run_scenario(mcp, path, binary, out):
 				break
 	finally:
 		mcp.tool("lintel_session", {"action": "stop"})
-		shutil.rmtree(scratch, ignore_errors=True)
 	ok = not failed and isinstance(data, dict) and data.get("ok") is True
 	problems = check_expectations(scenario.get("expect", []), results) if ok else []
+	if ok:
+		problems += check_files(scenario.get("files", []), scratch)
+	if os.environ.get("PLATEN_E2E_KEEP"):
+		print(f"           kept {scratch}")
+	else:
+		shutil.rmtree(scratch, onerror=forget)
 	ok = ok and not problems
 	print(f"{'PASS' if ok else 'FAIL'}     {name}: {len(results)} steps, {len(scenario.get('expect', []))} state checks, {pictures} screenshots in {shots}")
 	for problem in problems:
