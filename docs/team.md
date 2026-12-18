@@ -42,6 +42,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-18 | Fennick | Finish WP-PLT-6/7 preview (the earlier Fennick was stopped mid-way; continues its uncommitted work) | `feat/preview` | running |
 | 2026-12-12 | Juniper | WP-UIK-22 Lintel icon buttons, canvas glyphs and toolbar | Lintel `feat/icon-buttons` (PR #11, stack #3) | merged locally; glyph budget exceeded 40 KB (85 KB), owner decision |
 | 2026-12-12 | Juniper | WP-UIK-24 Lintel collapsible section and split pane | Lintel `feat/section-split` (PR #10, stack #3) | merged locally |
 | 2026-12-12 | Halyard | Slim the golden Docker run after the disk filled (UIK-320) | Lintel `build/goldens-docker-slim` (PR #8, stack #3) | merged locally |
