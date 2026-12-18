@@ -36,7 +36,7 @@ Landmarks, in order: the title bar, the navigation "Settings" (scanner, preset, 
 
 ### The settings column
 
-1. Tab from the title bar: "Menu", then the window controls, then combo box "Scanner" (its value is the scanner's name), button "Refresh scanners", combo box "Preset" (value "Last used"), button "Save preset", tab list "Detail" (tabs "Basic" and "Advanced").
+1. Tab from the title bar: "Menu", then the toolbar "Quick actions" (one Tab stop; arrows, Home and End move among "New scan (Ctrl+P)", "Save (Ctrl+S)", "Undo (Ctrl+Z)" and "Redo (Ctrl+Shift+Z)"; a dimmed one is still found and says it is off; the toolbar is absent in a narrow window), then the window controls, then combo box "Scanner" (its value is the scanner's name), button "Refresh scanners", combo box "Preset" (value "Last used"), button "Save preset", tab list "Detail" (tabs "Basic" and "Advanced").
 2. Left and Right move between the two tabs of the Detail tab list; the tab list is one Tab stop.
 3. Tab into the scroll area "Settings". Each section starts with a heading button named for the section ("Scan", "Area", "Adjustments", "Output", "Scanner options") that is announced as expanded or collapsed. Space or Enter toggles it.
 4. In "Scan": tab list "Kind" (tabs "Photo", "Document"), tab list "Colour" (tabs "Colour", "Greyscale", "B&W"), combo box "Bit depth", combo box "Resolution". The line under Resolution ("Whole glass: 2551 × 3508 px") is a label read in browse mode only.
