@@ -113,7 +113,7 @@ fn a_section_says_whether_it_is_expanded() {
 	assert!(ui.app().is_open(Section::Adjustments));
 	let after = ui.a11y_text();
 	assert!(
-		after.contains("Adjustments are not available yet."),
+		after.contains("Brightness") && after.contains("Hold to compare"),
 		"{after}"
 	);
 }
