@@ -62,7 +62,7 @@ Landmarks, in order: the title bar, the navigation "Settings" (scanner, preset, 
 2. Tab inside the canvas moves to the next selection and announces its option; after the last, Tab leaves for "Units". Shift+Tab from the first leaves backwards (it takes two presses from the canvas when the second selection is active: the first activates the previous selection).
 3. Arrow keys move the active selection by a small step, Shift by a large step, Ctrl by a fine one, Alt with an arrow resizes. The readout under the canvas is a label: "Selection 2 of 2", "X 120.0  Y 120.0", "59.4 × 67.9 mm", "175 × 200 px", "about 184 KB". A live region named "Editing Selection 2" announces the change of the active selection.
 4. Space ticks and unticks the active selection; Delete or Backspace removes it and a toast offers Undo.
-5. The tool strip: tab list "View" (tabs "Glass", "Items"), button "Detect items", combo box "Sensitivity", buttons "Add selection", "Duplicate selection", "Remove selection", "Remove all selections", "Rotate left", "Rotate right", "Zoom out", combo box "Zoom level", buttons "Zoom in", "Zoom to selection".
+5. The tool strip: tab list "View" (tabs "Glass", "Items"), button "Detect items", combo box "Sensitivity", buttons "Add selection", "Duplicate selection", "Remove selection", "Remove all selections", "Rotate left", "Rotate right", "Zoom out", combo box "Zoom level", buttons "Zoom in", "Zoom to item".
 
 ### The Items view
 

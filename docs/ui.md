@@ -233,7 +233,7 @@ One row of icon buttons with tooltips (name, shortcut, and the reason when disab
 | | Remove all | `Button` | With a confirmation toast that offers Undo |
 | Rotate | Rotate left · Rotate right | two `Button`s | Turns the active selection's output by 90°. With no selection, turns the whole preview's orientation (for a page laid sideways) |
 | Zoom | Zoom out · level · Zoom in | `Button`, `Dropdown` (Fit · Fill · 50% · 100% · 200% · 400%), `Button` | |
-| | Zoom to selection | `Button` | Fits the active selection to the pane |
+| | Zoom to item | `Button` | Fits the active selection to the pane |
 
 ### Canvas (*app-local* `PreviewCanvas`; Lintel's image viewer when it exists)
 
@@ -248,7 +248,7 @@ One row of icon buttons with tooltips (name, shortcut, and the reason when disab
   - **Deselect.** A click on empty glass that is not a drag, or Escape with nothing being dragged, leaves no selection active; the Adjustments section then edits the default.
   - **Overlap.** Selections may overlap. Each is adjusted on its own from all the pixels inside its own rectangle, shared ones included; in Glass view the overlap is drawn as the active selection renders it (else the higher number), and the Items view shows each in full.
   - **Output rotation** is shown by a small arrow on the chip pointing to the output's top edge.
-- **Context menu** on a selection: Duplicate · Remove · Rotate left · Rotate right · Zoom to selection · Set size ▸ (the size list) · Adjustments ▸ (Auto, ticked · Reset to auto · Copy · Paste · Copy to all selections) · Include when scanning (ticked). On empty glass: Add selection here · Detect items · Select whole glass · Zoom to fit.
+- **Context menu** on a selection: Duplicate · Remove · Rotate left · Rotate right · Zoom to item · Set size ▸ (the size list) · Adjustments ▸ (Auto, ticked · Reset to auto · Copy · Paste · Copy to all selections) · Include when scanning (ticked). On empty glass: Add selection here · Detect items · Select whole glass · Zoom to fit.
 - **While a preview runs** the picture fills in from the top; rows not yet scanned show the glass tone; a 2 px accent line marks the scan head. Selections from the previous preview are hidden until it ends.
 - **After a preview** with Size "Automatic", detection runs by itself and proposes selections, which appear with a short fade (none under reduced motion). A toast says "2 items found" with an Undo that removes them.
 

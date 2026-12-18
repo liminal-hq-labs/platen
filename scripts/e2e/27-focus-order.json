@@ -768,7 +768,7 @@
 				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
 				"content/ComboBox \"Units\"",
 				"content/Group \"Preview\"",
-				"content/Button \"Zoom to selection\"",
+				"content/Button \"Zoom to item\"",
 				"content/Button \"Zoom in\""
 			]
 		},
