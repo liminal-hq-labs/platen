@@ -279,7 +279,7 @@ The owner's requirement, which these four packages deliver and WP-PLT-7, 12 and 
 - **Needs.** Lintel's `docs/drive.md` and `docs/drive-mcp.md`; `lintel-mcp` built from the local Lintel (`cargo build -p lintel-mcp`, never into a new target dir).
 - **Tests.** A headless scenario that runs without a window; the scenario files parse and replay.
 
-## The queue (set by the orchestrator, 2026-12-18)
+## The queue, round one (done)
 
 Two builders at a time (ORCH-1). Packages that touch `apps/platen/src/app.rs` run one after another; crate-only and Lintel packages run beside them. Evidence for each phase is looked at, and from WP-PLT-26 onward each app package also leaves a replayable driven scenario.
 
@@ -406,7 +406,7 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 - **Must not touch.** `src/view/{column,adjust,options}.rs`, `dialogs/**` (WP-PLT-32), `src/history.rs`, `src/render/**`, the Lintel tree.
 - **Tests.** Title bar goldens with and without a scanner, the strip enabled and disabled at 1120 and at a narrow width (collapsed), keys and tooltips, a test that each button sends the same message as its menu row, the first-search tests unchanged, a scenario `29-quick-actions` through real clicks. Regenerate the goldens Lintel's changes moved (verify twice, no flag), and look at a sample.
 
-## The queue (2026-12-18)
+## The queue, round two (current)
 
 The order the remaining work runs in, at most two builders at once and never two on the same files. The orchestrator takes each package in turn without waiting for the owner; the owner reviews at the end.
 
@@ -418,4 +418,3 @@ The order the remaining work runs in, at most two builders at once and never two
 | 4 | Final gate on `main`: full validate, the app tests, e2e, a Lintel check, the golden re-record if the Lintel gaps package moved any, evidence pictures, docs synchronised, the end report | One last look before the owner's review |
 
 Later, on the owner: a real scan on a real scanner, installing `tesseract` for the searchable PDF (WP-PLT-19), and the owner decisions with defaults taken.
-
