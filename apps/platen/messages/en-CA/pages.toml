@@ -1,0 +1,33 @@
+# The page strip of a feeder job.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+
+# The page strip along the bottom of the preview.
+"platen.pages.region" = "Scanned pages"
+# translator: the name of the strip of page pictures, for a screen reader.
+"platen.pages.name" = "Pages"
+"platen.pages.title" = "Pages"
+# translator: the page's name for a screen reader; {index} is its place in the file and {count} how many pages there are.
+"platen.pages.tile" = "Page {index} of {count}"
+# translator: the line under a page's picture; {index} is its place in the file.
+"platen.pages.caption" = "Page {index}"
+# translator: which side of a sheet a page is, shown when both sides are scanned.
+"platen.pages.side.front" = "Front"
+"platen.pages.side.back" = "Back"
+# translator: the muted line under a page of a one-sided scan; {width} and {height} are pixel counts.
+"platen.pages.detail" = "{width} × {height} px"
+# translator: what a screen reader adds to a page; {side} is Front or Back, {width} and {height} are pixel counts.
+"platen.pages.description" = "{side}, {width} by {height} pixels"
+# translator: what a screen reader adds to a page of a one-sided scan; {width} and {height} are pixel counts.
+"platen.pages.description.one-sided" = "{width} by {height} pixels"
+"platen.pages.empty" = "Pages appear here as they are scanned."
+"platen.pages.hint" = "Drag a page to move it. The file is written when you choose Save."
+# translator: the button that writes the pages as one file; {count} is how many pages (1).
+"platen.pages.save.one" = "Save 1 page"
+# translator: the button that writes the pages as one file; {count} is how many pages (2 or more).
+"platen.pages.save.many" = "Save {count} pages"
+"platen.pages.discard" = "Discard"
+# translator: {count} is how many blank pages were left out of the result.
+"platen.pages.blank" = "Blank pages left out: {count}"
