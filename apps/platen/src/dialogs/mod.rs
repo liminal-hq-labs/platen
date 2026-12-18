@@ -6,4 +6,6 @@
 //! The dialogs Platen opens as windows of their own (Lintel's dialog windows block the main window while they are open).
 //! Each is a small app of its own that tells the main window what changed through a sink, so the change applies at once.
 
+pub mod manage_presets;
 pub mod preferences;
+pub mod save_preset;
