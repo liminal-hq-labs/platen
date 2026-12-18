@@ -118,8 +118,10 @@ impl Platen {
 					keys::PLATEN_SCANNER_PRESET_DOCUMENT
 				})
 				.resolve();
-				let mut outcome = super::apply::Outcome::default();
-				outcome.commands = super::apply::apply_defaults(&mut self.form, kind);
+				let outcome = super::apply::Outcome {
+					commands: super::apply::apply_defaults(&mut self.form, kind),
+					..Default::default()
+				};
 				self.form.refit();
 				let snapshot = Preset::from_form(&self.form, "", false);
 				let applied = Applied {

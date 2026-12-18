@@ -268,6 +268,11 @@ impl Saved {
 				.position(|source| source.device_value == *device_value)
 		{
 			form.source_index = index;
+			// The settings' own record of the source follows at once: left behind, the refit below would see it move and the
+			// person would be told that saved values "were changed to fit" when they were not.
+			form.settings.source = form
+				.source()
+				.map_or(form.settings.source, |source| source.kind);
 		}
 		if let Some(mode) = &self.mode {
 			form.settings.mode = mode_from(mode);

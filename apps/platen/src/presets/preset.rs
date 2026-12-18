@@ -113,6 +113,7 @@ pub struct Preset {
 	pub adjust: Option<AdjustSaved>,
 }
 
+#[allow(clippy::derivable_impls)] // the defaults are the form's, not each field's own
 impl Default for Preset {
 	fn default() -> Preset {
 		// A key a file leaves out means "leave that alone", so the defaults ask for nothing the form did not have.

@@ -923,3 +923,14 @@ fn a_short_window_keeps_presets_in_the_app_menu() {
 	);
 	let _ = app(Detail::Advanced, 720.0);
 }
+
+#[test]
+fn a_scanner_saved_on_its_feeder_comes_back_without_a_false_fit_notice() {
+	let dir = Config::new("feeder-notice");
+	let mut office = platen_in(&dir, MOCK_OFFICE);
+	go(&mut office, Msg::Pick(Pick::Source, 1));
+	go(&mut office, Msg::Duplex(true));
+	let again = platen_in(&dir, MOCK_OFFICE);
+	assert!(again.form().duplex());
+	assert_eq!(again.form().notice, None, "nothing had to change to fit");
+}

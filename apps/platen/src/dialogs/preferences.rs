@@ -235,7 +235,9 @@ impl PreferencesDialog {
 				));
 			}
 			out.push(
-				Element::from(column(lines).gap(Space::S1).align(Align::Stretch))
+				column(lines)
+					.gap(Space::S1)
+					.align(Align::Stretch)
 					.width(Dim::Percent(100.0))
 					.region(
 						lintel_core::region::Region::new(

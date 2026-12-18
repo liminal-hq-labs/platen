@@ -148,13 +148,9 @@ impl ManagePresetsDialog {
 			.shrink(0.0),
 		])
 		.gap(Space::S2);
-		column([
-			Element::from(field).width(Dim::Percent(100.0)),
-			buttons.into(),
-		])
-		.gap(Space::S2)
-		.align(Align::Stretch)
-		.into()
+		column([Element::from(field).width(Dim::Percent(100.0)), buttons])
+			.gap(Space::S2)
+			.align(Align::Stretch)
 	}
 
 	fn name_row(&self, name: &str) -> Element<Msg> {
@@ -188,7 +184,6 @@ impl ManagePresetsDialog {
 		])
 		.gap(Space::S2)
 		.align(Align::Center)
-		.into()
 	}
 
 	fn content(&self) -> Element<Msg> {
@@ -223,8 +218,7 @@ impl ManagePresetsDialog {
 						.shrink(0.0),
 				])
 				.gap(Space::S2)
-				.align(Align::Center)
-				.into(),
+				.align(Align::Center),
 			);
 		}
 		column(rows)
