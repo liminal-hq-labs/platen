@@ -43,7 +43,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
 | 2026-12-18 | Juniper | WP-PLT-24 the Adjustments section with real controls (sliders, levels strip, Auto, scope row, Before), driven scenarios through the real controls | `feat/adjust` | running |
-| 2026-12-18 | Fennick | WP-UIK-28 Lintel tile grid and strip (for the Items view and the feeder strip) | Lintel `feat/tiles` (parent `feat/held-input`) | running |
+| 2026-12-18 | Fennick | WP-UIK-28 Lintel tile grid and strip (for the Items view and the feeder strip) | Lintel `feat/tiles` (PR #16, stack #3) | merged locally (validate re-run: exit 0) |
 | 2026-12-18 | Juniper | WP-PLT-16 render worker and per-selection live preview (the headline feature), with latency budget | `feat/live` | merged locally after a rebase; the orchestrator re-ran all gates (a load-sensitive burst bound was loosened from 8 to 12, then the app tests passed twice) |
 | 2026-12-18 | Fennick | WP-PLT-23 area corrections (crate side: sharpen, descreen, dust, backlight, background, text) | `feat/corrections` | merged locally (validate re-run by the orchestrator: exit 0) |
 | 2026-12-18 | Juniper | WP-UIK-29 Lintel held-input release on focus loss and frame stamps | Lintel `feat/held-input` (PR #15, stack #3) | merged locally |
