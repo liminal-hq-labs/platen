@@ -115,7 +115,8 @@ fn the_test_devices_read_failures_map_to_the_errors_the_app_has_states_for() {
 	let mut settings = ScanSettings::defaults_for(&caps);
 	settings.resolution = 50;
 	let (settings, _) = settings.validated(&caps);
-	let cases: [(&str, fn(&ScanError) -> bool); 7] = [
+	type Expected = fn(&ScanError) -> bool;
+	let cases: [(&str, Expected); 7] = [
 		("SANE_STATUS_IO_ERROR", |e| {
 			matches!(e, ScanError::Io { .. })
 		}),
