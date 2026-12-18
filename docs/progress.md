@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-27: the Afterglow ladder and the colour override (2026-12-18)
+
+**Done.** `ThemeChoice` is Follow the system, Light, Charcoal, Dark, Afterglow, Classic (PLT-200); a dark desktop gets Afterglow Dark through `ThemeId::for_system` (PLT-201); `follow_system_theme` is true only for Follow the system (PLT-202); version 1 `preferences.toml` theme words are read as the look they named (PLT-203). View ▸ Theme and Preferences list the ladder with hints, and Preferences shows the active theme and a Colour override block: applied (and how many colours), not applied (and why) or off after Reset. `theme-override.toml` in the config folder is read at start, every problem is reported in Preferences and on standard error, and Reset renames the file to `theme-override.toml.off` (PLT-204 to PLT-206). The Preferences window is 560 × 800. The three red tests in `tests/theme.rs` are green with the intent kept (dark desktop to Afterglow Dark). Guide: `docs/theming.md`.
+
+**Goldens.** Every golden that draws the default dark look was regenerated for Afterglow Dark (purple accent) and looked at: the idle and column sets, the locales, preview, scan and scanner states, and the Preferences dialog (now with the theme list, the active theme and the override block); new goldens under `tests/golden/themes/` show the window and Preferences in all six themes and the override applied, rejected by an unknown role and rejected by contrast. The light goldens did not change.
+
+**Scenarios.** 12-theme-ladder (menu order and hints in the tree, every theme by menu, action and Preferences), 13-theme-override-applied (with Reset and the `.off` file), 14-theme-override-contrast, 15-theme-override-unknown-role; 04 follows the new names. `run.py` gained `setup.write`.
+
+**Not verified.** A real desktop flipping its scheme under the new mapping (only Lintel's fake-portal watcher test); Charcoal and the other themes through a GPU renderer; the override file with a hand-edited chrome or editor role; the standard-error report was read from a private Xvfb run, not from a desktop launch.
+
+**Next.** WP-PLT-14 and later packages keep their scenarios; a theme editor stays out of scope.
+
 ## WP-PLT-9b: the SANE backend in the app (2026-12-18)
 
 **Done.** `main.rs` builds `SaneBackend` or the mock by `--backend` / `PLATEN_BACKEND` (`mock`, `sane`, `auto`; default `auto`, PLT-190); without libsane `auto` offers the demo scanners and the status bar says so. The factory builds `SaneBackend::new()` and every SANE call happens on the backend thread. The chooser and the column work on the real `test` device (two `test:` entries, 33 options, both sources). The settings key ignores the port and the backend (PLT-191). An I/O error from a working scanner is Lost (PLT-192). Saved scanner options are sent to the scanner after opening and after a reload (PLT-193). libsane is initialised by one backend at a time (PLT-194). Scenario 11 runs the app on the `test` device; `option.set` and `{here}` support it (PLT-195). `docs/sane.md` is the guide.

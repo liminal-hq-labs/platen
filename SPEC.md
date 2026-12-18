@@ -122,7 +122,7 @@ Every failure is shown in plain words with what to do next, never as a raw code;
 
 ## Interfaces
 
-- **Binary:** `platen`. `--backend mock|sane|auto` (also `PLATEN_BACKEND`; default `auto`: SANE when libsane loads, else the demo scanners, PLT-190), `--device <id>` (not built), `--theme <id>`, `--locale <tag>`, `--version`, `--help`.
+- **Binary:** `platen`. `--backend mock|sane|auto` (also `PLATEN_BACKEND`; default `auto`: SANE when libsane loads, else the demo scanners, PLT-190), `--device <id>` (not built), `--theme system|light|charcoal|dark|afterglow|classic`, `--locale <tag>`, `--version`, `--help`.
 - **App id:** `hq.liminal.Platen` (desktop entry, Wayland app id, X11 class).
 - **Backend traits:** `Backend`, `Device`, `ScanStream` in `platen-backend`.
 - **Naming template tokens:** `{date}`, `{time}`, `{n}`, `{i}`, `{scanner}`, `{kind}`, `{dpi}`. The extension is added from the format.
@@ -157,7 +157,7 @@ Every failure is shown in plain words with what to do next, never as a raw code;
 | Preview resolution | Automatic: 75 dpi, or the lowest offered at or above 50, near 1 megapixel | 50 to 150 dpi |
 | Detect after preview | On | |
 | Units | Millimetres; inches where the system uses them | mm, in, px |
-| Theme | Follows the system (`afterglow`, `afterglow-light`) | View ▸ Theme or Preferences pins `afterglow`, `afterglow-light`, `afterglow-dark` or `afterglow-classic`; remembered in `preferences.toml` |
+| Theme | Follows the system (`afterglow-dark` on a dark desktop, `afterglow-light` on a light one) | View ▸ Theme or Preferences pins one rung of the ladder, lightest to darkest (Light, Charcoal, Dark, Afterglow) or Classic; remembered in `preferences.toml`. An optional `theme-override.toml` in the config folder changes single colours, with errors reported and a Reset ([theming.md](docs/theming.md)) |
 
 ## Security and privacy
 

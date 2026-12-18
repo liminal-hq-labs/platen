@@ -53,7 +53,7 @@ Platen is a tool window: a tall column of settings beside one large picture. It 
 
 | Topic | Platen |
 |---|---|
-| Theme | Follows the system: `afterglow` when dark, `afterglow-light` when light. The other two are offered in the View menu. No theme of its own |
+| Theme | Follows the system: `afterglow-dark` (indigo, purple accent) when dark, `afterglow-light` when light. View ▸ Theme and Preferences offer Lintel's ladder lightest to darkest (Light, Charcoal, Dark, Afterglow) and Classic, each with a short hint; an optional `theme-override.toml` changes single colours ([theming.md](theming.md)). No theme of its own |
 | Command surface | **No ribbon.** Folio's ribbon suits an app with dozens of commands on a document. Platen has two primary actions (Preview, Scan) and a handful of preview tools, so it uses a title bar, an app menu, a tool strip in the preview and two buttons pinned under the settings. This is a deliberate difference from Folio (PLT-2) |
 | Density | Compact: 28 px controls, `space-2` (8 px) between rows, `space-4` (16 px) between sections, labels above controls so the column can be narrow. Denser than Folio's inspector, about the same as Waypoint's |
 | Settings column | Uses the `bg-sidebar` role, with a hairline `border-subtle` at its inner edge, like the sidebar in every product. Sections are headed in 12 px `text-muted`, sentence case |
