@@ -19,8 +19,7 @@
 //! The grid is a shrinking flex child of the preview pane, so it scrolls itself and follows the keyboard highlight.
 
 use lintel_core::element::Element;
-use lintel_core::layout::{Align, Dim, Padding, Space, column, stack};
-use lintel_core::reference::{Label, LabelTone};
+use lintel_core::layout::{Align, Dim, Padding, Space, column};
 use lintel_i18n::UiText;
 use lintel_widgets::tile_grid::{ItemId, Selection, Tile, TileAction, TileGrid, TileLayout};
 
@@ -29,7 +28,6 @@ use crate::app::Platen;
 use crate::i18n::{keys, t, ui};
 use crate::msg::{Msg, View};
 use crate::render::TileKind;
-use crate::view::parts::Ground;
 
 /// The narrowest a tile may be, in logical pixels: wide enough for the tick, the badge and both buttons.
 pub const TILE_MIN_WIDTH: f32 = 168.0;
@@ -75,15 +73,12 @@ pub fn view(app: &Platen) -> Element<Msg> {
 				None
 			};
 			let mut tile = Tile::new(item.id, name)
-				.caption(t(keys::PLATEN_ITEMS_CAPTION).arg("index", position).ui())
+				.caption(super::badge::tile_caption(position, &sel.adjust))
 				.detail(detail(sel))
 				.description(description(app, sel, file))
 				.checked(sel.included);
 			if let Some(image) = render.tile(item.id, TileKind::Item) {
 				tile = tile.picture(image.image.clone());
-			}
-			if let Some(badge) = adjustment_badge(app, item.id) {
-				tile = tile.badge(badge);
 			}
 			tile
 		})
@@ -110,23 +105,18 @@ pub fn view(app: &Platen) -> Element<Msg> {
 		.padding(Padding::all(Space::S3))
 }
 
-/// The empty state: the message on the glass's own ground.
-fn empty(app: &Platen) -> Element<Msg> {
-	let (width, height) = app.glass_mm();
-	let message =
-		Element::from(Label::new(ui(keys::PLATEN_PREVIEW_ITEMS_EMPTY)).tone(LabelTone::Secondary))
-			.max_width(Dim::Px(280.0))
-			.shrink(1.0);
-	stack([
-		Element::from(Ground::new(
-			ui(keys::PLATEN_PREVIEW_CANVAS_NAME),
-			width / height,
-		)),
-		column([message])
-			.align(Align::Center)
-			.justify(lintel_core::layout::Justify::Center)
-			.padding(Padding::all(Space::S6)),
-	])
+/// The empty state: the shared state panel, centred, with no glass outline.
+fn empty(_app: &Platen) -> Element<Msg> {
+	crate::view::panel::bare(
+		ui(keys::PLATEN_PREVIEW_CANVAS_NAME),
+		crate::view::panel::content(
+			ui(keys::PLATEN_PREVIEW_ITEMS_EMPTY_TITLE),
+			vec![crate::view::panel::line(ui(
+				keys::PLATEN_PREVIEW_ITEMS_EMPTY_BODY,
+			))],
+			Vec::new(),
+		),
+	)
 }
 
 /// What assistive technology reads after the tile's name: where the selection is, and the file it will be saved as.
@@ -154,8 +144,8 @@ fn detail(sel: &platen_core::Selection) -> UiText {
 		.ui()
 }
 
-/// The short text in the tile's badge slot that says the item has its own adjustments (A, A+ or M, from
-/// `preview::badge`), or `None` for no badge (WP-PLT-24).
+/// The letters the marquee chip carries for an item (A, A+ or M, from `preview::badge`), or `None` for none. The tile
+/// spells the same thing out in its caption instead (`badge::tile_caption`).
 pub fn adjustment_badge(app: &Platen, id: ItemId) -> Option<UiText> {
 	let item = app.preview.selections().get(id)?;
 	let tag = super::badge::chip_tag(app, id, &item.sel.adjust);

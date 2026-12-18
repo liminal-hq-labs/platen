@@ -111,7 +111,7 @@
 				"query": {
 					"select": {
 						"role": "Button",
-						"name": "Remove all selections"
+						"name": "Remove all items"
 					},
 					"expect": [
 						{
@@ -180,7 +180,7 @@
 				"query": {
 					"select": {
 						"role": "Button",
-						"name": "Remove all selections"
+						"name": "Remove all items"
 					},
 					"expect": [
 						{

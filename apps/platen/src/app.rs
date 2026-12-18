@@ -900,6 +900,8 @@ impl Platen {
 						self.form.notice = None;
 						self.unusable(state);
 					}
+					// A failed preview has its own panel in the pane; a line in the column would say it twice (P24).
+					None if self.preview.phase() == crate::preview::Phase::Failed => {}
 					None => self.form.notice = Some(notice),
 				}
 			}

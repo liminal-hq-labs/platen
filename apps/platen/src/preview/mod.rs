@@ -114,6 +114,8 @@ pub enum CanvasMsg {
 	ZoomSelection,
 	/// Cancel the running preview.
 	Cancel,
+	/// Show or hide the failed preview's technical details.
+	Details,
 	/// Escape: cancel a running preview, else deselect.
 	Escape,
 }
@@ -165,6 +167,10 @@ pub struct PreviewState {
 	detect: detect::DetectState,
 	limit_hit: bool,
 	error: Option<String>,
+	/// The plain-words reason a failed preview shows (P24), from the error.
+	reason: Option<crate::i18n::Key>,
+	/// Whether the failed preview's technical details are showing.
+	details: bool,
 }
 
 impl PreviewState {
@@ -189,6 +195,8 @@ impl Default for PreviewState {
 			detect: detect::DetectState::default(),
 			limit_hit: false,
 			error: None,
+			reason: None,
+			details: false,
 		}
 	}
 }
@@ -264,6 +272,16 @@ impl PreviewState {
 		self.error.as_deref()
 	}
 
+	/// The failed preview's reason in plain words.
+	pub fn reason(&self) -> Option<crate::i18n::Key> {
+		self.reason
+	}
+
+	/// Whether the failed preview's technical details are showing.
+	pub fn details_open(&self) -> bool {
+		self.details
+	}
+
 	/// Whether a removal can be undone.
 	pub fn can_undo(&self) -> bool {
 		self.undo.is_some()
@@ -321,6 +339,7 @@ impl Platen {
 		self.preview.phase = Phase::Previewing;
 		self.preview.picture = None;
 		self.preview.error = None;
+		self.preview.details = false;
 		self.preview.live.clear();
 		self.preview.detect.new_preview();
 		self.send(vec![platen_backend::BackendCommand::Preview(request)]);
@@ -382,6 +401,8 @@ impl Platen {
 				self.preview.phase = Phase::Failed;
 				self.preview.picture = None;
 				self.preview.error = Some(error.to_string());
+				self.preview.reason = Some(reason_key(error));
+				self.preview.details = false;
 				false
 			}
 			_ => false,
@@ -606,6 +627,7 @@ impl Platen {
 				self.cancel_preview();
 				self.cancel_job();
 			}
+			CanvasMsg::Details => self.preview.details = !self.preview.details,
 			CanvasMsg::Escape => {
 				if self.job.busy() {
 					self.cancel_job();
@@ -773,5 +795,20 @@ impl Platen {
 	/// The point a pointer event reports, in millimetres, kept for the readout.
 	pub fn pointer_mm(&self) -> Option<(f64, f64)> {
 		self.preview.pointer.map(|p| (p.x, p.y))
+	}
+}
+
+/// Why a preview failed, in plain words.
+fn reason_key(error: &platen_core::ScanError) -> crate::i18n::Key {
+	use crate::i18n::keys;
+	use platen_core::ScanError;
+	match error {
+		ScanError::CoverOpen => keys::PLATEN_PREVIEW_FAILED_COVER,
+		ScanError::Busy => keys::PLATEN_PREVIEW_FAILED_BUSY,
+		ScanError::Offline | ScanError::NoDevices | ScanError::Io { .. } => {
+			keys::PLATEN_PREVIEW_FAILED_OFFLINE
+		}
+		ScanError::OutOfMemory => keys::PLATEN_PREVIEW_FAILED_MEMORY,
+		_ => keys::PLATEN_PREVIEW_FAILED_OTHER,
 	}
 }

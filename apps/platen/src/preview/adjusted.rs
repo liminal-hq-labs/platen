@@ -17,6 +17,41 @@ use crate::render::TileKind;
 
 /// The overlays for the Glass view, in drawing order: the active selection last.
 pub fn overlays(app: &Platen) -> Vec<RegionOverlay> {
+	let mut overlays = adjusted(app);
+	overlays.extend(unticked(app));
+	overlays
+}
+
+/// How much of the glass's dimness an unticked selection takes: it reads as left out of the scan (P15).
+const UNTICKED_DIM: f32 = 0.45;
+
+/// A dark veil over each unticked selection, clipped to its outline, so it looks dimmed like the glass around it and not
+/// scanned. The outline itself is Lintel's.
+fn unticked(app: &Platen) -> Vec<RegionOverlay> {
+	use lintel_scene::image::Image;
+	let Some(veil) = Image::from_rgba8(1, 1, &[0, 0, 0, 255]) else {
+		return Vec::new();
+	};
+	let live = app.preview.live();
+	app.preview
+		.selections()
+		.items()
+		.iter()
+		.filter(|item| !item.sel.included)
+		.map(|item| {
+			let place = live.iter().find(|(id, _)| id.0 == item.id).map_or_else(
+				|| super::selections::marquee_rect(&item.sel),
+				|(_, rect)| *rect,
+			);
+			RegionOverlay::new(veil.clone(), place)
+				.clip(MarqueeId(item.id))
+				.opacity(UNTICKED_DIM)
+		})
+		.collect()
+}
+
+/// The overlays of the selections' adjusted pictures.
+fn adjusted(app: &Platen) -> Vec<RegionOverlay> {
 	let render = app.render_state();
 	if !render.drawn() {
 		return Vec::new();
