@@ -252,6 +252,14 @@ The owner's requirement, which these four packages deliver and WP-PLT-7, 12 and 
 - **Tests.** Choosing each theme changes the theme and persists; "Follow the system" reacts to a changed desktop scheme through the harness; the dialog's values round-trip; goldens in both schemes and en-XA and ar-XB.
 - **Not in scope.** Translucent or blurred windows, desktop accent colour and high-contrast support (OWNER DECISION: not planned | not built | a Lintel feature first).
 
+### WP-UIK-30 — Extra dark themes for Lintel and Platen's Theme menu (added at the owner's request, 2026-12-18)
+
+- **Finish line.** Three opt-in themes beside `afterglow-classic`, each a palette file under Lintel's `themes/` using the same roles (so no widget changes): **Midnight Black** (true black ground for OLED, the Afterglow orange accent), **a lighter dark** (a neutral charcoal ground around `#1f1f1f` with raised panels a step lighter, for people who find near-black too harsh) and **a blue dark in the style of VS Code's dark themes** (ground near `#1e1e1e`, accent a VS Code-style blue). Each has full role coverage, passes the same contrast checks the existing themes pass (text, muted text, focus ring, status tints), is listed in `ThemeId`, `docs/theming.md` and the gallery's theme picker, and has gallery goldens at least for the Form controls and Canvas pages in each. Platen's View ▸ Theme and Preferences list them (WP-PLT-25's theme list is data-driven, so this is a one-line addition each).
+- **Files owned (Lintel).** `themes/*.json`, `crates/lintel-tokens/**`, the gallery theme picker, `docs/theming.md`, goldens, one decision per theme.
+- **Names.** OWNER DECISION: theme names and exact colours | Midnight Black, Charcoal (the lighter dark), Afterglow Blue (the VS Code-style blue) | the `name` fields in the three palette files and `ThemeId`.
+- **Tests.** Every role resolves in every theme; contrast ratios meet the thresholds the existing themes meet; goldens; the Theme menu in Platen shows them and switching repaints.
+- **Not in scope.** Translucency, user-made themes, following the desktop accent colour.
+
 ### WP-PLT-26 — Drive hook, MCP registration and end-to-end scenarios (added at the owner's request, 2026-12-18)
 
 - **Finish line.** Platen builds with a `drive` feature (Lintel's `lintel-drive` protocol, `LINTEL_DRIVE=1`), registers its actions (choose scanner, preview, scan, select, set a value, open Preferences) in the drive action registry, ships a checked-in `.mcp.json` naming Lintel's `lintel-mcp`, and has a documented set of end-to-end scenarios (`docs/e2e.md`) that an agent runs through the MCP server on the mock backend: start the app, preview, draw a selection, change a setting, scan to a temp folder, check the file; each with screenshots and tree checks. The scenarios are a script an agent can replay (`lintel_record`), and the gate runs the headless ones.
@@ -266,7 +274,7 @@ Two builders at a time (ORCH-1). Packages that touch `apps/platen/src/app.rs` ru
 | Order | App lane (Fennick) | Beside it (Juniper) |
 |---|---|---|
 | 1 | WP-PLT-25 theme menu and Preferences (running) | WP-UIK-25 slider (running) |
-| 2 | WP-PLT-26 drive hook, MCP and end-to-end scenarios | WP-PLT-9 the SANE backend wiring in `platen-sane` and the app's backend choice behind a flag |
+| 2 | WP-PLT-26 drive hook, MCP and end-to-end scenarios | WP-UIK-30 extra themes (Lintel, below), then WP-PLT-9 the SANE backend wiring in `platen-sane` and the app's backend choice behind a flag |
 | 3 | WP-PLT-10 scanner chooser and device states, `SetAuto` wiring | WP-UIK-26 two-axis scrolling, WP-UIK-29 held-input release |
 | 4 | WP-PLT-12 the scan job: Preview and Scan really scan on the mock | WP-UIK-27 catalogue hook and text adapter |
 | 5 | WP-PLT-14 detection wired in the app (Detect items) | WP-UIK-28 tile grid and strip |
