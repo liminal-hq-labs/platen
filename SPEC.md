@@ -152,7 +152,7 @@ Every failure is shown in plain words with what to do next, never as a raw code;
 | Preview resolution | Automatic: 75 dpi, or the lowest offered at or above 50, near 1 megapixel | 50 to 150 dpi |
 | Detect after preview | On | |
 | Units | Millimetres; inches where the system uses them | mm, in, px |
-| Theme | Follows the system (`afterglow`, `afterglow-light`) | Also `afterglow-dark`, `afterglow-classic` |
+| Theme | Follows the system (`afterglow`, `afterglow-light`) | View ▸ Theme or Preferences pins `afterglow`, `afterglow-light`, `afterglow-dark` or `afterglow-classic`; remembered in `preferences.toml` |
 
 ## Security and privacy
 
