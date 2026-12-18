@@ -14,6 +14,18 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** The orchestrator regenerates the goldens the settings column's layout moves after WP-PLT-30 and 31 merge; the headings adopt `badge::chip`; the Lintel gaps above.
 
+## WP-PLT-30: the settings column, width, height and the Adjustments layout (2026-12-18)
+
+**Done.** Design review findings P1 to P8 and P10, and the Platen side of P9 and P29. The column has its own folding section (PLT-350): bodies flush with the header, only the chevron in the gutter, one 32 px heading line with the summary at its end. The header has inline labels and no scanner label line, and Basic shows the Preset row (PLT-351). Sliders and Quality are one-row (PLT-352). Adjustments run scope row, Auto, strip, fields, sliders, Corrections (PLT-353), Auto's numbers are drawn muted and the "auto" captions and "Reset all" are gone (PLT-354), the corrections are an equal two-column grid under a foldable sub-heading (PLT-355), Before is bordered, More is an icon button and the eye replaces "Show" (PLT-356), Output has the Quality slider, level labels and icon buttons (PLT-357), and the Adjustments words say "Item" (PLT-358). At 1120 × 720 the tone controls fit without scrolling and Corrections is one click away (PLT-359).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-30/` (README there): before and after pairs for the sliders, headings, header and Adjustments at 720 px. Goldens: `tests/golden/column/layout-*` (en-CA, `en-XA`, `ar-XB`, 1120 × 720 and 1120 × 1300, Corrections open and folded, Advanced and Basic, dark and light) and `column/output-*`; about 250 existing goldens moved because every one that shows the column changed.
+
+**Found.** Lintel has no eye glyph, no text tone on `TextField`, and no menu that opens from an icon button (gaps G-PLT-S9 to S11 in [lintel-gaps.md](lintel-gaps.md)). `ar-XB` Adjustments goldens still draw left to right in `tests/adjust.rs` (P36, WP-PLT-32). The slider drag in scenario 18 uses absolute coordinates, so it moved with the layout.
+
+**Not verified.** A real desktop or screen reader on the new fold and the More list; Orca's reading of the eye toggle; "-100" in the 52 px field at a larger text scale; how the wash looks on the Classic and Charcoal themes (only dark and light were looked at).
+
+**Next.** WP-PLT-32 (Preferences, right to left, long text) after this and WP-PLT-31 merge; the orchestrator regenerates the goldens both packages move.
+
 ## WP-PLT-22: hero, icon, desktop entry, AppStream data and packages (2026-12-18)
 
 **Done.** The hero, icon and wordmark were already Platen's own and pass their checks, so only the 22 px raster was added (PLT-320). New: `packaging/app/` (desktop entry, AppStream file, shared install layout, version check, AppImage script), `packaging/arch/` (`PKGBUILD.in` and its filler), `packaging/deb/` (`build-deb.sh`, `Dockerfile`, DEP-5 `copyright`, man page), `.github/workflows/appimage.yml` (dispatch only, an `appimage` and a `deb` job), `docs/packaging.md` and a small `make package` target. Sizes: AppImage about 25.5 MB (budget 30 MB), `.deb` 6.1 MB, hero 10,243 bytes (budget 61,440).
