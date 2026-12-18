@@ -2,6 +2,10 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-ASYNC-PLAN: the async-first plan (2026-12-18)
+
+**Done.** [async.md](async.md) decides the executor, the `Task` API, how Platen's threads map onto it, testing without sleeps, the packages WP-UIK-33, WP-UIK-34 and WP-PLT-34 to 36, the risks and seven owner decisions (ASYNC-1 to ASYNC-15).
+
 ## WP-PLT-31: chips, badges, state panels, the honest footer and the icons (2026-12-18)
 
 **Done.** The first-search bug (PLT-360): the backend started in `appearance_changed`, which Lintel calls only for a non-default appearance, so on a desktop with no settings portal nothing started and the window said "No scanner was found." until Search again; the window now nudges the shell once and says "searching" from the start, tested in `tests/first_search.rs` with a deliberately slow backend start. One state panel for every empty or failed pane, with no glass outline for no scanner or a feeder (PLT-361); a failed preview is a panel with the reason, Try again and Details (PLT-363); the feeder pane shows the highlighted page large (PLT-367); the chip component and tile captions that spell the badge out, unticked selections dimmed (PLT-362); the footer line and readout tell the truth (PLT-364); presets say what was skipped once (PLT-365); Lintel's icons, "Sensitivity: Normal" and an icon-only app menu button (PLT-366); "Item" in the preview catalogue (PLT-368); the amber jam dot (PLT-369). The "n pages are waiting" toast is gone.
