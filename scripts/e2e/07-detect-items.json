@@ -1,22 +1,752 @@
 {
 	"scenario": "07-detect-items",
-	"description": "Preview the mock film scanner's glass, choose Detect items and check one selection per detected item.",
-	"status": "pending",
-	"pending_reason": "WP-PLT-14 (detection wired in the app) is not built: Detect items is disabled and does nothing.",
+	"description": "Preview the mock flatbed's glass (a tilted blue photo, a tilted green photo, a red card): three selections proposed with the n items found toast, Undo by its button, Detect items by its button, a hand-made selection kept through a re-detect, the sensitivity, then Straighten on and off with one item scanned each way into temporary folders. The touching-photos limit (PLT-114) is in tests/detect.rs: the mock cannot lay photos edge to edge.",
+	"status": "ready",
+	"timeout_ms": 240000,
 	"session": {
 		"size": [
 			1120,
 			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"setup": {
+		"mkdir": [
+			"{tmp}/straight",
+			"{tmp}/flat"
 		]
 	},
-	"intended_steps": [
-		"scanner.choose the film scanner (index 2), preview.start",
-		"click Detect items",
-		"wait for the selections",
-		"expect preview.selections count equals the mock picture's item count",
-		"switch to Items and check one tile per selection",
-		"screenshot both views"
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Ready",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "kind",
+					"value": "photo"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/straight"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "before"
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "3 items found",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "found"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "01-three-items-found-with-undo-toast"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Undo"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "undone"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "02-undone"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Detect items"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "3 items found",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "again"
+			}
+		},
+		{
+			"call": {
+				"name": "selection.add",
+				"params": {}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "hand"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Detect items"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "redetected"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03-hand-made-kept-after-redetect"
+			}
+		},
+		{
+			"call": {
+				"name": "sensitivity.set",
+				"params": {
+					"value": "low"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "low"
+			}
+		},
+		{
+			"call": {
+				"name": "sensitivity.set",
+				"params": {
+					"value": "high"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "high"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "04-high-sensitivity"
+			}
+		},
+		{
+			"call": {
+				"name": "sensitivity.set",
+				"params": {
+					"value": "normal"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "selection.none",
+				"params": {}
+			}
+		},
+		{
+			"call": {
+				"name": "detect.run",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "clean"
+			}
+		},
+		{
+			"call": {
+				"name": "selection.tick",
+				"params": {
+					"index": 1
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "selection.tick",
+				"params": {
+					"index": 2
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "straighten",
+					"value": "true"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "straight"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "05-straighten-on-first-item-only"
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 1 file to straight",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 60000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "scanned_straight"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "06-saved-straightened"
+			}
+		},
+		{
+			"call": {
+				"name": "results.dismiss",
+				"params": {}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "straighten",
+					"value": "false"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "flat"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "07-straighten-off-upright-boxes"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/flat"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 1 file to flat",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 60000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "scanned_flat"
+			}
+		}
 	],
-	"steps": [],
-	"expect": []
+	"expect": [
+		{
+			"as": "before",
+			"path": "preview.detect.can_detect",
+			"equals": false
+		},
+		{
+			"as": "found",
+			"path": "preview.phase",
+			"equals": "done"
+		},
+		{
+			"as": "found",
+			"path": "preview.detect.running",
+			"equals": false
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.0.angle",
+			"min": 5.5,
+			"max": 8.5
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.0.w",
+			"min": 73,
+			"max": 83
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.0.h",
+			"min": 69,
+			"max": 80
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.0.detected",
+			"equals": true
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.0.measured.quality",
+			"equals": "good"
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.1.angle",
+			"min": -13.5,
+			"max": -10.5
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.1.w",
+			"min": 61,
+			"max": 70
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.1.h",
+			"min": 108,
+			"max": 118
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.1.detected",
+			"equals": true
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.1.measured.quality",
+			"equals": "good"
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.2.angle",
+			"min": -1,
+			"max": 1
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.2.w",
+			"min": 82,
+			"max": 90
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.2.h",
+			"min": 50,
+			"max": 58
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.2.detected",
+			"equals": true
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.2.measured.quality",
+			"equals": "flat"
+		},
+		{
+			"as": "found",
+			"path": "preview.detect.can_undo",
+			"equals": true
+		},
+		{
+			"as": "undone",
+			"path": "preview.detect.can_undo",
+			"equals": false
+		},
+		{
+			"as": "again",
+			"path": "preview.selections.2.detected",
+			"equals": true
+		},
+		{
+			"as": "hand",
+			"path": "preview.selections.3.detected",
+			"equals": false
+		},
+		{
+			"as": "redetected",
+			"path": "preview.selections.0.detected",
+			"equals": false
+		},
+		{
+			"as": "redetected",
+			"path": "preview.selections.0.id",
+			"equals": 4
+		},
+		{
+			"as": "redetected",
+			"path": "preview.selections.1.detected",
+			"equals": true
+		},
+		{
+			"as": "redetected",
+			"path": "preview.selections.2.detected",
+			"equals": true
+		},
+		{
+			"as": "redetected",
+			"path": "preview.selections.3.detected",
+			"equals": true
+		},
+		{
+			"as": "redetected",
+			"path": "preview.selections.2.w",
+			"min": 61,
+			"max": 70
+		},
+		{
+			"as": "low",
+			"path": "preview.detect.sensitivity",
+			"equals": "low"
+		},
+		{
+			"as": "low",
+			"path": "preview.selections.3.detected",
+			"equals": true
+		},
+		{
+			"as": "high",
+			"path": "preview.detect.sensitivity",
+			"equals": "high"
+		},
+		{
+			"as": "clean",
+			"path": "preview.selections.2.detected",
+			"equals": true
+		},
+		{
+			"as": "straight",
+			"path": "preview.selections.0.included",
+			"equals": true
+		},
+		{
+			"as": "straight",
+			"path": "preview.selections.1.included",
+			"equals": false
+		},
+		{
+			"as": "straight",
+			"path": "preview.selections.2.included",
+			"equals": false
+		},
+		{
+			"as": "scanned_straight",
+			"path": "job.last.saved",
+			"equals": 1
+		},
+		{
+			"as": "flat",
+			"path": "preview.selections.0.angle",
+			"min": -0.001,
+			"max": 0.001
+		},
+		{
+			"as": "flat",
+			"path": "preview.selections.0.w",
+			"min": 85,
+			"max": 100
+		},
+		{
+			"as": "flat",
+			"path": "preview.selections.0.detected",
+			"equals": true
+		},
+		{
+			"as": "scanned_flat",
+			"path": "job.last.saved",
+			"equals": 1
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/straight/*.png",
+			"count": 1,
+			"magic": "PNG",
+			"min_bytes": 300,
+			"min_size": [
+				40,
+				40
+			]
+		},
+		{
+			"glob": "{tmp}/flat/*.png",
+			"count": 1,
+			"magic": "PNG",
+			"min_bytes": 300,
+			"min_size": [
+				40,
+				40
+			]
+		}
+	]
 }

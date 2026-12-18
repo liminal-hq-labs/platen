@@ -43,6 +43,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `mock.unplug`, `mock.plug`, `mock.busy`, `mock.free` `{value}` | `flatbed`, `office` or `film`: pull or restore the mock's cable, or mark it in use by another program (PLT-177). Nothing on screen changes until the app next talks to the scanner or searches. |
 | `option.set` `{id, value}` | One of the scanner's own options by its backend id (`test-picture`, `read-delay`), as its control does: `true`, `false`, a number or text (PLT-195). |
 | `preview.start`, `preview.cancel`, `scan.start` | The buttons. `scan.start` does nothing until WP-PLT-12. |
+| `detect.run`, `sensitivity.set` `{value}`, `selection.undo`, `selection.tick` `{index}` | Detect items (the answer comes a moment later: `preview.detect.running`); `low`, `normal` or `high`; Undo; tick or untick a selection by position. `platen.state` selections also carry `auto`, `manual`, `detected` and `measured`. |
 | `selection.add`, `selection.all`, `selection.none` | The tool strip's Add, a selection over the whole glass, and Remove all. |
 | `setting.set` `{name, value}` | One of 26 named settings with its value as text (`kind`, `colour`, `source`, `depth`, `resolution`, `resolution.dpi`, `size`, `orientation`, `rotate`, `area.x`, `area.y`, `area.width`, `area.height`, `units`, `duplex`, `straighten`, `lock`, `embed`, `open_after`, `format`, `compression`, `quality`, `template`, `digits`, `counter`, `folder`). Lists are by position. |
 | `theme.set`, `detail.set`, `view.set`, `pane.set` | The theme (`system`, `light`, `charcoal`, `dark`, `afterglow`, `classic`), Basic or Advanced, Glass or Items, the stacked layout's tab. |
@@ -80,9 +81,10 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `09-unplug-and-replug` | ready | Lost mid-use, not responding, replugged; gone from the list, found again; busy then free. The controls that need a scanner are off in each state. |
 | `10-status-bar-spans-480`, `-720`, `-1120` | ready | The status bar's box is the window's full width and 28 px, dark and light. |
 | `11-sane-test-device` | ready | The real libsane, with only SANE's software `test` device enabled (`scripts/e2e/sane-test-config/dll.conf`, `SANE_CONFIG_DIR`, `PLATEN_BACKEND=sane`): both `test:` devices in the list; the column generated from its real options (Source, depth, 1 to 1200 dpi, the test picture list, a switch, a button, a read-only and an inactive option); a preview of the Grid and the Colour pattern; the test options switched on (every option kind, the odd `-42.17 to 32768` range); the feeder; a preview cancelled part-way with slow reads and previewed again; an I/O error from the device shown as Lost and Try again. **Pending for the scan job (WP-PLT-12):** scan the Grid to `{tmp}` and check the file's size, a three-pass colour scan and a hand-scanner page of unknown height (the `pending` note in the file). |
-| `06-scan-to-folder` | pending (WP-PLT-12) | Scan to a temporary folder and check the file. |
 | `06-scan-to-folder` | ready | Preview, draw three selections, scan to PNG, JPEG, TIFF and PDF in temporary folders and check the files; cancel part way; a missing, a read-only folder and a bad template. |
-| `07-detect-items` | pending (WP-PLT-14) | Detect items on the film scanner and check one selection per item. |
+| `07-detect-items` | ready | Preview the mock flatbed's glass: three selections (7 and -12 degrees, and the card) with measured values, Undo by the toast's button, Detect items by its button, a hand-made selection kept, the sensitivity, then Straighten on and off with one item scanned each way into temporary folders. Touching photos are covered by `tests/detect.rs` (the mock cannot lay them edge to edge). |
+
+Scenarios 02 and 06 remove the three proposals detection makes after their preview (`selection.none`) before they draw their own.
 
 From WP-PLT-26 on, each app package adds or extends a scenario here.
 

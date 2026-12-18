@@ -130,6 +130,34 @@
 			}
 		},
 		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "items found",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "selection.none",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
 			"call": {
 				"name": "platen.state",
 				"params": {},

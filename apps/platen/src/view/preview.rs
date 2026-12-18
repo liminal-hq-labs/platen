@@ -82,14 +82,7 @@ fn groups(app: &Platen) -> Vec<Group> {
 		},
 		Group {
 			width: 112.0,
-			items: vec![tooltip(
-				Element::from(
-					Button::new(ui(keys::PLATEN_PREVIEW_TOOL_DETECT)).on_press(Msg::Noop),
-				)
-				.disabled(true),
-				TooltipContent::new(ui(keys::PLATEN_PREVIEW_TOOL_DETECT))
-					.reason(ui(keys::PLATEN_PREVIEW_TOOL_DETECT_REASON)),
-			)],
+			items: vec![detect_button(app)],
 		},
 	];
 	if advanced {
@@ -218,6 +211,33 @@ fn groups(app: &Platen) -> Vec<Group> {
 		});
 	}
 	groups
+}
+
+/// Detect items: on with a finished preview, off with the reason when it is not.
+fn detect_button(app: &Platen) -> Element<Msg> {
+	let reason = if app.preview.busy() || app.job.busy() {
+		Some(keys::PLATEN_PREVIEW_TOOL_PREVIEWING)
+	} else if app.preview.detect_state().running() {
+		Some(keys::PLATEN_PREVIEW_TOOL_DETECTING)
+	} else if !app.can_detect() {
+		Some(keys::PLATEN_PREVIEW_TOOL_DETECT_REASON)
+	} else {
+		None
+	};
+	let mut content = TooltipContent::new(ui(keys::PLATEN_PREVIEW_TOOL_DETECT)).shortcut(
+		lintel_i18n::UiText::data(lintel_widgets::shortcuts::Shortcut::ctrl('d').label()),
+	);
+	if let Some(reason) = reason {
+		content = content.reason(ui(reason));
+	}
+	tooltip(
+		Element::from(
+			Button::new(ui(keys::PLATEN_PREVIEW_TOOL_DETECT))
+				.on_press(Msg::Detect(crate::preview::detect::DetectMsg::Run)),
+		)
+		.disabled(reason.is_some()),
+		content,
+	)
 }
 
 /// The zoom level dropdown: Fit, Fill and the fixed levels; a level reached by the wheel shows as its percent.

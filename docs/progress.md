@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-14: item detection in the app (2026-12-18)
+
+**Done.** With Size "Automatic" detection runs after each preview on a worker thread over the preview's own pixels and proposes selections; Detect items (button, Ctrl+D), the sensitivity dropdown (which looks again), the "n items found" toast with Undo and Straighten (tilted rectangle or upright box) work. Hand-made selections survive a re-detect; a find covering a replaced proposal (IoU 0.8) inherits its manual adjustments, Auto switch, tick and turn; each find is measured from its own pixels and the scan job uses that measurement while the selection is unmoved. PLT-210 to PLT-217. New: `src/preview/detect.rs`, `tests/detect.rs` (10 tests, two goldens), 5 unit tests, scenario 07 for real, drive actions `detect.run`, `sensitivity.set`, `selection.undo`, `selection.tick`.
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-14/` (README there).
+
+**Not verified.** The golden "two detected selections each showing its own Auto values and badge" is not possible yet: badges and the render worker are WP-PLT-24 and 16, and Auto defaults to off in the model, so there is nothing per-selection to draw; the measured values are checked through `platen.state`. The detection fade and the context-menu entry are not built. Real scanner, real pointer.
+
+**Next.** WP-PLT-16 replaces the measurement map with the render worker's; WP-PLT-24 turns Photo's Auto on by default and draws the badges.
+
 ## WP-PLT-27: the Afterglow ladder and the colour override (2026-12-18)
 
 **Done.** `ThemeChoice` is Follow the system, Light, Charcoal, Dark, Afterglow, Classic (PLT-200); a dark desktop gets Afterglow Dark through `ThemeId::for_system` (PLT-201); `follow_system_theme` is true only for Follow the system (PLT-202); version 1 `preferences.toml` theme words are read as the look they named (PLT-203). View ▸ Theme and Preferences list the ladder with hints, and Preferences shows the active theme and a Colour override block: applied (and how many colours), not applied (and why) or off after Reset. `theme-override.toml` in the config folder is read at start, every problem is reported in Preferences and on standard error, and Reset renames the file to `theme-override.toml.off` (PLT-204 to PLT-206). The Preferences window is 560 × 800. The three red tests in `tests/theme.rs` are green with the intent kept (dark desktop to Afterglow Dark). Guide: `docs/theming.md`.

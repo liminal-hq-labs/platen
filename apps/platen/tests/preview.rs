@@ -85,7 +85,9 @@ fn finish(ui: &mut Harness<Platen>, params: PageParams) {
 
 /// A window whose preview is done, with the mock's photos on the glass.
 fn done(detail: Detail, theme: ThemeId, locale: &str, size: (f64, f64)) -> Harness<Platen> {
-	let source = app_with(MOCK_FLATBED, detail, size.1);
+	// Detection is WP-PLT-14's (tests/detect.rs): these pictures keep to the selections the test makes, so its answer is dropped.
+	let source =
+		app_with(MOCK_FLATBED, detail, size.1).with_detect_sink(std::sync::Arc::new(|_| {}));
 	let (params, data) = mock_scan(&source);
 	let mut ui = shown_at(source, theme, locale, size.0, size.1);
 	page_started(&mut ui, params);

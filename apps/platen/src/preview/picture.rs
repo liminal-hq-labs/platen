@@ -9,7 +9,7 @@
 //! image without making a new one) changes [`Picture::refresh`] and nothing else.
 
 use lintel_scene::image::Image;
-use platen_core::{PageParams, rows_to_rgba8};
+use platen_core::{PageParams, Raster, rows_to_rgba8};
 
 /// The preview raster being received.
 #[derive(Clone, Debug)]
@@ -19,6 +19,9 @@ pub struct Picture {
 	height: u32,
 	/// RGBA8, straight alpha, `width * height * 4` bytes; rows not yet received are transparent.
 	rgba: Vec<u8>,
+	/// The rows as the device sent them (`bytes_per_row` a row), for detection and measuring, which read the device's pixels
+	/// and not the display copy.
+	raw: Vec<u8>,
 	/// How many rows from the top are valid.
 	ready: u32,
 	image: Option<Image>,
@@ -41,6 +44,7 @@ impl Picture {
 			params,
 			height,
 			rgba: vec![0; len],
+			raw: vec![0; params.bytes_per_row().checked_mul(height as usize)?],
 			ready: 0,
 			image: None,
 		})
@@ -49,6 +53,12 @@ impl Picture {
 	/// Adds whole rows starting at `first_row`. Rows past the bottom are dropped. The picture is not rebuilt until
 	/// [`Picture::refresh`].
 	pub fn write(&mut self, first_row: u32, data: &[u8]) {
+		let bytes_per_row = self.params.bytes_per_row();
+		let raw_at = first_row as usize * bytes_per_row;
+		if bytes_per_row > 0 && raw_at < self.raw.len() {
+			let take = data.len().min(self.raw.len() - raw_at);
+			self.raw[raw_at..raw_at + take].copy_from_slice(&data[..take]);
+		}
 		let converted = rows_to_rgba8(&self.params, data);
 		let stride = self.params.width as usize * 4;
 		let at = first_row as usize * stride;
@@ -95,6 +105,13 @@ impl Picture {
 	/// The share of the picture received, 0 to 1.
 	pub fn fraction(&self) -> f32 {
 		self.ready as f32 / self.height as f32
+	}
+
+	/// The rows received as a raster (the device's own pixels), once any have arrived.
+	pub fn raster(&self) -> Option<Raster> {
+		let rows = self.ready.min(self.height);
+		let bytes = self.params.bytes_per_row() * rows as usize;
+		(rows > 0).then(|| Raster::from_data(self.params, rows, self.raw[..bytes].to_vec()))?
 	}
 
 	/// The whole picture RGBA8, for the tests.

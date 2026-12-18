@@ -235,6 +235,8 @@ pub enum Msg {
 	OpenOption(OptionId, bool),
 	/// The preview pane or the tool strip: a zoom, a selection edit, a cancel.
 	Canvas(CanvasMsg),
+	/// Item detection: the request, or the worker's answer.
+	Detect(crate::preview::detect::DetectMsg),
 	/// A toast's dismiss button.
 	DismissToast(lintel_widgets::toast::ToastId),
 	/// Choose scanner… (the dropdown's last entry, the menu, Ctrl+Shift+S, a state's button): the dialog opens.

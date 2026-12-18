@@ -14,6 +14,7 @@
 //! edits the scan area as before. Every geometry change is also noted in [`PreviewState::changes`] with whether it is
 //! still in progress (a drag) or settled (a release, a typed value, a key step), for the adjustments to follow.
 
+pub mod detect;
 pub mod keys;
 pub mod picture;
 pub mod readout;
@@ -65,6 +66,15 @@ pub struct GeometryChange {
 /// The most changes kept before the oldest are dropped.
 const CHANGE_LOG: usize = 256;
 
+/// What the toast after a change to the selections offers to undo.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Offer {
+	/// "Selection removed".
+	Removed,
+	/// "n items found".
+	Found(usize),
+}
+
 /// A message from the preview pane or the tool strip.
 #[derive(Clone, Debug)]
 pub enum CanvasMsg {
@@ -86,6 +96,8 @@ pub enum CanvasMsg {
 	Undo,
 	/// One selection over the whole glass.
 	SelectAll,
+	/// Tick or untick the selection at this position in the list.
+	TickAt(usize),
 	/// Turn the active selection's output by a quarter turn (true: clockwise).
 	Turn(bool),
 	/// Zoom in one step.
@@ -115,6 +127,8 @@ pub enum FormEdit {
 	Size,
 	/// The Rotate control.
 	Rotate,
+	/// Straighten: detected selections swap between the tilted and the upright geometry.
+	Straighten,
 }
 
 impl FormEdit {
@@ -125,6 +139,7 @@ impl FormEdit {
 			Msg::Number(NumberField::Area(_), _) => FormEdit::Area,
 			Msg::Orientation(_) | Msg::Pick(Pick::Size, _) => FormEdit::Size,
 			Msg::Rotate(_) => FormEdit::Rotate,
+			Msg::Straighten(_) => FormEdit::Straighten,
 			_ => FormEdit::None,
 		}
 	}
@@ -143,7 +158,9 @@ pub struct PreviewState {
 	changes: Vec<GeometryChange>,
 	undo: Option<Selections>,
 	/// Set when a removal has just saved something to undo, until the toast that offers it is queued.
-	undo_offered: bool,
+	undo_offered: Option<Offer>,
+	/// Detection: the shared pixels, what it proposed and what Auto measured for it.
+	detect: detect::DetectState,
 	limit_hit: bool,
 	error: Option<String>,
 }
@@ -166,7 +183,8 @@ impl Default for PreviewState {
 			live: Vec::new(),
 			changes: Vec::new(),
 			undo: None,
-			undo_offered: false,
+			undo_offered: None,
+			detect: detect::DetectState::default(),
 			limit_hit: false,
 			error: None,
 		}
@@ -194,7 +212,7 @@ impl PreviewState {
 		&self.selections
 	}
 
-	/// The selections, writable (the tests and the detection package fill them).
+	/// The selections, writable (the tests fill them).
 	pub fn selections_mut(&mut self) -> &mut Selections {
 		&mut self.selections
 	}
@@ -217,6 +235,11 @@ impl PreviewState {
 	/// What a drag in progress proposes.
 	pub fn live(&self) -> &[(MarqueeId, MarqueeRect)] {
 		&self.live
+	}
+
+	/// Detection's state.
+	pub fn detect_state(&self) -> &detect::DetectState {
+		&self.detect
 	}
 
 	/// The geometry changes since they were last taken, oldest first.
@@ -259,7 +282,7 @@ impl PreviewState {
 		(self.fraction() * 100.0).floor() as u32
 	}
 
-	fn note(&mut self, id: u64, settled: bool) {
+	pub(crate) fn note(&mut self, id: u64, settled: bool) {
 		if self.changes.len() >= CHANGE_LOG {
 			self.changes.remove(0);
 		}
@@ -296,6 +319,7 @@ impl Platen {
 		self.preview.picture = None;
 		self.preview.error = None;
 		self.preview.live.clear();
+		self.preview.detect.new_preview();
 		self.send(vec![platen_backend::BackendCommand::Preview(request)]);
 	}
 
@@ -340,6 +364,8 @@ impl Platen {
 				if let Some(picture) = &mut self.preview.picture {
 					picture.refresh();
 				}
+				let raster = self.preview.picture.as_ref().and_then(Picture::raster);
+				self.preview.detect.preview_done(raster);
 				self.preview.phase = Phase::Done;
 				self.preview.view = View::FIT;
 				true
@@ -363,7 +389,7 @@ impl Platen {
 
 	/// The selection is active (or none is): the form shows it. With one, the scan area is its rectangle and Rotate its
 	/// turn; with none, the area goes back to where Size says.
-	fn sync_form_from_active(&mut self) {
+	pub(crate) fn sync_form_from_active(&mut self) {
 		for field in crate::settings::AreaField::ALL {
 			self.form.drafts.remove(field.key());
 		}
@@ -407,6 +433,7 @@ impl Platen {
 			FormEdit::None => {}
 			FormEdit::Area | FormEdit::Rotate => self.sync_active_from_form(),
 			FormEdit::Size => self.size_applied(),
+			FormEdit::Straighten => self.apply_straighten(),
 		}
 	}
 
@@ -469,9 +496,9 @@ impl Platen {
 	}
 
 	/// Saves the selections so a removal can be undone.
-	fn remember(&mut self) {
+	pub(crate) fn remember(&mut self) {
 		self.preview.undo = Some(self.preview.selections.clone());
-		self.preview.undo_offered = true;
+		self.preview.undo_offered = Some(Offer::Removed);
 	}
 
 	// ----- Messages ------------------------------------------------------------------------------------------------
@@ -519,6 +546,7 @@ impl Platen {
 			CanvasMsg::Undo => {
 				if let Some(saved) = self.preview.undo.take() {
 					self.preview.selections.restore(saved);
+					self.preview.detect.keep_only(&self.preview.selections);
 					self.sync_form_from_active();
 				}
 				self.clear_undo_toast();
@@ -541,6 +569,17 @@ impl Platen {
 							}
 						}
 					}
+				}
+			}
+			CanvasMsg::TickAt(index) => {
+				if let Some(id) = self
+					.preview
+					.selections
+					.items()
+					.get(index)
+					.map(|item| item.id)
+				{
+					self.preview.selections.toggle(id);
 				}
 			}
 			CanvasMsg::Turn(clockwise) => {
@@ -579,9 +618,12 @@ impl Platen {
 	}
 
 	/// Queues the "Selection removed" toast with its Undo button after a removal, replacing an older one.
-	fn offer_undo(&mut self) -> Task<Msg> {
-		if !std::mem::take(&mut self.preview.undo_offered) {
+	pub(crate) fn offer_undo(&mut self) -> Task<Msg> {
+		let Some(offer) = self.preview.undo_offered.take() else {
 			return Task::none();
+		};
+		if let Offer::Found(count) = offer {
+			return self.found_toast(count, true);
 		}
 		self.clear_undo_toast();
 		let toast = Toast::new(

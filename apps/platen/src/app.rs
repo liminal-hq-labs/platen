@@ -92,6 +92,9 @@ pub struct Platen {
 	pub(crate) dirs: platen_output::UserDirs,
 	/// Where the worker's messages go when the window has no runtime (tests); `None` sends them through the proxy.
 	pub(crate) job_sink: Option<Emit>,
+	/// Where the detection worker's answer goes when the window has no runtime (tests); `None` sends it through the proxy.
+	pub(crate) detect_sink:
+		Option<std::sync::Arc<dyn Fn(crate::preview::detect::DetectMsg) + Send + Sync>>,
 	/// Whether Open and Open folder ask the desktop to open anything (off in tests and driven runs).
 	pub(crate) open_real: bool,
 	/// A page larger than this many bytes is confirmed first (1 GiB; tests lower it).
@@ -150,6 +153,7 @@ impl Platen {
 			)),
 			dirs: platen_output::UserDirs::system(),
 			job_sink: None,
+			detect_sink: None,
 			open_real: false,
 			large_limit: crate::job::LARGE_PAGE_BYTES,
 		}
@@ -243,6 +247,16 @@ impl Platen {
 	#[must_use]
 	pub fn with_job_sink(mut self, sink: Emit) -> Platen {
 		self.job_sink = Some(sink);
+		self
+	}
+
+	/// Runs detection on a plain thread and sends its answer to `sink` (a test feeds it back as `Msg::Detect`).
+	#[must_use]
+	pub fn with_detect_sink(
+		mut self,
+		sink: std::sync::Arc<dyn Fn(crate::preview::detect::DetectMsg) + Send + Sync>,
+	) -> Platen {
+		self.detect_sink = Some(sink);
 		self
 	}
 
@@ -918,6 +932,10 @@ impl Platen {
 			Pick::Preset | Pick::Sensitivity => self.picks[pick as usize] = index,
 		}
 		self.send(commands);
+		if pick == Pick::Sensitivity {
+			// A new sensitivity looks again at the preview there is.
+			return self.start_detect();
+		}
 		Task::none()
 	}
 }
@@ -1088,8 +1106,9 @@ impl App for Platen {
 			}
 			Msg::Backend(event) => {
 				self.backend_event(event);
-				Task::none()
+				self.detect_after_preview()
 			}
+			Msg::Detect(message) => self.detect_update(message),
 			Msg::Refresh => {
 				self.search();
 				// A runner with no appearance event (the headless one) never reached `appearance_changed`, where the
