@@ -42,7 +42,8 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
-| 2026-12-18 | Fennick | WP-PLT-26 drive hook, MCP registration, end-to-end scenarios | `feat/drive` | running |
+| 2026-12-18 | Fennick | WP-PLT-10 scanner chooser and device states, SetAuto wiring, status bar width fix | `feat/chooser` | running |
+| 2026-12-18 | Fennick | WP-PLT-26 drive hook, MCP registration, end-to-end scenarios | `feat/drive` | merged locally (gate re-run by the orchestrator: both exit 0; 5 scenarios pass, 2 pending) |
 | 2026-12-18 | Fennick | WP-PLT-25 theme menu and Preferences dialog | `feat/prefs` | merged locally (gate re-run by the orchestrator: both exit 0) |
 | 2026-12-18 | Juniper | WP-UIK-25 Lintel slider | Lintel `feat/slider` (parent `feat/icon-buttons`) | running |
 | 2026-12-18 | Fennick | Finish WP-PLT-6/7 preview (the earlier Fennick was stopped mid-way; continues its uncommitted work) | `feat/preview` | merged locally (gate re-run by the orchestrator: both exit 0) |
