@@ -22,7 +22,7 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-21/` (README there). Goldens in `apps/platen/tests/golden/polish/`; `tests/polish.rs`.
 
-**Found.** The menu showed Ctrl+Shift+S and F5 without binding them (fixed by the table). Lintel gaps G-PLT-S5 to S8 in [lintel-gaps.md](lintel-gaps.md): tile text at 200%, cursors, a flat menu showing keys it does not bind, no data-run direction (and no label alignment). Backwards through the canvas takes two Shift+Tab presses with two selections (the first activates the previous selection): Lintel's viewer, by design. The status "Previewing" can pass between two polls, which made scenarios 16, 18, 19 and 20 fail now and then; 06, 07 and 17 still wait for it and may do the same.
+**Found.** The menu showed Ctrl+Shift+S and F5 without binding them (fixed by the table). Lintel gaps G-PLT-S5 to S8 in [lintel-gaps.md](lintel-gaps.md): tile text at 200%, cursors, a flat menu showing keys it does not bind, no data-run direction (and no label alignment). Backwards through the canvas takes two Shift+Tab presses with two selections (the first activates the previous selection): Lintel's viewer, by design. The status "Previewing" can pass between two polls, which made scenarios 06, 07, 16, 17, 18, 19 and 20 fail now and then; 06, 07 and 17 had the same wait and were changed too.
 
 **Not verified.** Orca (nothing was heard: the script is for the owner); a real window manager's focus rules; the keys' invisible direction marks in a screen reader's reading of the shortcuts window.
 
