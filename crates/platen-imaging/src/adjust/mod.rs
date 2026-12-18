@@ -15,16 +15,29 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod area;
+pub mod background;
+pub mod backlight;
 pub mod colour;
+pub mod descreen;
+pub mod dust;
 pub mod levels;
 mod lut;
 pub mod measure;
 pub mod render;
+pub mod sharpen;
+pub mod text;
 pub mod threshold;
 pub mod tone;
 
+pub use background::remove_background;
+pub use backlight::fix_backlight;
+pub use descreen::descreen;
+pub use dust::remove_dust;
 pub use measure::{histogram, measure, measure_px, measure_whole};
 pub use render::{Geometry, Tile, render, render_in_place};
+pub use sharpen::sharpen;
+pub use text::enhance_text;
 
 /// How many rows the chain works through between looks at the cancel flag.
 pub const BAND_ROWS: usize = 32;
@@ -100,19 +113,18 @@ pub enum Step {
 	ModeAndThreshold,
 }
 
-/// The chain, in order, with whether this package runs the step. The area corrections are
-/// WP-PLT-23's: until then they are off and `render` passes over their places.
+/// The chain, in order, with whether `render` runs the step (all of them, since WP-PLT-23).
 pub const CHAIN: [(Step, bool); 12] = [
 	(Step::Geometry, true),
 	(Step::Levels, true),
 	(Step::RestoreColour, true),
-	(Step::Backlight, false),
+	(Step::Backlight, true),
 	(Step::BrightnessContrastGamma, true),
 	(Step::Saturation, true),
-	(Step::RemoveBackground, false),
-	(Step::ReducePrintPattern, false),
-	(Step::RemoveDust, false),
-	(Step::Sharpen, false),
-	(Step::EnhanceText, false),
+	(Step::RemoveBackground, true),
+	(Step::ReducePrintPattern, true),
+	(Step::RemoveDust, true),
+	(Step::Sharpen, true),
+	(Step::EnhanceText, true),
 	(Step::ModeAndThreshold, true),
 ];
