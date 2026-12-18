@@ -1,0 +1,223 @@
+{
+	"scenario": "13-theme-override-applied",
+	"description": "A valid theme-override.toml (surface.app black, a new accent) in the config folder is applied at start; Preferences says so with the colour count and the active theme; Reset turns it off, renames the file to theme-override.toml.off (kept, not deleted) and says so.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config"
+		}
+	},
+	"setup": {
+		"write": {
+			"{tmp}/config/theme-override.toml": "surface.app = \"#000000\"\naccent.accent = \"#ff8800\"\n"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "start"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-start"
+					}
+				},
+				{
+					"call": {
+						"name": "prefs.open",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Preferences",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"assert": {
+						"query": {
+							"select": {
+								"role": "Label",
+								"value": "Active theme: Dark",
+								"match": "contains",
+								"window": 2
+							},
+							"expect": [
+								{
+									"count": {
+										"min": 1
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"assert": {
+						"query": {
+							"select": {
+								"role": "Label",
+								"value": "Applied: 2 colours",
+								"match": "contains",
+								"window": 2
+							},
+							"expect": [
+								{
+									"count": {
+										"min": 1
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"screenshot": {
+						"name": "preferences-before-reset",
+						"window": 2
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Reset override",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "preferences-after-reset",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-after-reset"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "after-reset"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-final"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "start",
+			"path": "theme_override.status",
+			"equals": "applied"
+		},
+		{
+			"as": "start",
+			"path": "theme_override.detail",
+			"equals": 2
+		},
+		{
+			"as": "after-reset",
+			"path": "theme_override.status",
+			"equals": "reset"
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/config/theme-override.toml.off",
+			"count": 1
+		},
+		{
+			"glob": "{tmp}/config/theme-override.toml",
+			"count": 0
+		}
+	]
+}

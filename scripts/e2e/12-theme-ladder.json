@@ -1,0 +1,747 @@
+{
+	"scenario": "12-theme-ladder",
+	"description": "View, Theme lists Follow the system, then Light, Charcoal, Dark and Afterglow (lightest to darkest) with their hints, then Classic, in that order in the tree; every theme is chosen by action, by the menu and in Preferences, and the main window and the Preferences window are photographed under each.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Menu"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "MenuItem",
+							"name": "View"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "MenuItem",
+							"name": "Theme"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"query": {
+						"query": {
+							"select": {
+								"role": "MenuItemRadio"
+							},
+							"fields": [
+								"name",
+								"state"
+							],
+							"sort": "tree"
+						},
+						"as": "menu"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "theme-menu"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "MenuItemRadio",
+							"name": "Charcoal (neutral grey)"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "after-menu-click"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-charcoal-by-menu"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "system"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "main-system"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-system"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "light"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "main-light"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-light"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "dark"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "main-dark"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-dark"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "afterglow"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "main-afterglow"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-afterglow"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "classic"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "main-classic"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-classic"
+					}
+				},
+				{
+					"call": {
+						"name": "prefs.open",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Preferences",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"assert": {
+						"query": {
+							"select": {
+								"role": "RadioButton",
+								"window": 2
+							},
+							"expect": [
+								{
+									"count": {
+										"eq": 6
+									}
+								},
+								{
+									"named": true
+								}
+							]
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "RadioButton",
+							"name": "Follow the system",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "prefs-system"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "prefs-system",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-behind-prefs-system"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "RadioButton",
+							"name": "Light (warm paper)",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "prefs-light"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "prefs-light",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-behind-prefs-light"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "RadioButton",
+							"name": "Charcoal (neutral grey)",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "prefs-charcoal"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "prefs-charcoal",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-behind-prefs-charcoal"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "RadioButton",
+							"name": "Dark (indigo)",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "prefs-dark"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "prefs-dark",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-behind-prefs-dark"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "RadioButton",
+							"name": "Afterglow (near black)",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "prefs-afterglow"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "prefs-afterglow",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-behind-prefs-afterglow"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "RadioButton",
+							"name": "Classic (navy and gold)",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "prefs-classic"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "prefs-classic",
+						"window": 2
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-behind-prefs-classic"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Done",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "after-menu-click",
+			"path": "theme",
+			"equals": "charcoal"
+		},
+		{
+			"as": "after-menu-click",
+			"path": "active_theme",
+			"equals": "afterglow-charcoal"
+		},
+		{
+			"as": "menu",
+			"path": "nodes.4.name",
+			"equals": "Follow the system"
+		},
+		{
+			"as": "menu",
+			"path": "nodes.5.name",
+			"equals": "Light (warm paper)"
+		},
+		{
+			"as": "menu",
+			"path": "nodes.6.name",
+			"equals": "Charcoal (neutral grey)"
+		},
+		{
+			"as": "menu",
+			"path": "nodes.7.name",
+			"equals": "Dark (indigo)"
+		},
+		{
+			"as": "menu",
+			"path": "nodes.8.name",
+			"equals": "Afterglow (near black)"
+		},
+		{
+			"as": "menu",
+			"path": "nodes.9.name",
+			"equals": "Classic (navy and gold)"
+		},
+		{
+			"as": "menu",
+			"path": "count",
+			"equals": 10
+		},
+		{
+			"as": "main-system",
+			"path": "theme",
+			"equals": "system"
+		},
+		{
+			"as": "main-system",
+			"path": "active_theme",
+			"equals": "afterglow-dark"
+		},
+		{
+			"as": "main-light",
+			"path": "theme",
+			"equals": "light"
+		},
+		{
+			"as": "main-light",
+			"path": "active_theme",
+			"equals": "afterglow-light"
+		},
+		{
+			"as": "main-dark",
+			"path": "theme",
+			"equals": "dark"
+		},
+		{
+			"as": "main-dark",
+			"path": "active_theme",
+			"equals": "afterglow-dark"
+		},
+		{
+			"as": "main-afterglow",
+			"path": "theme",
+			"equals": "afterglow"
+		},
+		{
+			"as": "main-afterglow",
+			"path": "active_theme",
+			"equals": "afterglow"
+		},
+		{
+			"as": "main-classic",
+			"path": "theme",
+			"equals": "classic"
+		},
+		{
+			"as": "main-classic",
+			"path": "active_theme",
+			"equals": "afterglow-classic"
+		},
+		{
+			"as": "prefs-system",
+			"path": "theme",
+			"equals": "system"
+		},
+		{
+			"as": "prefs-system",
+			"path": "active_theme",
+			"equals": "afterglow-dark"
+		},
+		{
+			"as": "prefs-light",
+			"path": "theme",
+			"equals": "light"
+		},
+		{
+			"as": "prefs-light",
+			"path": "active_theme",
+			"equals": "afterglow-light"
+		},
+		{
+			"as": "prefs-charcoal",
+			"path": "theme",
+			"equals": "charcoal"
+		},
+		{
+			"as": "prefs-charcoal",
+			"path": "active_theme",
+			"equals": "afterglow-charcoal"
+		},
+		{
+			"as": "prefs-dark",
+			"path": "theme",
+			"equals": "dark"
+		},
+		{
+			"as": "prefs-dark",
+			"path": "active_theme",
+			"equals": "afterglow-dark"
+		},
+		{
+			"as": "prefs-afterglow",
+			"path": "theme",
+			"equals": "afterglow"
+		},
+		{
+			"as": "prefs-afterglow",
+			"path": "active_theme",
+			"equals": "afterglow"
+		},
+		{
+			"as": "prefs-classic",
+			"path": "theme",
+			"equals": "classic"
+		},
+		{
+			"as": "prefs-classic",
+			"path": "active_theme",
+			"equals": "afterglow-classic"
+		}
+	]
+}

@@ -62,7 +62,7 @@
 					"call": {
 						"name": "theme.set",
 						"params": {
-							"value": "violet"
+							"value": "charcoal"
 						}
 					}
 				},
@@ -78,12 +78,12 @@
 				{
 					"call": {
 						"name": "platen.state",
-						"as": "violet"
+						"as": "charcoal"
 					}
 				},
 				{
 					"screenshot": {
-						"name": "theme-violet"
+						"name": "theme-charcoal"
 					}
 				},
 				{
@@ -160,7 +160,7 @@
 							"expect": [
 								{
 									"count": {
-										"eq": 5
+										"eq": 6
 									}
 								},
 								{
@@ -175,7 +175,7 @@
 						"query": {
 							"select": {
 								"role": "RadioButton",
-								"name": "Dark",
+								"name": "Dark (indigo)",
 								"window": 2
 							},
 							"expect": [
@@ -216,7 +216,7 @@
 						"action": "click",
 						"target": {
 							"role": "RadioButton",
-							"name": "Light",
+							"name": "Light (warm paper)",
 							"window": 2
 						}
 					}
@@ -324,9 +324,9 @@
 			"equals": "light"
 		},
 		{
-			"as": "violet",
+			"as": "charcoal",
 			"path": "theme",
-			"equals": "violet"
+			"equals": "charcoal"
 		},
 		{
 			"as": "dark",
