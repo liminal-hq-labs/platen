@@ -56,7 +56,7 @@ impl ShellText {
 	/// The shaper does not apply Unicode isolates, so a paragraph that starts with [`LTR_ISOLATE`] is shaped as a
 	/// left-to-right paragraph even in a right-to-left locale (G-PLT-S8).
 	fn run_style(text: &str, style: &TextStyle) -> TextStyle {
-		let mut style = style.clone();
+		let mut style = *style;
 		if style.rtl && text.starts_with(LTR_ISOLATE) {
 			style.rtl = false;
 		}

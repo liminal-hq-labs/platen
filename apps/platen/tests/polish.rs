@@ -466,10 +466,9 @@ fn every_golden_picture_has_an_accessibility_tree_beside_it() {
 				.and_then(|name| name.to_str())
 				.and_then(|name| name.split_once('.').map(|(stem, _)| stem))
 				.filter(|_| path.extension().is_some_and(|ext| ext == "png"))
+				&& !path.with_file_name(format!("{stem}.a11y.txt")).exists()
 			{
-				if !path.with_file_name(format!("{stem}.a11y.txt")).exists() {
-					missing.push(path.display().to_string());
-				}
+				missing.push(path.display().to_string());
 			}
 		}
 	}
