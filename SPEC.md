@@ -69,6 +69,8 @@ One window. The settings column is at the start side (left in left-to-right loca
 - A selection is a rectangle on the glass in millimetres with an angle, an output rotation (0°, 90°, 180°, 270°), a tick, and its own adjustments (P6). Selections are drawn by dragging, moved, resized by eight handles, duplicated and removed, by pointer or keyboard, and stay inside the source's area, snapped to the device's step. At most 50.
 - Each ticked selection becomes one output. There is no separate "select all" step. Selections may overlap; each is treated on its own.
 - A selection can be deselected, leaving none active.
+- While a selection is active, the Area section, Size, orientation and Rotate describe it and edit it; with none active they edit the scan area.
+- Removing selections offers Undo (one level) in a toast and with Ctrl+Z. There are at most 50 selections.
 - The Glass view shows the whole area; the Items view shows each selection as it will be saved.
 - Position, size in millimetres, inches or pixels, output pixels and an estimated file size are shown for the active selection.
 - A feeder source has no selections.
