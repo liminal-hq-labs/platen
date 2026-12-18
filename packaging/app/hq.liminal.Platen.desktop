@@ -1,0 +1,16 @@
+# The Platen launcher entry.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[Desktop Entry]
+Type=Application
+Name=Platen
+GenericName=Scanner
+Comment=Scan photos and documents
+Exec=platen
+Icon=hq.liminal.Platen
+Terminal=false
+Categories=Graphics;Scanning;
+Keywords=scan;scanner;photo;document;pdf;sane;
+StartupWMClass=hq.liminal.Platen
