@@ -264,6 +264,7 @@ impl Backend for MockBackend {
 			sheets,
 			feed_limit: None,
 			pages_started: 0,
+			stack_from: 0,
 			control: self.control.clone(),
 			id: device.clone(),
 		}))
@@ -281,6 +282,8 @@ struct MockDevice {
 	/// Set when the control loaded the feeder: the page count at which it runs empty, replacing `sheets`.
 	feed_limit: Option<u32>,
 	pages_started: u32,
+	/// Where the stack in the feeder began: a fresh load gives the same pages again, whatever was scanned before.
+	stack_from: u32,
 	control: MockControl,
 	id: DeviceId,
 }
@@ -417,6 +420,7 @@ impl Device for MockDevice {
 		if kind.is_feeder() {
 			if let Some(sheets) = self.control.take_load(&self.id) {
 				self.feed_limit = Some(self.pages_started + sheets * sides);
+				self.stack_from = self.pages_started;
 			}
 			let limit = self.feed_limit.unwrap_or(self.sheets * sides);
 			if self.pages_started >= limit {
@@ -479,10 +483,11 @@ impl Device for MockDevice {
 			depth,
 			dpi: request.resolution,
 		};
-		let seed = hash(self.options.seed ^ (u64::from(page) * 0x1_0001));
+		let in_stack = page - self.stack_from;
+		let seed = hash(self.options.seed ^ (u64::from(in_stack) * 0x1_0001));
 		// The back of a duplex sheet is the odd page of the pair.
 		let blank =
-			kind == SourceKind::FeederDuplex && page % 2 == 1 && self.control.blank_backs(&self.id);
+			kind == SourceKind::FeederDuplex && in_stack % 2 == 1 && self.control.blank_backs(&self.id);
 		let scene = Scene::new(
 			kind,
 			src.area.width,
