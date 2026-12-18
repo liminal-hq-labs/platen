@@ -9,17 +9,20 @@
 
 use lintel_core::element::Element;
 use lintel_core::geometry::Size;
-use lintel_core::layout::{Align, Dim, Padding, Space, column, row};
+use lintel_core::layout::{Align, Dim, Padding, Space, column, row, stack};
 use lintel_core::region::{Landmark, Region};
-use lintel_widgets::button::Button;
+use lintel_i18n::UiText;
+use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::dropdown::{Dropdown, DropdownOption};
 use lintel_widgets::image_view::{ImageView, Zoom};
+use lintel_widgets::ribbon::RibbonIcon;
 use lintel_widgets::segmented::segmented;
 use lintel_widgets::separator::Separator;
 use lintel_widgets::tooltip::{TooltipContent, tooltip};
 
 use super::options::options;
-use super::parts::{Mark, Surface, ToolButton, panel_ruled};
+use super::panel;
+use super::parts::{Ground, Mark, Surface, ToolButton, panel_ruled};
 use crate::app::Platen;
 use crate::i18n::{Key, keys, t, ui};
 use crate::layout::{Layout, TOOL_STRIP_HEIGHT};
@@ -87,7 +90,7 @@ fn groups(app: &Platen) -> Vec<Group> {
 	];
 	if advanced {
 		groups.push(Group {
-			width: 86.0,
+			width: 172.0,
 			items: vec![
 				Element::from(
 					Dropdown::new(
@@ -96,12 +99,25 @@ fn groups(app: &Platen) -> Vec<Group> {
 							.into_iter()
 							.map(DropdownOption::new),
 					)
-					.selected(Some(app.pick(Pick::Sensitivity)))
+					// The closed value says what it is a value of ("Sensitivity: Normal"); Lintel's dropdown shows the
+					// chosen option's own text, so the closed label is the placeholder (`docs/lintel-gaps.md`).
+					.selected(None)
+					.placeholder(
+						t(keys::PLATEN_PREVIEW_TOOL_SENSITIVITY_VALUE)
+							.arg(
+								"level",
+								options(app, Pick::Sensitivity)
+									.get(app.pick(Pick::Sensitivity))
+									.map(UiText::resolve)
+									.unwrap_or_default(),
+							)
+							.ui(),
+					)
 					.open(app.open_pick == Some(Pick::Sensitivity))
 					.on_open_change(|open| Msg::Open(Pick::Sensitivity, open))
 					.on_select(|index| Msg::Pick(Pick::Sensitivity, index)),
 				)
-				.width(Dim::Px(84.0 * app.text_scale())),
+				.width(Dim::Px(170.0 * app.text_scale())),
 			],
 		});
 	}
@@ -158,13 +174,13 @@ fn groups(app: &Platen) -> Vec<Group> {
 				needs_selection.or(add_reason.filter(|_| has_active)),
 			),
 			tool(
-				Mark::Cross,
+				Mark::Icon(RibbonIcon::Remove),
 				keys::PLATEN_PREVIEW_TOOL_REMOVE,
 				pane(CanvasMsg::Remove),
 				needs_selection,
 			),
 			tool(
-				Mark::CrossAll,
+				Mark::IconAll(RibbonIcon::Remove),
 				keys::PLATEN_PREVIEW_TOOL_REMOVE_ALL,
 				pane(CanvasMsg::RemoveAll),
 				needs_any,
@@ -175,13 +191,13 @@ fn groups(app: &Platen) -> Vec<Group> {
 		width: 60.0,
 		items: vec![
 			tool(
-				Mark::Glyph(ui(keys::PLATEN_PREVIEW_TOOL_ROTATE_LEFT_GLYPH)),
+				Mark::Icon(RibbonIcon::RotateLeft),
 				keys::PLATEN_PREVIEW_TOOL_ROTATE_LEFT,
 				pane(CanvasMsg::Turn(false)),
 				needs_selection,
 			),
 			tool(
-				Mark::Glyph(ui(keys::PLATEN_PREVIEW_TOOL_ROTATE_RIGHT_GLYPH)),
+				Mark::Icon(RibbonIcon::RotateRight),
 				keys::PLATEN_PREVIEW_TOOL_ROTATE_RIGHT,
 				pane(CanvasMsg::Turn(true)),
 				needs_selection,
@@ -195,20 +211,20 @@ fn groups(app: &Platen) -> Vec<Group> {
 			width: 176.0,
 			items: vec![
 				tool(
-					Mark::Minus,
+					Mark::Icon(RibbonIcon::ZoomOut),
 					keys::PLATEN_PREVIEW_TOOL_ZOOM_OUT,
 					pane(CanvasMsg::ZoomOut),
 					None,
 				),
 				level,
 				tool(
-					Mark::Plus,
+					Mark::Icon(RibbonIcon::ZoomIn),
 					keys::PLATEN_PREVIEW_TOOL_ZOOM_IN,
 					pane(CanvasMsg::ZoomIn),
 					None,
 				),
 				tool(
-					Mark::Frame,
+					Mark::Icon(RibbonIcon::ZoomSelection),
 					keys::PLATEN_PREVIEW_TOOL_ZOOM_SELECTION,
 					pane(CanvasMsg::ZoomSelection),
 					zoom_reason,
@@ -332,12 +348,18 @@ fn strip(app: &Platen) -> Element<Msg> {
 	.shrink(0.0)
 }
 
-/// The canvas: the ground with the empty-state text centred on it.
+/// The canvas: the glass, or for a feeder its pages, or the panel for a preview that failed.
 fn canvas(app: &Platen) -> Element<Msg> {
 	if app.view == View::Items {
 		return crate::preview::items::view(app);
 	}
+	if app.form.feeder() {
+		return feeder_pane(app);
+	}
 	let pv = &app.preview;
+	if pv.phase() == Phase::Failed {
+		return failed_panel(app);
+	}
 	let (width, height) = app.glass_mm();
 	let area = app.form.glass();
 	let step = area.step.filter(|step| *step > 0.0).unwrap_or(0.1);
@@ -382,16 +404,79 @@ fn canvas(app: &Platen) -> Element<Msg> {
 				.rows_ready(previewing.then_some(picture.ready()));
 		}
 		None if previewing => {}
-		None => {
-			let text = if pv.phase() == Phase::Failed {
-				keys::PLATEN_PREVIEW_CANVAS_FAILED
-			} else if app.form.feeder() {
-				keys::PLATEN_PREVIEW_CANVAS_EMPTY_FEEDER
-			} else {
-				keys::PLATEN_PREVIEW_CANVAS_EMPTY
-			};
-			viewer = viewer.empty_text(ui(text));
-		}
+		None => viewer = viewer.empty_text(ui(keys::PLATEN_PREVIEW_CANVAS_EMPTY)),
 	}
 	viewer.into()
+}
+
+/// A preview that failed: the panel with the reason in plain words, Try again and Details (P24).
+fn failed_panel(app: &Platen) -> Element<Msg> {
+	let pv = &app.preview;
+	let mut lines = vec![panel::line(ui(pv
+		.reason()
+		.unwrap_or(keys::PLATEN_PREVIEW_FAILED_OTHER)))];
+	if pv.details_open()
+		&& let Some(error) = pv.error()
+	{
+		lines.push(panel::line(
+			t(keys::PLATEN_PREVIEW_FAILED_TECHNICAL)
+				.arg("error", error)
+				.ui(),
+		));
+	}
+	let details = if pv.details_open() {
+		keys::PLATEN_PREVIEW_FAILED_HIDE
+	} else {
+		keys::PLATEN_PREVIEW_FAILED_DETAILS
+	};
+	let buttons = vec![
+		Element::from(
+			Button::new(ui(keys::PLATEN_STATE_ACTION_TRY_AGAIN))
+				.variant(ButtonVariant::Primary)
+				.on_press(Msg::Preview),
+		),
+		Element::from(Button::new(ui(details)).on_press(Msg::Canvas(CanvasMsg::Details))),
+	];
+	let (width, height) = app.glass_mm();
+	panel::on_glass(
+		ui(keys::PLATEN_PREVIEW_CANVAS_NAME),
+		width / height,
+		panel::content(ui(keys::PLATEN_PREVIEW_FAILED_TITLE), lines, buttons),
+	)
+}
+
+/// A feeder has no glass, so no outline: before a scan the instruction, centred; once pages exist the highlighted page
+/// large in the pane, the strip under it (P26).
+fn feeder_pane(app: &Platen) -> Element<Msg> {
+	let name = ui(keys::PLATEN_PREVIEW_CANVAS_NAME);
+	let page = app.job.feeder.as_ref().and_then(|feeder| {
+		let chosen = feeder.selected.iter().next();
+		feeder
+			.pages
+			.iter()
+			.find(|page| Some(lintel_widgets::tile_grid::ItemId::from(page.id.0)) == chosen)
+			.or_else(|| feeder.pages.last())
+			.and_then(|page| page.image())
+	});
+	match page {
+		Some(image) => stack([
+			Element::from(Ground::new(name, 1.0).bare()),
+			column([Element::from(
+				lintel_widgets::picture::Picture::new(image.clone())
+					.label(ui(keys::PLATEN_PREVIEW_PICTURE_NAME)),
+			)
+			.grow(1.0)
+			.min_height(Dim::Px(0.0))])
+			.align(Align::Stretch)
+			.padding(Padding::all(Space::S4)),
+		]),
+		None => panel::bare(
+			name,
+			panel::content(
+				ui(keys::PLATEN_PREVIEW_CANVAS_EMPTY_FEEDER),
+				Vec::new(),
+				Vec::new(),
+			),
+		),
+	}
 }

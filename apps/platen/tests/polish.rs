@@ -275,7 +275,7 @@ fn an_items_tile_says_its_adjustments_and_its_file_and_the_glass_says_the_same()
 	}));
 	rig.settle();
 	let glass: Vec<String> = (1..=2)
-		.map(|i| description_of(&mut rig.ui, &format!("Selection {i} of 2")))
+		.map(|i| description_of(&mut rig.ui, &format!("Item {i} of 2")))
 		.collect();
 	rig.send(Msg::View(View::Items));
 	rig.settle();
@@ -505,7 +505,7 @@ fn the_cursor_says_what_a_pointer_can_do_where_lintel_allows() {
 	// Lintel's own buttons, drop-downs, text fields and section headings name no cursor yet (`docs/lintel-gaps.md`,
 	// G-PLT-S6), so they show the arrow.
 	// Lintel's image viewer: move over the body, a resize arrow on a handle, a hand on the rotate handle.
-	let body = ui.rect_named("Selection 1 of 1");
+	let body = ui.rect_named("Item 1 of 1");
 	let centre = ((body.x0 + body.x1) / 2.0, (body.y0 + body.y1) / 2.0);
 	ui.hover(centre.0, centre.1);
 	ui.pump();

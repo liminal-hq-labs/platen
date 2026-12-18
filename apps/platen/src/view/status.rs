@@ -64,7 +64,12 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 	} else {
 		state
 	};
-	let dot = states::dot(app.state);
+	// A jam needs the person: amber, never the ready green (P25).
+	let dot = if app.job.busy() && app.job.stage == crate::job::Stage::Jammed {
+		crate::view::parts::Dot::Busy
+	} else {
+		states::dot(app.state)
+	};
 	let format = options(app, Pick::Format)[app.pick(Pick::Format)].resolve();
 	let output = t(keys::PLATEN_STATE_STATUS_OUTPUT)
 		.arg("format", format)

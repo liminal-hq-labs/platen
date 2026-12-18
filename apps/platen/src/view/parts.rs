@@ -19,6 +19,8 @@ use lintel_core::widget::{
 use lintel_i18n::UiText;
 use lintel_scene::Shape;
 use lintel_tokens::{Rgba, Scheme, Theme};
+use lintel_widgets::button::paint_glyph;
+use lintel_widgets::ribbon::RibbonIcon;
 
 /// The width of a hairline, in logical pixels.
 const HAIRLINE: f64 = 1.0;
@@ -292,12 +294,25 @@ pub struct Ground {
 	name: UiText,
 	/// The glass's width over its height.
 	aspect: f64,
+	/// Draw the glass's rectangle (not for a state with no glass: no scanner, a feeder).
+	glass: bool,
 }
 
 impl Ground {
 	/// A ground named `name` with the glass at `aspect` (width over height).
 	pub fn new(name: UiText, aspect: f64) -> Ground {
-		Ground { name, aspect }
+		Ground {
+			name,
+			aspect,
+			glass: true,
+		}
+	}
+
+	/// The same ground with no glass drawn on it.
+	#[must_use]
+	pub fn bare(mut self) -> Ground {
+		self.glass = false;
+		self
 	}
 
 	/// The glass's rectangle inside `area`: as large as fits with a margin, centred.
@@ -340,6 +355,9 @@ impl<Msg: 'static> Widget<Msg> for Ground {
 		};
 		let edge = theme.border.default;
 		cx.fill(rect, surround);
+		if !self.glass {
+			return;
+		}
 		let glass_rect = Ground::glass(rect, self.aspect);
 		cx.fill(glass_rect, glass);
 		cx.stroke(
@@ -377,6 +395,10 @@ pub enum Mark {
 	Duplicate,
 	/// A square held by four corner brackets.
 	Frame,
+	/// One of Lintel's 16 px glyphs.
+	Icon(RibbonIcon),
+	/// Lintel's bin with a second one behind it, for "all of them".
+	IconAll(RibbonIcon),
 }
 
 /// A small square button with a mark, for the preview's tool strip. Named by its action, never by its mark.
@@ -522,6 +544,21 @@ impl<Msg> ToolButton<Msg> {
 			path.line_to((x - r, y + r));
 		};
 		match &self.mark {
+			Mark::Icon(icon) => {
+				paint_glyph(cx, *icon, (x - 8.0, y - 8.0), 16.0, ink);
+				return;
+			}
+			Mark::IconAll(icon) => {
+				paint_glyph(cx, *icon, (x - 6.0, y - 8.0), 16.0, ink);
+				paint_glyph(
+					cx,
+					*icon,
+					(x - 10.0, y - 10.0),
+					16.0,
+					Rgba { a: 110, ..ink },
+				);
+				return;
+			}
 			Mark::Glyph(glyph) => {
 				let style = cx.text_style("ui-base");
 				cx.draw_text(&glyph.resolve(), &style, rect, ink, TextAlign::Center);

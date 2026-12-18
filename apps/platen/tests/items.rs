@@ -492,14 +492,10 @@ fn the_empty_state_says_what_to_do() {
 	let _turn = locale_turn();
 	let mut rig = Rig::dark();
 	rig.with_items(0);
+	let text = rig.ui.a11y_text();
+	assert!(text.contains("No items yet."), "{text}");
 	assert!(
-		rig.ui
-			.names()
-			.iter()
-			.any(|name| name == "No items yet. Preview, then detect or draw an item.")
-			|| rig
-				.ui
-				.a11y_text()
-				.contains("No items yet. Preview, then detect or draw an item.")
+		text.contains("Preview, then detect or draw an item."),
+		"{text}"
 	);
 }

@@ -7,6 +7,14 @@
 "platen.job.scan" = "Scan"
 # translator: {folder} is the name of the folder the file will be saved in; it is data.
 "platen.job.summary" = "Scan the whole glass to {folder}"
+# translator: {folder} is the name of the folder the pages will be saved in; it is data.
+"platen.job.summary.feeder" = "Scan the feeder to {folder}"
+# The line under Scan says why Scan is off.
+"platen.job.reason.no-scanner" = "Choose a scanner first"
+"platen.job.reason.not-responding" = "The scanner is not responding"
+"platen.job.reason.busy" = "Another program is using the scanner"
+"platen.job.reason.denied" = "Platen is not allowed to use the scanner"
+"platen.job.reason.name" = "Fix the file name first"
 "platen.job.cancel" = "Cancel"
 "platen.job.cancelling" = "Cancelling…"
 # translator: {percent} is how much of the preview has been scanned, a whole number.

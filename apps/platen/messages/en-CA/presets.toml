@@ -5,14 +5,34 @@
 
 # translator: the sentence after a preset was applied and everything fitted; {name} is the preset's name.
 "platen.presets.applied" = "Applied '{name}'."
-# translator: after applying a preset that asked for settings this scanner lacks; {name} is the preset, {skipped} the list of settings left as they were.
-"platen.presets.applied.skipped" = "Applied '{name}'. Skipped: {skipped}."
-# translator: after applying a preset whose values were moved to the nearest this scanner has; {changed} is that list.
-"platen.presets.applied.changed" = "Applied '{name}'. Changed: {changed}."
-# translator: after applying a preset where some settings were skipped and others changed.
-"platen.presets.applied.both" = "Applied '{name}'. Skipped: {skipped}. Changed: {changed}."
-# translator: one item of the Skipped list; {setting} is a setting's name such as "Scan both sides".
-"platen.presets.skipped.item" = "{setting} (not available on this scanner)"
+# translator: the start of the toast after a preset was applied and some of it was skipped or changed; {name} is the preset.
+"platen.presets.applied.lead" = "Applied '{name}'."
+"platen.presets.toast.skipped.one" = "1 setting was skipped."
+# translator: {count} is how many settings were left as they were, at least 2.
+"platen.presets.toast.skipped.many" = "{count} settings were skipped."
+"platen.presets.toast.changed.one" = "1 value was moved to the nearest this scanner has."
+# translator: {count} is how many values were moved to the nearest the scanner has, at least 2.
+"platen.presets.toast.changed.many" = "{count} values were moved to the nearest this scanner has."
+# translator: the note under the Preset row; {list} is what the scanner lacks, such as "document feeder or two-sided scanning".
+# translator: the same when exactly one setting was left as it was.
+"platen.presets.note.skipped.one" = "This scanner has no {list}, so that was left as it was."
+"platen.presets.note.skipped" = "This scanner has no {list}, so those were left as they were."
+# translator: the note under the Preset row; {changed} is a list such as "Resolution (1200 dpi changed to 600 dpi)".
+"platen.presets.note.changed" = "To fit this scanner: {changed}."
+# translator: what the scanner lacks, for the note's list; {wanted} is the value the preset asked for, in lower case (for example "document feeder").
+"platen.presets.lacks.source" = "{wanted}"
+"platen.presets.lacks.duplex" = "two-sided scanning"
+# translator: {wanted} is a colour mode in lower case.
+"platen.presets.lacks.colour" = "{wanted} mode"
+# translator: {wanted} is a paper size in lower case.
+"platen.presets.lacks.size" = "{wanted} size"
+"platen.presets.lacks.depth" = "this bit depth"
+"platen.presets.lacks.resolution" = "this resolution"
+"platen.presets.lacks.format" = "this file format"
+# translator: what goes between all but the last two items of a spoken list.
+"platen.presets.list.separator.plain" = ", "
+# translator: what goes before the last item of a list.
+"platen.presets.list.or" = " or "
 # translator: one item of the Changed list; {setting} is a setting's name, {from} what the preset asked for and {to} what the scanner has.
 "platen.presets.changed.item" = "{setting} ({from} changed to {to})"
 # translator: what goes between the items of a list of settings.

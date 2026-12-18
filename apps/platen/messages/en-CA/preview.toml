@@ -9,22 +9,22 @@
 "platen.preview.tool.detect" = "Detect items"
 "platen.preview.tool.detect.reason" = "Choose Preview first, then detect items."
 "platen.preview.tool.sensitivity" = "Sensitivity"
+# translator: what the closed detection dropdown shows; {level} is Low, Normal or High.
+"platen.preview.tool.sensitivity.value" = "Sensitivity: {level}"
 "platen.preview.sensitivity.low" = "Low"
 "platen.preview.sensitivity.normal" = "Normal"
 "platen.preview.sensitivity.high" = "High"
-"platen.preview.tool.add" = "Add selection"
-"platen.preview.tool.duplicate" = "Duplicate selection"
-"platen.preview.tool.remove" = "Remove selection"
-"platen.preview.tool.remove-all" = "Remove all selections"
+"platen.preview.tool.add" = "Add item"
+"platen.preview.tool.duplicate" = "Duplicate item"
+"platen.preview.tool.remove" = "Remove item"
+"platen.preview.tool.remove-all" = "Remove all items"
 "platen.preview.tool.rotate-left" = "Rotate left"
-"platen.preview.tool.rotate-left.glyph" = "↺"
 "platen.preview.tool.rotate-right" = "Rotate right"
-"platen.preview.tool.rotate-right.glyph" = "↻"
 "platen.preview.tool.zoom-out" = "Zoom out"
 "platen.preview.tool.zoom-in" = "Zoom in"
 "platen.preview.tool.zoom-level" = "Zoom level"
-"platen.preview.tool.zoom-selection" = "Zoom to selection"
-"platen.preview.tool.no-selection" = "There is no selection yet."
+"platen.preview.tool.zoom-selection" = "Zoom to item"
+"platen.preview.tool.no-selection" = "There is no item yet."
 "platen.preview.zoom.fit" = "Fit"
 "platen.preview.zoom.fill" = "Fill"
 "platen.preview.zoom.50" = "50%"
@@ -33,16 +33,27 @@
 "platen.preview.zoom.400" = "400%"
 "platen.preview.canvas.name" = "Preview"
 "platen.preview.canvas.empty" = "Put something on the glass, then choose Preview."
-"platen.preview.items.empty" = "No items yet. Preview, then detect or draw an item."
+"platen.preview.items.empty.title" = "No items yet."
+"platen.preview.items.empty.body" = "Preview, then detect or draw an item."
 "platen.preview.readout.whole" = "Whole glass"
+"platen.preview.readout.sheet" = "Sheet"
 # translator: {width} and {height} are lengths in the unit {unit} (mm, in or px).
 "platen.preview.readout.size" = "{width} × {height} {unit}"
 "platen.preview.readout.pixels" = "{width} × {height} px"
-"platen.preview.canvas.failed" = "The preview could not be finished. Choose Preview to try again."
+"platen.preview.failed.title" = "The preview could not be finished."
+"platen.preview.failed.cover" = "The scanner's cover is open. Close it and try again."
+"platen.preview.failed.busy" = "Another program is using the scanner."
+"platen.preview.failed.offline" = "The scanner is not responding. Check that it is on and connected."
+"platen.preview.failed.memory" = "The computer ran out of memory. Try a lower resolution."
+"platen.preview.failed.other" = "The scanner reported a problem."
+"platen.preview.failed.details" = "Details"
+"platen.preview.failed.hide" = "Hide details"
+# translator: {error} is the scanner's own technical message, in English; data.
+"platen.preview.failed.technical" = "Technical details: {error}"
 "platen.preview.picture.name" = "Preview scan"
-"platen.preview.selections.name" = "Selections"
-# translator: {index} is the selection's number and {count} how many there are, for example "Selection 2 of 3".
-"platen.preview.selection.name" = "Selection {index} of {count}"
+"platen.preview.selections.name" = "Items"
+# translator: {index} is the selection's number and {count} how many there are, for example "Item 2 of 3".
+"platen.preview.selection.name" = "Item {index} of {count}"
 # translator: spoken description of a selection. {x} and {y} are its distance from the glass's corner, {width} and {height} its size, all in {unit} (millimetres, inches or pixels, written out); {state} is "included" or "not included".
 "platen.preview.selection.description" = "{x} by {y} {unit} from the corner, {width} by {height} {unit}, {state}"
 "platen.preview.selection.included" = "included"
@@ -51,23 +62,31 @@
 "platen.preview.unit.in" = "inches"
 "platen.preview.unit.px" = "pixels"
 "platen.preview.tool.previewing" = "Wait for the preview to finish."
-"platen.preview.tool.limit" = "There are already 50 selections."
+"platen.preview.tool.limit" = "There are already 50 items."
 # translator: {percent} is a zoom level that is not in the list, for example "125%".
 "platen.preview.zoom.custom" = "{percent}%"
 # translator: {index} is the selection's number and {count} how many there are.
-"platen.preview.readout.selection" = "Selection {index} of {count}"
+"platen.preview.readout.selection" = "Item {index} of {count}"
 # translator: {x} and {y} are distances from the glass's top start corner, in the chosen unit.
 "platen.preview.readout.position" = "X {x}  Y {y}"
 # translator: {size} is a file size such as "6 MB".
 "platen.preview.readout.estimate" = "about {size}"
-# translator: {count} is the most selections there can be.
-"platen.preview.readout.limit" = "At most {count} selections"
+# translator: {count} is the most items there can be.
+"platen.preview.readout.limit" = "At most {count} items"
 # translator: {x} and {y} are the pointer's distances from the glass's corner, in the chosen unit.
 "platen.preview.readout.pointer" = "Pointer X {x}  Y {y}"
-"platen.preview.toast.removed" = "Selection removed"
+"platen.preview.toast.removed" = "Item removed"
 "platen.preview.toast.undo" = "Undo"
 "platen.preview.toast.found.none" = "No items found"
 "platen.preview.toast.found.one" = "1 item found"
 # translator: {count} is how many items detection found, at least 2.
 "platen.preview.toast.found.many" = "{count} items found"
 "platen.preview.tool.detecting" = "Looking for items…"
+# The adjustment badge in words, on a tile's caption and in the marquee chip's tooltip.
+"platen.preview.badge.auto" = "Auto"
+"platen.preview.badge.auto.one" = "Auto, 1 change"
+# translator: {count} is how many values were set by hand on top of Auto, at least 2.
+"platen.preview.badge.auto.many" = "Auto, {count} changes"
+"platen.preview.badge.manual" = "Manual"
+# translator: the line under an item's picture; {index} is its number and {tag} says how it is adjusted: "Auto", "Auto, 1 change" or "Manual".
+"platen.preview.tile.caption.tagged" = "Item {index} · {tag}"

@@ -37,13 +37,14 @@ pub fn menus(app: &Platen) -> Menus<Msg> {
 		.with_shortcuts(window_shortcuts())
 }
 
-/// The app menu button: the app's icon and name, as GNOME and Windows apps show their menu.
+/// The app menu button: the app's icon alone. The title bar already says "Platen" in the middle, and the button keeps
+/// the name for assistive technology (P31).
 pub fn app_button(menus: &Menus<Msg>) -> Element<Msg> {
 	match crate::view::icon::title_icon() {
 		Some(icon) => menus.app_button_branded(
 			ui(keys::PLATEN_APP_MENU_BUTTON),
 			AppButtonMark::Picture(icon),
-			ui(keys::PLATEN_APP_TITLE),
+			lintel_i18n::UiText::data(""),
 		),
 		None => menus.app_button(ui(keys::PLATEN_APP_MENU_BUTTON)),
 	}

@@ -39,7 +39,7 @@ use super::pipeline::{Spec, Summary, Thumb, Work, thumbnail_to};
 use super::plan::{AdjustPlan, Plan, PlanInput};
 use super::{Stage, pipeline::JobMsg};
 use crate::app::Platen;
-use crate::i18n::{keys, t, ui};
+use crate::i18n::{keys, ui};
 use crate::msg::Msg;
 
 /// Whether the all-in-one file is written as soon as the scan ends, with the pages in the order scanned, instead of waiting
@@ -682,21 +682,16 @@ impl Platen {
 				if SAVE_AT_END && !cancelled && self.job.error.is_none() {
 					return Ok(self.save_pages());
 				}
-				let text = if let Some(_error) = &self.job.error {
-					ui(keys::PLATEN_JOB_ERROR)
-				} else if count == 1 {
-					ui(keys::PLATEN_JOB_FEEDER_HELD_ONE)
-				} else {
-					t(keys::PLATEN_JOB_FEEDER_HELD).arg("count", count).ui()
-				};
-				let tone = if self.job.error.is_some() {
-					ToastTone::Error
-				} else {
-					ToastTone::Info
-				};
 				if let Some(old) = self.job.toast.take() {
 					self.toasts.dismiss(old);
 				}
+				// The strip of waiting pages is the message; a toast repeating it only covers the picture (P19).
+				if self.job.error.is_none() {
+					return Ok(lintel_core::task::Task::none());
+				}
+				let _ = count;
+				let text = ui(keys::PLATEN_JOB_ERROR);
+				let tone = ToastTone::Error;
 				let (id, announce) = self.toasts.push(Toast::new(tone, text));
 				self.job.toast = Some(id);
 				Ok(announce)

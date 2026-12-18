@@ -567,7 +567,7 @@
 		{
 			"as": "flatbed-after",
 			"path": "presets.note",
-			"equals": "Applied 'Office pages'. Skipped: Source: Document feeder (not available on this scanner); Scan both sides (not available on this scanner)."
+			"equals": "This scanner has no document feeder or two-sided scanning, so those were left as they were."
 		},
 		{
 			"as": "flatbed-after",
@@ -587,7 +587,7 @@
 		{
 			"as": "film-after",
 			"path": "presets.note",
-			"equals": "Applied 'Office pages'. Skipped: Source: Document feeder (not available on this scanner); Scan both sides (not available on this scanner)."
+			"equals": "This scanner has no document feeder or two-sided scanning, so those were left as they were."
 		},
 		{
 			"as": "office-again",
