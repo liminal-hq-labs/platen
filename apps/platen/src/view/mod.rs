@@ -44,8 +44,10 @@ pub const STYLE: ControlsStyle = if cfg!(windows) {
 
 /// The title bar's window button style for this platform.
 fn title_bar(app: &Platen, start: Element<Msg>) -> Element<Msg> {
+	// The centre of the bar is for the document or instance name, which for Platen is the scanner that is open. With none
+	// it stays empty: the app's name is on the app menu button (owner decision 42).
 	let bar = TitleBar::new()
-		.title(ui(keys::PLATEN_APP_TITLE))
+		.title(app.instance_name().map_or_else(|| UiText::data(String::new()), UiText::data))
 		.appearance(&app.appearance)
 		.controls_style(STYLE)
 		.title_align(TitleAlign::Center)

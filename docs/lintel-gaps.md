@@ -176,6 +176,7 @@ No phase is hard-blocked. The honest cost of not waiting is app-local widget cod
 - **G-PLT-31c: centred paragraphs.** `Label` and `PaintCx::draw_text` align every line of a wrapped paragraph to the start whatever the `TextAlign` says (the alignment argument only places the block). Platen's state panel breaks its lines itself. Ask: text style with an alignment, or `Label::align`.
 - **G-PLT-31d: icons.** There is no bin with lines (Remove all), so Remove all draws two bins. A dropdown shows the chosen option's own text, so "Sensitivity: Normal" is the placeholder with nothing selected, and the open list shows no tick on the current level. Ask: `RibbonIcon::RemoveAll`; `Dropdown::display(UiText)`.
 - **G-PLT-31e: no start-up hook.** The runtime tells the app the appearance only when it differs from `Appearance::default()` (`Runtime::take_appearance`), so an app that starts its work in `appearance_changed` never starts on a desktop with no settings portal. Platen sends the shell one appearance a millionth of a text scale off the default from its first layout. Ask: tell the app the first appearance always, or add `App::started`.
+
 ## Found by WP-PLT-30
 
 - **G-PLT-S9: a text tone for `TextField` and `NumberField`.** The text is always `text.primary`, so a number Auto supplied cannot be drawn muted. Platen lays a 45% wash of the column's colour over such a field (`widgets/wash.rs`), which also dims its border. Ask: a `tone` (or a `muted` flag) on the field.

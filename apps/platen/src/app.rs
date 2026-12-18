@@ -546,6 +546,15 @@ impl Platen {
 		self.form.glass_px()
 	}
 
+	/// The name of this window's instance: the open scanner. Platen has no documents, and one window per scanner is how a
+	/// second window would be told apart. `None` before a scanner is open, and then the window's title falls back to the
+	/// app's name (owner decision 42).
+	pub fn instance_name(&self) -> Option<String> {
+		self.device
+			.and_then(|index| self.devices.get(index))
+			.map(backend::display_name)
+	}
+
 	/// The scanner's name as shown, when one is open or was and is missed.
 	pub fn scanner_name(&self) -> Option<String> {
 		self.device
@@ -1344,8 +1353,10 @@ impl App for Platen {
 		crate::view::window(self)
 	}
 
+	/// The window's title for the task bar and Alt+Tab: the instance name when there is one, else the app's name.
 	fn title(&self) -> UiText {
-		ui(keys::PLATEN_APP_TITLE)
+		self.instance_name()
+			.map_or_else(|| ui(keys::PLATEN_APP_TITLE), UiText::data)
 	}
 
 	/// How many times what the previews draw has changed (a picture installed or let go): the end-to-end runs and the latency
