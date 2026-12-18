@@ -24,9 +24,9 @@
 			"wait_for": {
 				"condition": {
 					"node": {
-						"role": "ComboBox",
-						"name": "Scanner",
-						"value": "Platen Mock Flatbed"
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
 					},
 					"state": "present"
 				},

@@ -55,6 +55,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 - `steps` are `lintel_batch` steps (`call`, `act`, `wait_for`, `assert`, `query`, `screenshot`). `phases` (a list of `{"steps"}`) split a scenario into several batch calls on one session.
 - `expect` checks the result of a `call` step that has an `as`, by a dotted path (`preview.selections.0.w`), with `equals`, `min` or `max`. This is how the model, which is not on screen, is checked.
 - `status: "pending"` marks a scenario written ahead of its package. It has `pending_reason` and `intended_steps` and is listed, not run.
+- Wait for the scanner with a `wait_for` on the status line (`Status`, name contains `Ready`), not on the Scanner dropdown's value: the name appears while the scanner is still opening.
 - A batch cannot wait for work that needs the app's event loop, so opening a window (Preferences) and closing it are separate phases.
 
 ## The scenarios
