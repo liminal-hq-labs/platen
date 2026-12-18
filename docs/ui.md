@@ -64,7 +64,7 @@ Labels sit above their controls (the column is narrow and translations run long)
 | # | Control | Widget | Default | Vis. | Behaviour |
 |---|---|---|---|---|---|
 | H1 | Scanner | `Dropdown` with a refresh icon `Button` beside it | The last scanner used, if found; else the only one found; else empty | B | Lists found scanners by name with a connection hint ("Network", "USB"). The last entry is "Choose scanner…", which opens the chooser dialog. Refresh searches again. A 6 px status dot before the name: green ready, amber busy, red offline |
-| H2 | Preset | `Dropdown` with a "Save…" icon `Button` | "Last used" | A (B from P8) | "Last used", "Photo defaults", "Document defaults", then saved presets, then "Manage presets…". Choosing one applies every setting that the current scanner supports and lists what it could not apply in a toast |
+| H2 | Preset | `Dropdown` with a "Save…" `Button` (and an "Update" button while a saved preset is applied and the form has moved from it) | "Last used" | A (B from P8) | "Last used", "Photo defaults", "Document defaults", then saved presets, then "Manage presets…" (no divider: PLT-304). Choosing one applies every setting that the current scanner supports and lists what it skipped or changed in a toast and a note under the row until the next edit (PLT-301). The applied entry reads "Name (changed)" once the form differs. Save… opens the Save preset window (name, "Include the destination folder"; Replace for a name in use). Manage presets… opens the Manage window (rename, duplicate, delete with Undo). Presets are global files in `presets/`; "Last used" puts back the settings from before the last preset |
 | H3 | Detail | `segmented`: Basic · Advanced | Basic | B | Switches the depth. The choice persists |
 
 ### Section "Scan"
@@ -761,6 +761,7 @@ Parts: `.label`, `.hint`, `.tooltip`, `.title`, `.body`, `.action`, `.a11y` (a n
 
 A custom dialog ("Preferences", 560 × 800). Built so far (WP-PLT-25, WP-PLT-27, PLT-151, PLT-156 and PLT-200 to PLT-206): one page with theme (Follow the system, Light, Charcoal, Dark, Afterglow, Classic), the active theme, the colour override (applied or why not, and Reset), default destination folder (`FilePicker`), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
 
+- **Presets** (built, WP-PLT-20): the first four saved names, read-only, and Manage presets….
 - **General**: theme (System · the ladder · Classic); units (mm · in); start in (Basic · Advanced); ask before quitting during a scan.
 - **Saving**: default destination (`FilePicker`); default template; digits; open folder after scanning.
 - **Preview**: preview resolution (Automatic · 50 · 75 · 100 · 150 dpi); detect items after preview (on); keep the last preview between runs (on); show adjustments in the preview (on).

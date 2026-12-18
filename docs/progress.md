@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-20: presets and per-scanner profiles (2026-12-18)
+
+**Done.** Named presets end to end: the Preset dropdown (Last used, Photo and Document defaults, the saved presets, Manage presets…), the Save window (name checks, Replace for a name in use, "Include the destination folder"), the Manage window (rename, duplicate, delete with Undo), an Update button while a saved preset is applied and changed, "(changed)" on the dropdown, the app menu's Presets submenu and a read-only list in Preferences. Applying a preset to a scanner that lacks a setting skips or nearest-fits it and lists exactly what, in a toast and a note under the row (PLT-301). Per-scanner profiles now keep the default adjustments, and a scanner with no file of its own starts from `last-used.toml` (PLT-305). Presets are TOML files in `presets/` with `version`, unknown keys ignored and missing keys defaulted (PLT-300 to PLT-302). The runner gained `"restart": true` phases (PLT-308).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-20/` (README there). `tests/presets.rs` and goldens under `tests/golden/presets/` (dark, light, en-XA, ar-XB); scenarios 24-presets-save-apply, 25-presets-skipped-on-other-scanner and 26-presets-persist-restart.
+
+**Found.** The default adjustments were never saved per scanner (a Document file restored a Photo's defaults); a scanner saved on its feeder came back with "Some saved settings did not fit this scanner" because the settings' source was compared before it was updated; both fixed. Lintel's dropdown has no divider (PLT-304); dialog windows are numbered upward in a driven session (PLT-309).
+
+**Not verified.** Export and import (left out, PLT-307); the dialogs with a screen reader; a real scanner; the Save window's focus on the name field when it opens (the default button has it).
+
+**Next.** Basic detail still hides the Preset row (ui.md H2 "B from P8"): the owner's call whether Basic shows it.
+
 ## WP-PLT-8: Items view on the tile grid (2026-12-18)
 
 **Done.** The Items view is Lintel's `TileGrid`: one tile per selection with the render worker's adjusted Items picture, caption "Item n", the output size in millimetres, a tick (the scan tick), Rotate and Remove buttons, and the adjustment badge slot (`adjustment_badge`, empty until WP-PLT-24). A click selects and activates, Space or a click on the tick flips the tick, Enter or a double-click opens Glass fitted to the selection, Delete and Remove take it away with the Undo toast. Not reorderable (PLT-263). `tests/items.rs` and scenario `20-items-view`.
