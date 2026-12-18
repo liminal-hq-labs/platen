@@ -42,10 +42,11 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-18 | Juniper | WP-UIK-30 Afterglow ladder, Charcoal, system mapping and theme overrides (Lintel part) | Lintel `feat/themes` (parent `feat/slider`) | running |
 | 2026-12-18 | Fennick | WP-PLT-10 scanner chooser and device states, SetAuto wiring, status bar width fix | `feat/chooser` | running |
 | 2026-12-18 | Fennick | WP-PLT-26 drive hook, MCP registration, end-to-end scenarios | `feat/drive` | merged locally (gate re-run by the orchestrator: both exit 0; 5 scenarios pass, 2 pending) |
 | 2026-12-18 | Fennick | WP-PLT-25 theme menu and Preferences dialog | `feat/prefs` | merged locally (gate re-run by the orchestrator: both exit 0) |
-| 2026-12-18 | Juniper | WP-UIK-25 Lintel slider | Lintel `feat/slider` (parent `feat/icon-buttons`) | running |
+| 2026-12-18 | Juniper | WP-UIK-25 Lintel slider | Lintel `feat/slider` (PR #12, stack #3) | merged locally; binary growth 37 KB against a 30 KB budget, accepted |
 | 2026-12-18 | Fennick | Finish WP-PLT-6/7 preview (the earlier Fennick was stopped mid-way; continues its uncommitted work) | `feat/preview` | merged locally (gate re-run by the orchestrator: both exit 0) |
 | 2026-12-12 | Juniper | WP-UIK-22 Lintel icon buttons, canvas glyphs and toolbar | Lintel `feat/icon-buttons` (PR #11, stack #3) | merged locally; glyph budget exceeded 40 KB (85 KB), owner decision |
 | 2026-12-12 | Juniper | WP-UIK-24 Lintel collapsible section and split pane | Lintel `feat/section-split` (PR #10, stack #3) | merged locally |
