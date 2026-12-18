@@ -1,0 +1,791 @@
+{
+	"scenario": "27-focus-order",
+	"description": "Keyboard walk (WP-PLT-21): from the title bar's Menu button in Advanced with a preview and two selections (the second active), Tab 79 times and Shift+Tab 79 times, recording the focused node each time (the dump is written beside the pictures). Settings column top to bottom (Adjustments: Editing scope, Before, More, levels numbers, Auto, sliders and values), then the Preview and Scan buttons, the preview toolbar, the canvas, Units, the status bar, and round to Menu again, no node twice in a cycle. Escape closes Save preset (opened by its button) and Keyboard shortcuts (opened by the app menu and by F1) and the focus returns to the control that opened them.",
+	"status": "ready",
+	"timeout_ms": 240000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"display": "xvfb",
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "preview.start",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "3 items found",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "selection.none",
+						"params": {}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Dismiss"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Dismiss",
+								"match": "exact",
+								"role": "Button"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "selection.add",
+						"params": {}
+					}
+				},
+				{
+					"call": {
+						"name": "selection.add",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "before-walk"
+					}
+				},
+				{
+					"act": {
+						"action": "focus",
+						"target": {
+							"role": "Button",
+							"name": "Menu"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"query": {
+						"query": {
+							"select": {
+								"state": {
+									"focused": true
+								}
+							},
+							"fields": [
+								"role",
+								"name",
+								"path"
+							]
+						},
+						"as": "tab-forward"
+					}
+				},
+				{
+					"repeat": {
+						"times": 40,
+						"do": [
+							{
+								"keys": {
+									"action": "press",
+									"key": "Tab"
+								}
+							},
+							{
+								"query": {
+									"query": {
+										"select": {
+											"state": {
+												"focused": true
+											}
+										},
+										"fields": [
+											"role",
+											"name",
+											"path"
+										]
+									},
+									"as": "tab-forward"
+								}
+							}
+						]
+					}
+				},
+				{
+					"repeat": {
+						"times": 37,
+						"do": [
+							{
+								"keys": {
+									"action": "press",
+									"key": "Tab"
+								}
+							},
+							{
+								"query": {
+									"query": {
+										"select": {
+											"state": {
+												"focused": true
+											}
+										},
+										"fields": [
+											"role",
+											"name",
+											"path"
+										]
+									},
+									"as": "tab-forward"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "focus",
+						"target": {
+							"role": "Button",
+							"name": "Menu"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"query": {
+						"query": {
+							"select": {
+								"state": {
+									"focused": true
+								}
+							},
+							"fields": [
+								"role",
+								"name",
+								"path"
+							]
+						},
+						"as": "tab-back"
+					}
+				},
+				{
+					"repeat": {
+						"times": 40,
+						"do": [
+							{
+								"keys": {
+									"action": "press",
+									"key": "Tab",
+									"modifiers": [
+										"shift"
+									]
+								}
+							},
+							{
+								"query": {
+									"query": {
+										"select": {
+											"state": {
+												"focused": true
+											}
+										},
+										"fields": [
+											"role",
+											"name",
+											"path"
+										]
+									},
+									"as": "tab-back"
+								}
+							}
+						]
+					}
+				},
+				{
+					"repeat": {
+						"times": 38,
+						"do": [
+							{
+								"keys": {
+									"action": "press",
+									"key": "Tab",
+									"modifiers": [
+										"shift"
+									]
+								}
+							},
+							{
+								"query": {
+									"query": {
+										"select": {
+											"state": {
+												"focused": true
+											}
+										},
+										"fields": [
+											"role",
+											"name",
+											"path"
+										]
+									},
+									"as": "tab-back"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Save preset"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Save preset",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 8000
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Escape",
+						"window": 2
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 800
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"query": {
+						"query": {
+							"select": {
+								"state": {
+									"focused": true
+								}
+							},
+							"fields": [
+								"role",
+								"name",
+								"path"
+							]
+						},
+						"as": "after-save-preset-escape"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Menu"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "MenuItem",
+							"name": "View"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "MenuItem",
+							"name": "Keyboard shortcuts",
+							"match": "contains"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Keyboard shortcuts",
+								"window": 3
+							},
+							"state": "present"
+						},
+						"timeout_ms": 8000
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Escape",
+						"window": 3
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 800
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"query": {
+						"query": {
+							"select": {
+								"state": {
+									"focused": true
+								}
+							},
+							"fields": [
+								"role",
+								"name",
+								"path"
+							]
+						},
+						"as": "after-menu-shortcuts-escape"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "focus",
+						"target": {
+							"role": "ComboBox",
+							"name": "Resolution"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "F1"
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Keyboard shortcuts",
+								"window": 4
+							},
+							"state": "present"
+						},
+						"timeout_ms": 8000
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Escape",
+						"window": 4
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 800
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"query": {
+						"query": {
+							"select": {
+								"state": {
+									"focused": true
+								}
+							},
+							"fields": [
+								"role",
+								"name",
+								"path"
+							]
+						},
+						"as": "after-f1-escape"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "tab-forward",
+			"path": "nodes.0.path",
+			"sequence": [
+				"TitleBar/Button \"Menu\"",
+				"TitleBar/Group \"Window controls\"/Button \"Close\"",
+				"sidebar/ComboBox \"Scanner\"",
+				"sidebar/Button \"Refresh scanners\"",
+				"sidebar/ComboBox \"Preset\"",
+				"sidebar/Button \"Save preset\"",
+				"sidebar/TabList \"Detail\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Scan\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/TabList \"Kind\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/TabList \"Colour\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/ComboBox \"Bit depth\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/ComboBox \"Resolution\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Area\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/ComboBox \"Size\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"X\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"Y\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"Width\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"Height\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/ComboBox \"Units\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/CheckBox \"Lock proportions\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TabList \"Rotate\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/Switch \"Straighten\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Adjustments\"",
+				"sidebar/ScrollView \"Settings\"/Switch \"Show\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Editing\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Button \"Hold to compare with the unadjusted picture\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"More\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Black point value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Midtone value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"White point value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Switch \"Auto · 36 · 0.70 · 237\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Brightness\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Brightness value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Contrast\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Contrast value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Saturation\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Saturation value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Gamma\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Gamma value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Sharpen\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Reduce print pattern\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Remove dust\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Fix backlighting\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Remove background\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Switch \"Restore faded colour\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Output\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/ComboBox \"Format\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"Quality\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Switch \"Embed colour profile\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"File name\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Button \"Insert token\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"Next number\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/ComboBox \"Digits\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"Save to\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Button \"Browse…\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/ComboBox \"Recent folders\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Button \"Reset to the default folder\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Switch \"Open folder after scanning\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Scanner options\"",
+				"sidebar/Button \"Preview\"",
+				"sidebar/Button \"Scan\"",
+				"content/TabList \"View\"",
+				"content/Button \"Detect items\"",
+				"content/ComboBox \"Sensitivity\"",
+				"content/Button \"Add selection\"",
+				"content/Button \"Duplicate selection\"",
+				"content/Button \"Remove selection\"",
+				"content/Button \"Remove all selections\"",
+				"content/Button \"Rotate left\"",
+				"content/Button \"Rotate right\"",
+				"content/Button \"Zoom out\"",
+				"content/ComboBox \"Zoom level\"",
+				"content/Button \"Zoom in\"",
+				"content/Button \"Zoom to selection\"",
+				"content/Group \"Preview\"",
+				"content/ComboBox \"Units\"",
+				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
+				"TitleBar/Button \"Menu\""
+			]
+		},
+		{
+			"as": "tab-back",
+			"path": "nodes.0.path",
+			"sequence": [
+				"TitleBar/Button \"Menu\"",
+				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
+				"content/ComboBox \"Units\"",
+				"content/Group \"Preview\"",
+				"content/Group \"Preview\"",
+				"content/Button \"Zoom to selection\"",
+				"content/Button \"Zoom in\"",
+				"content/ComboBox \"Zoom level\"",
+				"content/Button \"Zoom out\"",
+				"content/Button \"Rotate right\"",
+				"content/Button \"Rotate left\"",
+				"content/Button \"Remove all selections\"",
+				"content/Button \"Remove selection\"",
+				"content/Button \"Duplicate selection\"",
+				"content/Button \"Add selection\"",
+				"content/ComboBox \"Sensitivity\"",
+				"content/Button \"Detect items\"",
+				"content/TabList \"View\"",
+				"sidebar/Button \"Scan\"",
+				"sidebar/Button \"Preview\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Scanner options\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Switch \"Open folder after scanning\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Button \"Reset to the default folder\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/ComboBox \"Recent folders\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Button \"Browse…\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"Save to\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/ComboBox \"Digits\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"Next number\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Button \"Insert token\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"File name\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/Switch \"Embed colour profile\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/TextInput \"Quality\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Output\"/ComboBox \"Format\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Output\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Switch \"Restore faded colour\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Remove background\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Fix backlighting\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Remove dust\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Reduce print pattern\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Sharpen\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Gamma value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Gamma\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Saturation value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Saturation\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Contrast value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Contrast\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Brightness value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Slider \"Brightness\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Switch \"Auto · 36 · 0.70 · 237\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"White point value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Midtone value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/SpinButton \"Black point value\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"More\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/Button \"Hold to compare with the unadjusted picture\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Adjustments\"/ComboBox \"Editing\"",
+				"sidebar/ScrollView \"Settings\"/Switch \"Show\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Adjustments\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/Switch \"Straighten\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TabList \"Rotate\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/CheckBox \"Lock proportions\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/ComboBox \"Units\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"Height\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"Width\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"Y\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/TextInput \"X\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Area\"/ComboBox \"Size\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Area\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/ComboBox \"Resolution\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/ComboBox \"Bit depth\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/TabList \"Colour\"",
+				"sidebar/ScrollView \"Settings\"/Group \"Scan\"/TabList \"Kind\"",
+				"sidebar/ScrollView \"Settings\"/Button \"Scan\"",
+				"sidebar/TabList \"Detail\"",
+				"sidebar/Button \"Save preset\"",
+				"sidebar/ComboBox \"Preset\"",
+				"sidebar/Button \"Refresh scanners\"",
+				"sidebar/ComboBox \"Scanner\"",
+				"TitleBar/Group \"Window controls\"/Button \"Close\"",
+				"TitleBar/Button \"Menu\""
+			]
+		},
+		{
+			"as": "after-save-preset-escape",
+			"path": "nodes.0.path",
+			"equals": "sidebar/Button \"Save preset\""
+		},
+		{
+			"as": "after-menu-shortcuts-escape",
+			"path": "nodes.0.path",
+			"equals": "TitleBar/Button \"Menu\""
+		},
+		{
+			"as": "after-f1-escape",
+			"path": "nodes.0.path",
+			"equals": "sidebar/ScrollView \"Settings\"/Group \"Scan\"/ComboBox \"Resolution\""
+		}
+	]
+}

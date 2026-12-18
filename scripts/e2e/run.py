@@ -122,11 +122,22 @@ def substitute(value, results):
 	return value
 
 
-def check_expectations(expect, results):
-	"""Each check names a `call` step by its `as` and a dotted path into its result, and compares it."""
+def check_expectations(expect, results, shots=None):
+	"""Each check names a `call` step by its `as` and a dotted path into its result, and compares it. A check with `sequence`
+	collects every result of that name in the order they ran (a `repeat` of key press and `query`), compares the values at
+	`path` with the list, and writes what it saw to `<shots>/<as>.txt` (the focus-order dump, WP-PLT-21)."""
 	named = {r["as"]: r.get("result") for r in results if r.get("as")}
 	problems = []
 	for check in expect:
+		if "sequence" in check:
+			seen = [dig(r.get("result"), check["path"]) for r in results if r.get("as") == check["as"]]
+			if shots:
+				with open(os.path.join(shots, check["as"] + ".txt"), "w") as handle:
+					handle.write("\n".join(f"{n:3d}  {value}" for n, value in enumerate(seen)) + "\n")
+			if seen != check["sequence"]:
+				at = next((n for n, (a, b) in enumerate(zip(seen, check["sequence"])) if a != b), min(len(seen), len(check["sequence"])))
+				problems.append(f"{check['as']}.{check['path']} sequence differs at step {at}: wanted {check['sequence'][at:at + 1]!r}, got {seen[at:at + 1]!r} ({len(seen)} seen, {len(check['sequence'])} wanted)")
+			continue
 		got = dig(named.get(check["as"]), check["path"])
 		for key in ("same_as", "differs_from", "greater_than"):
 			if key in check:
@@ -400,7 +411,7 @@ def run_scenario(mcp, path, binary, out):
 	finally:
 		mcp.tool("lintel_session", {"action": "stop"})
 	ok = not failed and isinstance(data, dict) and data.get("ok") is True
-	problems = check_expectations(scenario.get("expect", []), results) if ok else []
+	problems = check_expectations(scenario.get("expect", []), results, shots) if ok else []
 	if ok:
 		problems += check_files(scenario.get("files", []), scratch)
 	if os.environ.get("PLATEN_E2E_KEEP"):
