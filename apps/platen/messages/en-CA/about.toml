@@ -1,0 +1,18 @@
+# The About window.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.about.title" = "About Platen"
+# translator: the app's one-line description under its name.
+"platen.about.tagline" = "A scanning app for Linux in the spirit of Epson Scan."
+# translator: {version} is the app's version number (data).
+"platen.about.version" = "Version {version}"
+# translator: the licence is named by its SPDX expression; do not translate it.
+"platen.about.licence" = "Licensed under Apache-2.0 OR MIT"
+# translator: {url} is the project's address, shown as plain text to copy; it is not a link.
+"platen.about.repository" = "Source: {url}"
+# translator: Lintel is the name of the toolkit; do not translate it.
+"platen.about.built-on" = "Built on Lintel"
+# translator: the accessible name of the app's icon in the About window.
+"platen.about.icon" = "Platen icon"

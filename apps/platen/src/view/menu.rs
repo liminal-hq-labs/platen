@@ -5,67 +5,27 @@
 
 //! The app menu (`docs/ui.md`, "Window anatomy"): Choose scanner…, Refresh scanners, Presets, View, Preferences…, Keyboard
 //! shortcuts, About Platen and Quit. There is no menu bar yet; "Show menu bar" arrives with the rest of the View menu.
-//! Preferences opens its dialog (`dialogs/preferences.rs`); the shortcuts list and About are later packages' dialogs, so
-//! they do nothing here.
+//! Each dialog opens in a window of its own (`dialogs/`). The keys beside the items come from `shortcuts.rs`, the table the
+//! window dispatches from, so a key shown is a key bound.
 
 use lintel_core::element::Element;
 use lintel_i18n::UiText;
 use lintel_widgets::app_menu::AppButtonMark;
 use lintel_widgets::menu_model::{Menu, MenuEntry, MenuItem, MenuModel, Menus, MnemonicMode};
 use lintel_widgets::ribbon::RibbonIcon;
-use lintel_widgets::shortcuts::{NamedKey, Shortcut, Shortcuts};
+use lintel_widgets::shortcuts::Shortcuts;
 
 use crate::app::Platen;
 use crate::dialogs::preferences::theme_label;
 use crate::i18n::{Key, keys, ui};
 use crate::msg::{Detail, Msg, Pick, View};
 use crate::presets::{Entry, PresetMsg};
+use crate::shortcuts::key;
 use crate::theme::ThemeChoice;
 
-/// Ctrl+P: Preview.
-pub fn preview_key() -> Shortcut {
-	Shortcut::ctrl('p')
-}
-
-/// Ctrl+Enter: Scan.
-pub fn scan_key() -> Shortcut {
-	Shortcut::named(NamedKey::Enter).with_ctrl()
-}
-
-/// Ctrl+Shift+A: switch between Basic and Advanced.
-pub fn detail_key() -> Shortcut {
-	Shortcut::ctrl('a').with_shift()
-}
-
-/// Ctrl+G: switch between Glass and Items.
-pub fn view_key() -> Shortcut {
-	Shortcut::ctrl('g')
-}
-
-/// Ctrl+,: Preferences.
-pub fn preferences_key() -> Shortcut {
-	Shortcut::ctrl(',')
-}
-
-/// Ctrl+Q: quit.
-pub fn quit_key() -> Shortcut {
-	Shortcut::ctrl('q')
-}
-
-/// The keys the window answers wherever the focus is.
-fn base_shortcuts() -> Shortcuts<Msg> {
-	Shortcuts::new()
-		.bind(preview_key(), Msg::Preview)
-		.bind(scan_key(), Msg::Scan)
-		.bind(detail_key(), Msg::ToggleDetail)
-		.bind(view_key(), Msg::ToggleView)
-		.bind(preferences_key(), Msg::Preferences)
-		.bind(quit_key(), Msg::Quit)
-}
-
-/// The keys the window answers wherever the focus is.
+/// The keys the window answers wherever the focus is: the one table in `shortcuts.rs`.
 pub fn window_shortcuts() -> Shortcuts<Msg> {
-	crate::preview::keys::with_preview_keys(base_shortcuts())
+	crate::shortcuts::window_shortcuts()
 }
 
 /// The menus: no menu bar yet, so the model holds nothing and the app menu carries the commands.
@@ -190,7 +150,7 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 				app.detail == Detail::Advanced,
 				Msg::Detail(Detail::Advanced),
 			)
-			.shortcut(detail_key())
+			.shortcut(key(keys::PLATEN_SHORTCUTS_DETAIL))
 			.into(),
 			MenuEntry::Separator,
 			radio(
@@ -203,7 +163,7 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 				app.view == View::Items,
 				Msg::View(View::Items),
 			)
-			.shortcut(view_key())
+			.shortcut(key(keys::PLATEN_SHORTCUTS_VIEW))
 			.into(),
 			MenuEntry::Separator,
 			zoom.into(),
@@ -213,28 +173,29 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 	);
 	vec![
 		MenuItem::new(ui(keys::PLATEN_APP_MENU_CHOOSE_SCANNER), Msg::ChooseScanner)
-			.shortcut(Shortcut::ctrl('s').with_shift())
+			.shortcut(key(keys::PLATEN_SHORTCUTS_CHOOSE))
 			.into(),
 		MenuItem::new(ui(keys::PLATEN_APP_MENU_REFRESH), Msg::Refresh)
-			.shortcut(Shortcut::function(5))
+			.shortcut(key(keys::PLATEN_SHORTCUTS_REFRESH))
 			.into(),
 		presets.into(),
 		view.into(),
 		MenuEntry::Separator,
 		MenuItem::new(ui(keys::PLATEN_APP_MENU_PREFERENCES), Msg::Preferences)
 			.icon(RibbonIcon::Preferences)
-			.shortcut(preferences_key())
+			.shortcut(key(keys::PLATEN_SHORTCUTS_PREFS))
 			.into(),
-		MenuItem::new(ui(keys::PLATEN_APP_MENU_SHORTCUTS), Msg::Noop)
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_SHORTCUTS), Msg::Shortcuts)
 			.icon(RibbonIcon::Keyboard)
+			.shortcut(key(keys::PLATEN_SHORTCUTS_HELP))
 			.into(),
-		MenuItem::new(ui(keys::PLATEN_APP_MENU_ABOUT), Msg::Noop)
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_ABOUT), Msg::About)
 			.icon(RibbonIcon::About)
 			.into(),
 		MenuEntry::Separator,
 		MenuItem::new(ui(keys::PLATEN_APP_MENU_QUIT), Msg::Quit)
 			.icon(RibbonIcon::Quit)
-			.shortcut(quit_key())
+			.shortcut(key(keys::PLATEN_SHORTCUTS_QUIT))
 			.into(),
 	]
 }

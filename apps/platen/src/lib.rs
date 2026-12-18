@@ -23,6 +23,7 @@ pub mod preview;
 pub mod render;
 pub mod scanner;
 pub mod settings;
+pub mod shortcuts;
 pub mod text;
 pub mod theme;
 pub mod view;

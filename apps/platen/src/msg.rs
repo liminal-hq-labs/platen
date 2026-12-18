@@ -229,6 +229,10 @@ pub enum Msg {
 	Theme(ThemeChoice),
 	/// Preferences… was chosen: the dialog opens.
 	Preferences,
+	/// Keyboard shortcuts was chosen (F1 or Ctrl+/): the window that lists them opens.
+	Shortcuts,
+	/// About Platen was chosen: the About window opens.
+	About,
 	/// The Preferences dialog changed something: the preferences as they are now.
 	Prefs(crate::settings::prefs::Preferences),
 	/// Reset was pressed in Preferences: the override file was renamed (or could not be) and the override is off.

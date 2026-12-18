@@ -12,6 +12,7 @@
 use std::sync::Arc;
 
 use lintel_core::app::App;
+use lintel_core::appearance::Appearance;
 use lintel_core::element::Element;
 use lintel_core::layout::{Align, Dim, Space, column, row};
 use lintel_core::reference::{Label, LabelTone};
@@ -63,6 +64,8 @@ pub struct ManagePresetsDialog {
 	deleted: Option<String>,
 	style: ControlsStyle,
 	sink: Sink,
+	/// The system's text scale, which sizes the content to the window.
+	scale: f32,
 }
 
 impl ManagePresetsDialog {
@@ -74,6 +77,7 @@ impl ManagePresetsDialog {
 			deleted: None,
 			style,
 			sink,
+			scale: 1.0,
 		}
 	}
 
@@ -224,7 +228,7 @@ impl ManagePresetsDialog {
 		column(rows)
 			.gap(Space::S3)
 			.align(Align::Stretch)
-			.width(Dim::Px((SIZE.0 - 40.0) as f32))
+			.width(Dim::Px(super::body_width(SIZE, self.scale)))
 	}
 
 	fn tell(&self, message: PresetMsg) {
@@ -295,5 +299,10 @@ impl App for ManagePresetsDialog {
 
 	fn title(&self) -> UiText {
 		ui(keys::PLATEN_PRESETS_MANAGE_TITLE)
+	}
+
+	fn appearance_changed(&mut self, appearance: &Appearance) -> Task<Msg> {
+		self.scale = super::text_scale_of(appearance);
+		Task::none()
 	}
 }

@@ -7,6 +7,8 @@
 
 use std::path::Path;
 
+pub mod rig;
+
 use lintel_core::a11y;
 use lintel_core::app::App;
 use lintel_test::Harness;
@@ -235,4 +237,15 @@ pub fn unnamed_interactive<A: App>(ui: &mut Harness<A>) -> Vec<String> {
 		})
 		.map(|(id, node)| format!("{:?} (node {})", node.role(), id.0))
 		.collect()
+}
+
+/// Sets the system's text scale (1.5 for 150%) as the shell would tell a window, and lays the window out again.
+pub fn text_scale<A: App>(ui: &mut Harness<A>, scale: f32) {
+	use lintel_core::appearance::Appearance;
+	use lintel_core::event::Event;
+	ui.event(Event::Appearance(Appearance {
+		text_scale: scale,
+		..Appearance::default()
+	}));
+	ui.pump();
 }

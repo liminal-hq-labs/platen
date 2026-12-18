@@ -14,6 +14,14 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** Real screenshots at `docs/screenshots/` and live addresses at the first release; the owner decisions 38 to 41 in [owner-decisions.md](owner-decisions.md).
 
+## WP-PLT-21: polish and the accessibility pass, first round (2026-12-18), unfinished
+
+**Done.** One shortcuts table (PLT-340) that the window dispatches from, the menu shows from and the new Keyboard shortcuts window lists (PLT-341); the About window (PLT-342); the text scale now drives the layout and the dialog windows (PLT-343), with goldens of the main window (Advanced and Basic, Glass and Items, three selections) and every dialog at 150% and 200%; pointer cursors on the tool strip (PLT-344); tests that an Items tile's description holds the adjustment phrase and the file name and says what the Glass chip says. The golden matrix is in `apps/platen/tests/golden/polish/`; `tests/polish.rs` holds the checks.
+
+**Not done (stopped on disk space: `df` fell under 8 GB).** The scenarios' stale "Selection removed" toast (KNOWN 7), the `27-focus-order` scenario and the Escape-returns-focus check (9), `docs/accessibility.md` with the Orca test script (10), the evidence folder, and the final gate (`make validate`, two `cargo test` runs, `make e2e`). `docs/ui.md`, `SPEC.md` and `docs/e2e.md` are not yet updated for the shortcuts table, the two windows and the text-scale rule.
+
+**Found.** The menu showed Ctrl+Shift+S and F5 without binding them (fixed by the table). Lintel gaps G-PLT-S5 to S7 in [lintel-gaps.md](lintel-gaps.md).
+
 ## WP-PLT-20: presets and per-scanner profiles (2026-12-18)
 
 **Done.** Named presets end to end: the Preset dropdown (Last used, Photo and Document defaults, the saved presets, Manage presets…), the Save window (name checks, Replace for a name in use, "Include the destination folder"), the Manage window (rename, duplicate, delete with Undo), an Update button while a saved preset is applied and changed, "(changed)" on the dropdown, the app menu's Presets submenu and a read-only list in Preferences. Applying a preset to a scanner that lacks a setting skips or nearest-fits it and lists exactly what, in a toast and a note under the row (PLT-301). Per-scanner profiles now keep the default adjustments, and a scanner with no file of its own starts from `last-used.toml` (PLT-305). Presets are TOML files in `presets/` with `version`, unknown keys ignored and missing keys defaulted (PLT-300 to PLT-302). The runner gained `"restart": true` phases (PLT-308).

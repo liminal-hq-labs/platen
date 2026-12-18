@@ -1,0 +1,67 @@
+# The Keyboard shortcuts window: the groups and what each shortcut does. The keys themselves are written by the toolkit in the active language.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.shortcuts.title" = "Keyboard shortcuts"
+# translator: the button that closes the Keyboard shortcuts and About windows.
+"platen.shortcuts.close" = "Close"
+# translator: the accessible name of the scrolling list of shortcuts.
+"platen.shortcuts.list" = "Shortcuts"
+# translator: the group headings, in the order they are shown.
+"platen.shortcuts.group.scan" = "Scan"
+"platen.shortcuts.group.selection" = "Selection"
+"platen.shortcuts.group.view" = "View"
+"platen.shortcuts.group.adjustments" = "Adjustments"
+"platen.shortcuts.group.presets" = "Presets"
+"platen.shortcuts.group.general" = "Window and app"
+# translator: {action} is what the shortcut does and {keys} the keys that do it; read as one line by a screen reader.
+"platen.shortcuts.row" = "{action}: {keys}"
+# translator: the keys of a row are separated by this: "Delete, Backspace".
+"platen.shortcuts.keys.separator" = ", "
+# translator: names of key families that are not one key.
+"platen.shortcuts.keys.arrows" = "Arrow keys"
+"platen.shortcuts.keys.alt-arrows" = "Alt+Arrow keys"
+
+"platen.shortcuts.preview" = "Preview"
+"platen.shortcuts.scan" = "Scan"
+"platen.shortcuts.escape" = "Cancel the running preview or scan, or a drag; with nothing running, deselect"
+"platen.shortcuts.detect" = "Detect items"
+
+"platen.shortcuts.add" = "Add a selection"
+"platen.shortcuts.duplicate" = "Duplicate the selection"
+"platen.shortcuts.remove" = "Remove the selection"
+"platen.shortcuts.select-all" = "Select the whole glass"
+"platen.shortcuts.undo" = "Undo the last change to the selections"
+"platen.shortcuts.rotate-left" = "Rotate left"
+"platen.shortcuts.rotate-right" = "Rotate right"
+"platen.shortcuts.walk" = "Next and previous selection, then out of the preview"
+"platen.shortcuts.move" = "Move the selection by 1 mm (Shift: 10 mm; Ctrl: one device step)"
+"platen.shortcuts.resize" = "Resize the selection from its bottom end corner"
+"platen.shortcuts.tick" = "Tick or untick the selection for scanning"
+"platen.shortcuts.open" = "Show the item in Glass, zoomed to it"
+
+"platen.shortcuts.zoom-in" = "Zoom in"
+"platen.shortcuts.zoom-out" = "Zoom out"
+"platen.shortcuts.zoom-fit" = "Fit the glass in the window"
+"platen.shortcuts.zoom-actual" = "Zoom to 100%"
+"platen.shortcuts.zoom-selection" = "Zoom to the selection"
+"platen.shortcuts.view" = "Switch between Glass and Items"
+"platen.shortcuts.detail" = "Switch between Basic and Advanced"
+"platen.shortcuts.region" = "Next and previous region"
+
+"platen.shortcuts.before" = "Show the selection before its adjustments (hold)"
+"platen.shortcuts.auto" = "Turn Auto on or off for the selection"
+"platen.shortcuts.reset-auto" = "Reset the selection to Auto"
+"platen.shortcuts.copy-adjust" = "Copy the selection's adjustments"
+"platen.shortcuts.paste-adjust" = "Paste adjustments onto the selection"
+"platen.shortcuts.copy-all" = "Copy the adjustments to every selection"
+"platen.shortcuts.section" = "Open the Adjustments section and move to it"
+
+"platen.shortcuts.save-preset" = "Save preset…"
+
+"platen.shortcuts.choose" = "Choose scanner…"
+"platen.shortcuts.refresh" = "Refresh scanners"
+"platen.shortcuts.prefs" = "Preferences…"
+"platen.shortcuts.help" = "Keyboard shortcuts"
+"platen.shortcuts.quit" = "Quit"

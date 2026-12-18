@@ -8,9 +8,10 @@
 //! [`Ground`] draws the preview surround and the glass. Every colour is a theme role.
 
 use accesskit::{Action, Node, Role};
+use lintel_core::cursor::{CursorCx, CursorShape};
 use lintel_core::element::Element;
 use lintel_core::event::{Key, PointerButton, WidgetEvent};
-use lintel_core::geometry::{BezPath, Rect, Size};
+use lintel_core::geometry::{BezPath, Point, Rect, Size};
 use lintel_core::layout::stack;
 use lintel_core::widget::{
 	Access, AccessCx, Bounds, EventCx, MeasureCx, PaintCx, TextAlign, Widget,
@@ -197,6 +198,10 @@ const HEADER_HEIGHT: f64 = 28.0;
 const CHEVRON_SLOT: f64 = 20.0;
 
 impl<Msg: Clone + 'static> Widget<Msg> for SectionHeader<Msg> {
+	fn cursor(&self, _cx: &CursorCx<'_>, _pos: Point) -> Option<CursorShape> {
+		Some(CursorShape::Pointer)
+	}
+
 	fn measure(&self, cx: &MeasureCx<'_>, bounds: Bounds) -> Size {
 		let style = cx.text_style("ui-base");
 		let room = bounds
@@ -411,6 +416,10 @@ impl<Msg: Clone + 'static> From<ToolButton<Msg>> for Element<Msg> {
 const TOOL_SIDE: f64 = 28.0;
 
 impl<Msg: Clone + 'static> Widget<Msg> for ToolButton<Msg> {
+	fn cursor(&self, _cx: &CursorCx<'_>, _pos: Point) -> Option<CursorShape> {
+		Some(CursorShape::Pointer)
+	}
+
 	fn measure(&self, _cx: &MeasureCx<'_>, _bounds: Bounds) -> Size {
 		Size::new(TOOL_SIDE, TOOL_SIDE)
 	}

@@ -107,7 +107,7 @@ fn muted(text: String) -> Part {
 fn compact(app: &Platen) -> bool {
 	match app.layout() {
 		Layout::Medium => true,
-		Layout::Stacked => app.width < 560.0,
+		Layout::Stacked => app.effective_width() < 560.0 || app.text_scale() > 1.0,
 		Layout::Wide => false,
 	}
 }
@@ -203,7 +203,8 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 			text.into()
 		})
 		.collect();
-	let units = dropdown(app, Pick::Units, keys::PLATEN_AREA_UNIT_LABEL).width(Dim::Px(76.0));
+	let units = dropdown(app, Pick::Units, keys::PLATEN_AREA_UNIT_LABEL)
+		.width(Dim::Px(76.0 * app.text_scale()));
 	let line = lintel_core::layout::row([
 		lintel_core::layout::row(items)
 			.gap(Space::S4)
@@ -215,6 +216,6 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 	.gap(Space::S3)
 	.align(Align::Center)
 	.padding(Padding::symmetric(Space::S3, Space::None))
-	.height(Dim::Px(READOUT_HEIGHT + 8.0));
+	.height(Dim::Px((READOUT_HEIGHT + 8.0) * app.text_scale()));
 	panel_ruled(Surface::Panel, true, line).shrink(0.0)
 }

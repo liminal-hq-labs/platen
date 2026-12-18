@@ -18,7 +18,6 @@ pub mod adjusted;
 pub mod badge;
 pub mod detect;
 pub mod items;
-pub mod keys;
 pub mod picture;
 pub mod readout;
 pub mod selections;

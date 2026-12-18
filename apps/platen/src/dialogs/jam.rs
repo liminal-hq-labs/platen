@@ -31,6 +31,11 @@ pub const SIZE: (f64, f64) = (520.0, 230.0);
 
 /// The dialog for a jam after `pages` pages were scanned.
 pub fn spec(pages: u32) -> DialogSpec {
+	spec_at(pages, 1.0)
+}
+
+/// The dialog at the system's text scale: the window grows with the text.
+pub fn spec_at(pages: u32, scale: f32) -> DialogSpec {
 	let detail = match pages {
 		0 => ui(keys::PLATEN_DIALOG_JAM_DETAIL_NONE),
 		1 => ui(keys::PLATEN_DIALOG_JAM_DETAIL_ONE),
@@ -49,7 +54,7 @@ pub fn spec(pages: u32) -> DialogSpec {
 				.variant(ButtonVariant::Primary),
 		)
 		.default_button(CONTINUE)
-		.size(SIZE)
+		.size(super::scaled(SIZE, scale))
 }
 
 /// What a dialog answer means to the job.
@@ -71,7 +76,7 @@ pub fn open(app: &Platen, pages: u32) -> Task<Msg> {
 	let Ok(theme) = app.theme_now() else {
 		return Task::none();
 	};
-	let spec = spec(pages);
+	let spec = spec_at(pages, app.text_scale());
 	Task::spawn(move |proxy| {
 		use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
 		let slot = AnswerSlot::new(move |answer: DialogAnswer| {

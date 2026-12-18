@@ -11,6 +11,7 @@
 use std::sync::Arc;
 
 use lintel_core::app::App;
+use lintel_core::appearance::Appearance;
 use lintel_core::element::Element;
 use lintel_core::layout::{Align, Dim, Space, column};
 use lintel_core::reference::{Label, LabelTone};
@@ -22,6 +23,7 @@ use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::dialog::{Dialog, DialogAnswer, DialogButton, DialogSpec, OK};
 use lintel_widgets::file_picker::FilePicker;
 use lintel_widgets::radio::{RadioGroup, RadioOption};
+use lintel_widgets::scroll::scroll_view;
 use lintel_widgets::segmented::segmented;
 use lintel_widgets::window_buttons::ControlsStyle;
 
@@ -79,6 +81,8 @@ pub struct PreferencesDialog {
 	/// The saved presets' names, read-only here (WP-PLT-20), and where Manage presets… goes.
 	presets: Vec<String>,
 	manage: Option<ManageSink>,
+	/// The system's text scale, which sizes the content to the window.
+	scale: f32,
 }
 
 impl PreferencesDialog {
@@ -95,6 +99,7 @@ impl PreferencesDialog {
 			reset_sink: None,
 			presets: Vec::new(),
 			manage: None,
+			scale: 1.0,
 		}
 	}
 
@@ -204,11 +209,22 @@ impl PreferencesDialog {
 			hint(keys::PLATEN_PREFS_UNITS_HINT),
 		]);
 		body.extend(self.presets_block());
-		column(body)
+		let width = super::body_width(SIZE, self.scale);
+		let list = column(body)
 			.gap(Space::S2)
 			.align(Align::Stretch)
 			// The dialog's body takes its width from its content, so the content is given the window's width less the padding.
-			.width(Dim::Px((SIZE.0 - 40.0) as f32))
+			.width(Dim::Px(width));
+		if self.scale <= 1.0 {
+			return list;
+		}
+		// Larger text needs more room than a window the height of a screen has: the list scrolls (PLT-343).
+		scroll_view(
+			ui(keys::PLATEN_PREFS_LIST),
+			list.width(Dim::Px(width - 24.0)),
+		)
+		.width(Dim::Px(width))
+		.height(Dim::Px((super::scaled(SIZE, self.scale).1 - 150.0) as f32))
 	}
 }
 
@@ -458,6 +474,11 @@ impl App for PreferencesDialog {
 
 	fn title(&self) -> UiText {
 		ui(keys::PLATEN_PREFS_TITLE)
+	}
+
+	fn appearance_changed(&mut self, appearance: &Appearance) -> Task<Msg> {
+		self.scale = super::text_scale_of(appearance);
+		Task::none()
 	}
 }
 
