@@ -1,0 +1,590 @@
+{
+	"scenario": "22-feeder-duplex-and-reorder",
+	"description": "Scan two sheets in duplex into the page strip (four pages, front and back), drag the last page to the front, untick one, and Save an all-in-one PDF; the PDF's pages are decoded and checked for count and order against an untouched scan.",
+	"status": "ready",
+	"timeout_ms": 300000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12",
+			"PLATEN_MOCK_SLOW_MS": "1"
+		}
+	},
+	"setup": {
+		"mkdir": [
+			"{tmp}/ref",
+			"{tmp}/moved"
+		]
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Ready",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.choose",
+				"params": {
+					"index": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Platen Mock Office",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "detail.set",
+				"params": {
+					"value": "advanced"
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "ComboBox",
+					"name": "Source",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Document feeder",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "colour",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "3"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "compression",
+					"value": "2"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "one_file",
+					"value": "true"
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Switch",
+					"name": "Scan both sides",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "duplex_on"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/ref"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "mock.load",
+				"params": {
+					"value": "office",
+					"count": 2
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Scan",
+					"match": "exact",
+					"nth": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Page 4 of 4",
+						"match": "contains",
+						"role": "ListBoxOption"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 60000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "ref_strip"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "01-duplex-four-pages-dark"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Save 4 pages",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "ref_saved"
+			}
+		},
+		{
+			"call": {
+				"name": "results.dismiss",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/moved"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "mock.load",
+				"params": {
+					"value": "office",
+					"count": 2
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Scan",
+					"match": "exact",
+					"nth": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Page 4 of 4",
+						"match": "contains",
+						"role": "ListBoxOption"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 60000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 850,
+					"y": 500
+				},
+				"to": {
+					"x": 400,
+					"y": 500
+				},
+				"steps": 14
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "moved"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "02-after-drag-reorder"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"x": 660,
+					"y": 462
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "unticked"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03-one-page-unticked"
+			}
+		},
+		{
+			"call": {
+				"name": "theme.set",
+				"params": {
+					"value": "light"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "04-strip-light"
+			}
+		},
+		{
+			"call": {
+				"name": "theme.set",
+				"params": {
+					"value": "dark"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Save 3 pages",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "saved"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "05-saved-three-pages"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "duplex_on",
+			"path": "settings.duplex",
+			"equals": true
+		},
+		{
+			"as": "ref_strip",
+			"path": "job.feeder.pages.0.side",
+			"equals": "front"
+		},
+		{
+			"as": "ref_strip",
+			"path": "job.feeder.pages.1.side",
+			"equals": "back"
+		},
+		{
+			"as": "ref_strip",
+			"path": "job.feeder.pages.3.side",
+			"equals": "back"
+		},
+		{
+			"as": "moved",
+			"path": "job.feeder.pages.0.side",
+			"equals": "back"
+		},
+		{
+			"as": "unticked",
+			"path": "job.feeder.pages.2.included",
+			"equals": false
+		},
+		{
+			"as": "saved",
+			"path": "job.last.saved",
+			"equals": 1
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/ref/*.pdf",
+			"count": 1,
+			"magic": "PDF",
+			"pdf_pages": 4
+		},
+		{
+			"glob": "{tmp}/moved/*.pdf",
+			"count": 1,
+			"magic": "PDF",
+			"pdf_pages": 3,
+			"pdf_order_of": {
+				"glob": "{tmp}/ref/*.pdf",
+				"pages": [
+					3,
+					0,
+					2
+				]
+			}
+		}
+	]
+}
