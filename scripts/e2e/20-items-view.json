@@ -1,0 +1,879 @@
+{
+	"scenario": "20-items-view",
+	"description": "Preview, draw three selections, then use the Items view with real clicks: switch to Items, click tiles (the active selection follows), tick one off and scan only the ticked ones (two files), rotate a tile, press Enter (Glass, zoomed to that selection), double-click another tile, remove a tile and Undo, and Delete the highlighted tile.",
+	"status": "ready",
+	"timeout_ms": 240000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"setup": {
+		"mkdir": [
+			"{tmp}/ticked"
+		]
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Ready",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "detail.set",
+				"params": {
+					"value": "advanced"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "kind",
+					"value": "photo"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "items found",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "selection.none",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 560,
+					"y": 120
+				},
+				"to": {
+					"x": 650,
+					"y": 205
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 700,
+					"y": 300
+				},
+				"to": {
+					"x": 800,
+					"y": 420
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 580,
+					"y": 500
+				},
+				"to": {
+					"x": 700,
+					"y": 600
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "drawn"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "01-glass-three-selections"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Tab",
+					"name": "Items",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Item 1 of 3",
+						"match": "contains",
+						"role": "ListBoxOption"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "items"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "02-items-view-three-tiles"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Item 1 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "first"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03-first-tile-selected"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Item 2 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "second"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "04-second-tile-selected"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"x": 755,
+					"y": 109
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "unticked"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "05-third-tile-unticked"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/ticked"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 2 files",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "scanned"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "06-scanned-two-ticked-items"
+			}
+		},
+		{
+			"call": {
+				"name": "results.dismiss",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "hover",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Item 2 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Rotate Item 2 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "rotated"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "07-second-tile-rotated"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "Enter"
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "opened"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "08-enter-glass-zoomed-to-selection"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Tab",
+					"name": "Items",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "back"
+			}
+		},
+		{
+			"act": {
+				"action": "double_click",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Item 3 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "opened3"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "09-double-click-glass-zoomed"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Tab",
+					"name": "Items",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "hover",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Item 1 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Remove Item 1 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "removed"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "10-first-tile-removed-with-undo-toast"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Undo",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "undone"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "11-undo-brings-the-tile-back"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Item 2 of 3",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "Delete"
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "deleted"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "12-delete-removes-the-highlighted-tile"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "drawn",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "items",
+			"path": "view",
+			"equals": "items"
+		},
+		{
+			"as": "items",
+			"path": "preview.selections.0.item.stage",
+			"equals": "full"
+		},
+		{
+			"as": "items",
+			"path": "preview.selections.2.item.stage",
+			"equals": "full"
+		},
+		{
+			"as": "first",
+			"path": "preview.active",
+			"same_as": {
+				"as": "first",
+				"path": "preview.selections.0.id"
+			}
+		},
+		{
+			"as": "second",
+			"path": "preview.active",
+			"same_as": {
+				"as": "second",
+				"path": "preview.selections.1.id"
+			}
+		},
+		{
+			"as": "second",
+			"path": "settings.area.x",
+			"same_as": {
+				"as": "second",
+				"path": "preview.selections.1.x"
+			}
+		},
+		{
+			"as": "second",
+			"path": "preview.selections.0.included",
+			"equals": true
+		},
+		{
+			"as": "unticked",
+			"path": "preview.selections.2.included",
+			"equals": false
+		},
+		{
+			"as": "unticked",
+			"path": "preview.selections.0.included",
+			"equals": true
+		},
+		{
+			"as": "unticked",
+			"path": "preview.active",
+			"same_as": {
+				"as": "unticked",
+				"path": "preview.selections.1.id"
+			}
+		},
+		{
+			"as": "scanned",
+			"path": "job.last.saved",
+			"equals": 2
+		},
+		{
+			"as": "rotated",
+			"path": "preview.selections.1.rotation",
+			"equals": 1
+		},
+		{
+			"as": "rotated",
+			"path": "preview.selections.0.rotation",
+			"equals": 0
+		},
+		{
+			"as": "rotated",
+			"path": "view",
+			"equals": "items"
+		},
+		{
+			"as": "opened",
+			"path": "view",
+			"equals": "glass"
+		},
+		{
+			"as": "opened",
+			"path": "preview.canvas.zoom",
+			"equals": "scale"
+		},
+		{
+			"as": "opened",
+			"path": "preview.active",
+			"same_as": {
+				"as": "opened",
+				"path": "preview.selections.1.id"
+			}
+		},
+		{
+			"as": "back",
+			"path": "view",
+			"equals": "items"
+		},
+		{
+			"as": "opened3",
+			"path": "view",
+			"equals": "glass"
+		},
+		{
+			"as": "opened3",
+			"path": "preview.canvas.zoom",
+			"equals": "scale"
+		},
+		{
+			"as": "opened3",
+			"path": "preview.active",
+			"same_as": {
+				"as": "opened3",
+				"path": "preview.selections.2.id"
+			}
+		},
+		{
+			"as": "removed",
+			"path": "preview.selections.1.id",
+			"min": 1
+		},
+		{
+			"as": "removed",
+			"path": "preview.selections.2",
+			"equals": null
+		},
+		{
+			"as": "removed",
+			"path": "preview.selections.0.id",
+			"differs_from": {
+				"as": "undone",
+				"path": "preview.selections.0.id"
+			}
+		},
+		{
+			"as": "undone",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "deleted",
+			"path": "preview.selections.1.id",
+			"min": 1
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/ticked/*.png",
+			"count": 2,
+			"magic": "PNG",
+			"min_size": [
+				40,
+				40
+			]
+		}
+	]
+}

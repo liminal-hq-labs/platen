@@ -86,6 +86,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `07-detect-items` | ready | Preview the mock flatbed's glass: three selections (7 and -12 degrees, and the card) with measured values, Undo by the toast's button, Detect items by its button, a hand-made selection kept, the sensitivity, then Straighten on and off with one item scanned each way into temporary folders. Touching photos are covered by `tests/detect.rs` (the mock cannot lay them edge to edge). |
 | `16-live-preview` | ready | Two selections on two mock photos; `adjust.set` brightness and contrast on one only; `platen.state` shows only its tile changed (checksum, mean luma, generation) after the next frame stamp; the Glass and Items views; `adjust.undo` returns the pixels. |
 | `17-scan-equals-preview` | ready | Scan two selections plain, adjust one, scan again: the untouched selection's PNG is byte for byte the same, the other differs and is brighter (decoded here). |
+| `20-items-view` | ready | Three selections drawn; the Items view by a real click on its toggle; clicks on tiles make the selection active (`preview.active`, the form's area); a tick clicked off and Scan writes two files; Rotate on a tile; Enter then Glass zoomed (`preview.canvas.zoom` is `scale`); a double-click does the same; Remove then Undo; Delete. `platen.state` gained `preview.canvas` and each selection's `rotation`. |
 
 Scenarios 02 and 06 remove the three proposals detection makes after their preview (`selection.none`) before they draw their own.
 

@@ -247,7 +247,7 @@ One row of icon buttons with tooltips (name, shortcut, and the reason when disab
 
 ### Items view
 
-One tile per selection in output order (*app-local* tile grid): the cropped, rotated, straightened, adjusted picture as it will be saved (the same pipeline the scan runs, on the preview's pixels), its number, a tick box, its adjustment badge, its size in the chosen units and pixels, and rotate and remove buttons that appear on hover and focus. Enter on a tile switches to Glass view zoomed to that selection. Selecting a tile makes that selection active, so the Adjustments section edits it and the tile updates live; the other tiles do not change. With no selections the view says "No items yet. Choose Detect items, or draw a selection in Glass view." This is the reference tool's thumbnail preview.
+One tile per selection in output order (Lintel's `TileGrid`, PLT-260): the cropped, rotated, straightened, adjusted picture as it will be saved (the same pipeline the scan runs, on the preview's pixels), its number ("Item n"), a tick box, its adjustment badge, its output size in millimetres (the file name is in the tile's accessible description, PLT-264), and rotate and remove buttons that appear on hover and focus. Enter or a double-click on a tile switches to Glass view zoomed to that selection; Delete removes it. The tiles are not reorderable (PLT-263). Selecting a tile makes that selection active, so the Adjustments section edits it and the tile updates live; the other tiles do not change. With no selections the view says "No items yet. Preview, then detect or draw an item." This is the reference tool's thumbnail preview.
 
 ### Readout row
 

@@ -157,3 +157,4 @@ No phase is hard-blocked. The honest cost of not waiting is app-local widget cod
 - **G-PLT-S2: segmented fit.** `segmented` options keep their padding and do not shrink, so four options overflow a 300 px column in the longer pseudo-locale. Ask: equal-width options that fill the track and ellipsize.
 - **G-PLT-S3: icons for small buttons.** No icon button and no icon set; the tool strip draws its own marks. Ask: an `IconButton` with the Ribbon icons plus duplicate, remove-all and zoom-to-selection.
 - **G-PLT-S4: a section widget.** `SectionHeader` in `apps/platen/src/view/parts.rs` is the app-local collapsible heading (G5 still stands).
+- **G15 (picture-tile grid): met** by Lintel's `TileGrid` (WP-PLT-8, PLT-260). One observation for Lintel: the Rotate button's glyph (`RibbonIcon::RotateRight`) reads as an open padlock at 24 px.

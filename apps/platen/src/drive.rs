@@ -264,6 +264,21 @@ fn render_state(app: &Platen) -> Value {
 	})
 }
 
+/// The viewer's zoom and centre, for a scenario to see that a selection was zoomed to.
+fn canvas_view(view: lintel_widgets::image_view::View) -> Value {
+	use lintel_widgets::image_view::Zoom;
+	let (zoom, scale) = match view.zoom {
+		Zoom::Fit => ("fit", None),
+		Zoom::Fill => ("fill", None),
+		Zoom::Scale(scale) => ("scale", Some(scale)),
+	};
+	json!({
+		"zoom": zoom,
+		"scale": scale,
+		"centre": view.centre.map(|point| json!([point.x, point.y])),
+	})
+}
+
 /// What `platen.state` answers: the parts of the model a scenario checks.
 pub fn state(app: &Platen) -> Value {
 	let preview = app.preview_state();
@@ -305,6 +320,7 @@ pub fn state(app: &Platen) -> Value {
 				"id": item.id,
 				"x": item.sel.rect.x, "y": item.sel.rect.y, "w": item.sel.rect.w, "h": item.sel.rect.h,
 				"angle": item.sel.angle_deg, "included": item.sel.included,
+				"rotation": item.sel.rotation.count(),
 				"auto": item.sel.adjust.auto.enabled,
 				"manual": !item.sel.adjust.manual.is_empty(),
 				// Whether detection proposed it and nobody has moved it since.
@@ -334,6 +350,8 @@ pub fn state(app: &Platen) -> Value {
 				"can_undo": preview.can_undo(),
 			},
 			"active": selections.active_id(),
+			// The viewer's zoom (`fit`, `fill` or a `scale` in logical pixels per millimetre) and the glass point at its middle.
+			"canvas": canvas_view(preview.view()),
 		},
 		"render": render_state(app),
 		"settings": {

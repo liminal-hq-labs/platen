@@ -16,6 +16,7 @@
 
 pub mod adjusted;
 pub mod detect;
+pub mod items;
 pub mod keys;
 pub mod picture;
 pub mod readout;
