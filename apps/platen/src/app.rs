@@ -67,6 +67,8 @@ pub struct Platen {
 	pub(crate) presets: crate::presets::PresetState,
 	pub(crate) shell: Arc<OnceLock<Arc<ShellProxy>>>,
 	pub(crate) appearance: Appearance,
+	/// The start-up appearance event was sent (`nudge_appearance`).
+	nudged: bool,
 	pub(crate) preview: PreviewState,
 	pub(crate) toasts: ToastQueue<Msg>,
 	pub(crate) undo_toast: Option<ToastId>,
@@ -141,6 +143,7 @@ impl Platen {
 			presets: crate::presets::PresetState::default(),
 			shell: Arc::new(OnceLock::new()),
 			appearance: Appearance::default(),
+			nudged: false,
 			preview: PreviewState::default(),
 			toasts: ToastQueue::new(),
 			undo_toast: None,
@@ -318,6 +321,8 @@ impl Platen {
 		factory: impl FnOnce() -> Box<dyn Backend> + Send + 'static,
 	) -> Platen {
 		self.factory = Some(Box::new(factory));
+		// The first search is as good as under way: until the thread is up the window says so, not "No scanner was found".
+		self.state = State::Searching;
 		self
 	}
 
@@ -390,6 +395,33 @@ impl Platen {
 	/// The scanners found, as the dropdown lists them.
 	pub fn devices(&self) -> &[DeviceInfo] {
 		&self.devices
+	}
+
+	/// Starts the backend when the runtime never told the app the appearance. Lintel tells the app only when the appearance
+	/// differs from its default, and a desktop with no settings portal (a clean container) reports exactly the default, so
+	/// `appearance_changed`, where the backend normally starts, never ran and the first search never began (WP-PLT-31). The
+	/// window's first layout sends the shell one appearance that differs from the default by a millionth of a text scale,
+	/// which the runtime does take; the first real change replaces it.
+	fn nudge_appearance(&mut self) {
+		if self.factory.is_none() || self.nudged {
+			return;
+		}
+		let Some(shell) = self.shell.get() else {
+			return;
+		};
+		self.nudged = true;
+		shell.send(lintel_shell::proxy::ShellEvent::Appearance(Box::new(
+			startup_appearance(&self.appearance),
+		)));
+	}
+
+	/// How many scanners the Choose Scanner dialog would list right now.
+	pub fn chooser_rows(&self) -> usize {
+		self.snapshot
+			.lock()
+			.unwrap_or_else(std::sync::PoisonError::into_inner)
+			.rows
+			.len()
 	}
 
 	/// The scanner's state.
@@ -1308,6 +1340,7 @@ impl App for Platen {
 
 	fn width_changed(&mut self, width: f32) -> bool {
 		self.width = width;
+		self.nudge_appearance();
 		true
 	}
 
@@ -1320,5 +1353,14 @@ impl App for Platen {
 			Some(factory) => theme.and(Task::spawn(move |proxy| backend::start(factory, proxy))),
 			None => theme,
 		}
+	}
+}
+
+/// `seen` with a text scale a millionth above it: different to the runtime, the same to the eye (`Platen::nudge_appearance`).
+#[must_use]
+pub fn startup_appearance(seen: &Appearance) -> Appearance {
+	Appearance {
+		text_scale: seen.text_scale + 1.0e-6,
+		..seen.clone()
 	}
 }
