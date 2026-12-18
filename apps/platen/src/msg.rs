@@ -237,6 +237,10 @@ pub enum Msg {
 	Canvas(CanvasMsg),
 	/// Item detection: the request, or the worker's answer.
 	Detect(crate::preview::detect::DetectMsg),
+	/// A selection's own adjustments changed, or how they are shown (WP-PLT-16; the controls are WP-PLT-24's).
+	Adjust(crate::render::AdjustMsg),
+	/// The render worker made something.
+	Render(crate::render::RenderEvent),
 	/// A toast's dismiss button.
 	DismissToast(lintel_widgets::toast::ToastId),
 	/// Choose scanner… (the dropdown's last entry, the menu, Ctrl+Shift+S, a state's button): the dialog opens.

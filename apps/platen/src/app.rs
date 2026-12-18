@@ -95,6 +95,8 @@ pub struct Platen {
 	/// Where the detection worker's answer goes when the window has no runtime (tests); `None` sends it through the proxy.
 	pub(crate) detect_sink:
 		Option<std::sync::Arc<dyn Fn(crate::preview::detect::DetectMsg) + Send + Sync>>,
+	/// The render worker and each selection's adjusted pictures (WP-PLT-16).
+	pub(crate) render: crate::render::RenderState,
 	/// Whether Open and Open folder ask the desktop to open anything (off in tests and driven runs).
 	pub(crate) open_real: bool,
 	/// A page larger than this many bytes is confirmed first (1 GiB; tests lower it).
@@ -154,6 +156,7 @@ impl Platen {
 			dirs: platen_output::UserDirs::system(),
 			job_sink: None,
 			detect_sink: None,
+			render: crate::render::RenderState::default(),
 			open_real: false,
 			large_limit: crate::job::LARGE_PAGE_BYTES,
 		}
@@ -258,6 +261,18 @@ impl Platen {
 	) -> Platen {
 		self.detect_sink = Some(sink);
 		self
+	}
+
+	/// Sends the render worker's events to `sink` instead of the shell's proxy (a test feeds them back as `Msg::Render`).
+	#[must_use]
+	pub fn with_render_sink(mut self, sink: crate::render::worker::Sink) -> Platen {
+		self.render.install_sink(sink);
+		self
+	}
+
+	/// The render worker's state: each selection's pictures, generations and counters.
+	pub fn render_state(&self) -> &crate::render::RenderState {
+		&self.render
 	}
 
 	/// The size of a page above which Scan asks first (1 GiB unless changed).
@@ -1109,6 +1124,14 @@ impl App for Platen {
 				self.detect_after_preview()
 			}
 			Msg::Detect(message) => self.detect_update(message),
+			Msg::Adjust(message) => {
+				self.adjust_update(message);
+				Task::none()
+			}
+			Msg::Render(event) => {
+				self.render_event(event);
+				Task::none()
+			}
 			Msg::Refresh => {
 				self.search();
 				// A runner with no appearance event (the headless one) never reached `appearance_changed`, where the
@@ -1128,6 +1151,8 @@ impl App for Platen {
 		if edits {
 			self.save();
 		}
+		// Every selection's picture is made from what the model holds now.
+		let task = task.and(self.render_reconcile());
 		// A change of state is said aloud as well as drawn: the panel is not a live region.
 		let after = (self.state, self.scanner_name());
 		if after != before
@@ -1145,6 +1170,12 @@ impl App for Platen {
 
 	fn title(&self) -> UiText {
 		ui(keys::PLATEN_APP_TITLE)
+	}
+
+	/// How many times what the previews draw has changed (a picture installed or let go): the end-to-end runs and the latency
+	/// test wait for it (`wait_for` `stamp_at_least`).
+	fn frame_stamp(&self) -> u64 {
+		self.render.stamp()
 	}
 
 	fn width_changed(&mut self, width: f32) -> bool {

@@ -1,0 +1,893 @@
+// The render worker's model side: each selection's adjusted pictures, their generations and what is shown.
+//
+// (c) Copyright 2026 Liminal HQ, Scott Morris
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+//! Per-selection live preview (WP-PLT-16, PLT-59 to PLT-67, PLT-230 and up). The model keeps, for each selection, a generation
+//! counter, the key of what it asked the worker for and of what is installed, Auto's measurement and the pictures.
+//! After every `update` the model is *reconciled* with the worker: a selection whose geometry, turn, adjustments, the
+//! document defaults or the colour mode differ from what its picture was made from gets one new request (latest wins, the
+//! running one is cancelled). So every route that changes a selection (a slider message, Undo, Duplicate, detection, a typed
+//! value, a drag released) reaches the worker the same way, and a manual value changes nothing but its own selection's picture.
+//!
+//! - **Glass.** Each selection's `render_in_place` tile is a [`RegionOverlay`](lintel_widgets::image_view::RegionOverlay)
+//!   over the dimmed preview, the active one last (`preview::adjusted`).
+//! - **Items.** The Items view's picture is `render` with the selection's geometry, requested only while that view is shown.
+//! - **During a drag** nothing is rendered: the tile is drawn with the values it has, moved with the marquee. Auto is measured
+//!   at the place reached when the drag has rested for 150 ms (a timer in the worker), and on release.
+//! - **Stale results** (an older generation, an older preview) are dropped in `update`.
+
+pub mod cache;
+pub mod draft;
+pub mod edit;
+pub mod measure;
+pub mod slot;
+pub mod worker;
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+use lintel_core::geometry::Point;
+use lintel_core::task::Task;
+use lintel_scene::image::Image;
+use lintel_scene::live::LiveImage;
+use lintel_widgets::marquee::MarqueeRect;
+use platen_core::{
+	AdjustDefaults, ColourMode, Measured, Rect, Rotation, Selection, SelectionAdjust,
+};
+
+use crate::app::Platen;
+use crate::msg::{Msg, View};
+use crate::preview::{Phase, selections, transform};
+
+pub use edit::{AdjustField, AdjustMsg, AdjustTarget};
+pub use measure::{MeasuredAt, SETTLE_MS};
+use slot::{Measure, Request, Shared};
+use worker::{Outbox, Sink};
+
+/// Which of a selection's pictures a tile is.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum TileKind {
+	/// The selection where it lies on the glass.
+	Glass,
+	/// The selection straightened and turned, for the Items view.
+	Item,
+}
+
+/// How far a picture has got.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Stage {
+	/// The half-scale picture a big selection shows first.
+	Draft,
+	/// The picture at the preview's own resolution.
+	Full,
+}
+
+/// The pixels of one picture, as the worker made them.
+pub struct TileData {
+	/// Left column of the box in the raster it was made from.
+	pub x: u32,
+	/// Top row.
+	pub y: u32,
+	/// Width in pixels.
+	pub width: u32,
+	/// Height in pixels.
+	pub height: u32,
+	/// How many times smaller than the preview raster the pixels are (2 for a draft).
+	pub scale: u32,
+	/// RGBA8, straight alpha.
+	pub rgba: Vec<u8>,
+	/// The mean of the luma over the opaque pixels, for the model query and the tests.
+	pub mean_luma: f32,
+	/// A hash of the pixels, so two pictures can be compared without sending them.
+	pub checksum: u64,
+}
+
+impl TileData {
+	/// A picture with its statistics.
+	pub fn new(x: u32, y: u32, width: u32, height: u32, scale: u32, rgba: Vec<u8>) -> TileData {
+		let mut sum = 0_u64;
+		let mut count = 0_u64;
+		let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+		for pixel in rgba.chunks_exact(4) {
+			if pixel[3] != 0 {
+				sum += (u64::from(pixel[0]) * 54
+					+ u64::from(pixel[1]) * 183
+					+ u64::from(pixel[2]) * 19)
+					>> 8;
+				count += 1;
+			}
+			let word = u32::from_le_bytes([pixel[0], pixel[1], pixel[2], pixel[3]]);
+			hash = (hash ^ u64::from(word)).wrapping_mul(0x0100_0000_01b3);
+		}
+		TileData {
+			x,
+			y,
+			width,
+			height,
+			scale,
+			rgba,
+			mean_luma: if count == 0 {
+				0.0
+			} else {
+				sum as f32 / count as f32
+			},
+			checksum: hash,
+		}
+	}
+}
+
+impl std::fmt::Debug for TileData {
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		f.debug_struct("TileData")
+			.field("box", &(self.x, self.y, self.width, self.height))
+			.field("scale", &self.scale)
+			.field("checksum", &self.checksum)
+			.finish_non_exhaustive()
+	}
+}
+
+/// What the worker says.
+#[derive(Clone, Debug)]
+pub enum RenderEvent {
+	/// Auto measured a selection's own pixels.
+	Measured {
+		/// The selection.
+		id: u64,
+		/// The preview it was measured on.
+		epoch: u64,
+		/// The rectangle and tilt measured.
+		geometry: (Rect, f64),
+		/// The measurement.
+		values: Measured,
+	},
+	/// A picture is made.
+	Tile {
+		/// The selection.
+		id: u64,
+		/// The preview it was made from.
+		epoch: u64,
+		/// The request it answers; one older than the selection's newest is dropped.
+		generation: u64,
+		/// Which picture.
+		kind: TileKind,
+		/// Draft or full.
+		stage: Stage,
+		/// The pixels.
+		tile: Arc<TileData>,
+	},
+	/// The selection holds no pixels in the preview: there is no picture to make.
+	Empty {
+		/// The selection.
+		id: u64,
+		/// The preview.
+		epoch: u64,
+		/// The request.
+		generation: u64,
+	},
+	/// A drag of this selection has rested (its settle timer ran out).
+	Settle {
+		/// The selection.
+		id: u64,
+		/// Which arming of the timer.
+		ticket: u64,
+	},
+}
+
+/// What a picture was made from: if any part differs, the picture is out of date.
+#[derive(Clone, Debug, PartialEq)]
+struct Key {
+	geometry: (Rect, f64),
+	rotation: Rotation,
+	adjust: SelectionAdjust,
+	context: u64,
+}
+
+/// One picture of a selection, as shown.
+pub struct TileImage {
+	/// What the viewer draws.
+	pub image: Image,
+	/// The in-place image of the active selection, written a band at a time.
+	live: Option<LiveImage>,
+	/// The rectangle and tilt this was made for.
+	pub geometry: (Rect, f64),
+	/// Where its box lies on the glass in millimetres: the middle and the size.
+	pub centre: (f64, f64),
+	/// The size of the box in millimetres.
+	pub size: (f64, f64),
+	/// Draft or full.
+	pub stage: Stage,
+	/// The request it answers.
+	pub generation: u64,
+	/// The size in pixels.
+	pub pixels: (u32, u32),
+	/// The mean luma of its opaque pixels.
+	pub mean_luma: f32,
+	/// A hash of its pixels.
+	pub checksum: u64,
+	bytes: usize,
+}
+
+#[derive(Default)]
+struct Slot {
+	/// What the newest request for this picture was made from.
+	requested: Option<Key>,
+	/// What the shown picture was made from.
+	installed: Option<Key>,
+	tile: Option<TileImage>,
+}
+
+#[derive(Default)]
+struct Entry {
+	/// The newest request's number.
+	generation: u64,
+	glass: Slot,
+	item: Slot,
+	measured: Option<MeasuredAt>,
+	/// Counts the arming of the settle timer.
+	ticket: u64,
+	/// The drag rectangle the timer was last armed for.
+	live_seen: Option<MarqueeRect>,
+	/// When it was last in view or active (for the cache).
+	shown: u64,
+	/// 0 active, 1 in view, 2 the rest.
+	rank: u8,
+	/// Its glass picture was let go for room and is made again when it is wanted.
+	evicted: bool,
+}
+
+/// A request that was made, for the latency test.
+#[derive(Copy, Clone, Debug)]
+pub struct Submitted {
+	/// The selection.
+	pub id: u64,
+	/// The request number.
+	pub generation: u64,
+	/// When the model handed it to the worker.
+	pub at: Instant,
+}
+
+/// A picture that was installed, for the latency test.
+#[derive(Copy, Clone, Debug)]
+pub struct Installed {
+	/// The frame stamp this made the model reach.
+	pub stamp: u64,
+	/// The selection.
+	pub id: u64,
+	/// The request it answers.
+	pub generation: u64,
+	/// Which picture.
+	pub kind: TileKind,
+	/// Draft or full.
+	pub stage: Stage,
+	/// When the model took it.
+	pub at: Instant,
+}
+
+/// The most requests and installs kept for the tests.
+const LOG_CAP: usize = 4096;
+
+/// The render worker, its pictures and what is shown.
+pub struct RenderState {
+	shared: Arc<Shared>,
+	out: Arc<Outbox>,
+	thread: Option<JoinHandle<()>>,
+	raster_key: Option<usize>,
+	epoch: u64,
+	entries: HashMap<u64, Entry>,
+	context: Option<(AdjustDefaults, ColourMode)>,
+	context_version: u64,
+	ranks: Vec<(u64, slot::Rank)>,
+	sink_asked: bool,
+	seq: u64,
+	tick: u64,
+	dropped: u64,
+	/// "Show adjustments" (on by default); off draws no tile.
+	pub(crate) show: bool,
+	/// "Before" is held: draws no tile while it is.
+	pub(crate) before: bool,
+	undo: Vec<(u64, SelectionAdjust)>,
+	submitted: Vec<Submitted>,
+	installed: Vec<Installed>,
+}
+
+impl Default for RenderState {
+	fn default() -> Self {
+		RenderState {
+			shared: Arc::new(Shared::default()),
+			out: Arc::new(Outbox::default()),
+			thread: None,
+			raster_key: None,
+			epoch: 0,
+			entries: HashMap::new(),
+			context: None,
+			context_version: 0,
+			ranks: Vec::new(),
+			sink_asked: false,
+			seq: 0,
+			tick: 0,
+			dropped: 0,
+			show: true,
+			before: false,
+			undo: Vec::new(),
+			submitted: Vec::new(),
+			installed: Vec::new(),
+		}
+	}
+}
+
+impl Drop for RenderState {
+	fn drop(&mut self) {
+		self.shared.quit();
+	}
+}
+
+/// Pushes onto a log kept to [`LOG_CAP`] entries.
+fn log<T>(list: &mut Vec<T>, item: T) {
+	if list.len() >= LOG_CAP {
+		list.remove(0);
+	}
+	list.push(item);
+}
+
+impl RenderState {
+	/// What Auto measured for selection `id`, with the rectangle it was measured from.
+	pub fn measured(&self, id: u64) -> Option<&MeasuredAt> {
+		self.entries.get(&id)?.measured.as_ref()
+	}
+
+	/// The frame stamp: how many times what is drawn has changed.
+	pub fn stamp(&self) -> u64 {
+		self.seq
+	}
+
+	/// The current preview's number; a new preview makes a new one.
+	pub fn epoch(&self) -> u64 {
+		self.epoch
+	}
+
+	/// The picture of `kind` that selection `id` shows now.
+	pub fn tile(&self, id: u64, kind: TileKind) -> Option<&TileImage> {
+		let entry = self.entries.get(&id)?;
+		match kind {
+			TileKind::Glass => entry.glass.tile.as_ref(),
+			TileKind::Item => entry.item.tile.as_ref(),
+		}
+	}
+
+	/// The newest request number for `id`.
+	pub fn generation(&self, id: u64) -> u64 {
+		self.entries.get(&id).map_or(0, |entry| entry.generation)
+	}
+
+	/// What the worker has done: requests started, finished, cancelled and measurements taken.
+	pub fn counters(&self) -> (u64, u64, u64, u64) {
+		self.shared.counters.snapshot()
+	}
+
+	/// Results dropped because they were stale.
+	pub fn dropped(&self) -> u64 {
+		self.dropped
+	}
+
+	/// Whether every picture asked for is shown and the worker has nothing waiting.
+	pub fn idle(&self) -> bool {
+		self.shared.idle()
+			&& self.entries.values().all(|e| {
+				e.glass.requested == e.glass.installed && e.item.requested == e.item.installed
+			})
+	}
+
+	/// The requests made, oldest first.
+	pub fn submitted(&self) -> &[Submitted] {
+		&self.submitted
+	}
+
+	/// The pictures installed, oldest first.
+	pub fn installs(&self) -> &[Installed] {
+		&self.installed
+	}
+
+	/// Whether the tiles are drawn at all ("Show adjustments" on and "Before" not held).
+	pub fn drawn(&self) -> bool {
+		self.show && !self.before
+	}
+
+	/// The most recent request's drive for tests: the shared worker state.
+	pub fn shared(&self) -> &Arc<Shared> {
+		&self.shared
+	}
+
+	/// The bytes all tiles hold.
+	pub fn bytes(&self) -> usize {
+		self.entries
+			.values()
+			.map(|e| {
+				e.glass.tile.as_ref().map_or(0, |t| t.bytes)
+					+ e.item.tile.as_ref().map_or(0, |t| t.bytes)
+			})
+			.sum()
+	}
+
+	/// Where the worker's events go (a test's channel; the app uses the shell's proxy).
+	pub fn install_sink(&mut self, sink: Sink) {
+		self.sink_asked = true;
+		self.out.install(sink);
+	}
+
+	/// A new preview raster, or none: every picture belonged to the old one.
+	fn reset(&mut self, key: Option<usize>, raster: Option<Arc<platen_core::Raster>>) {
+		self.raster_key = key;
+		self.epoch += 1;
+		if !self.entries.is_empty() {
+			self.seq += 1;
+		}
+		self.entries.clear();
+		self.ranks.clear();
+		self.shared.set_raster(self.epoch, raster);
+	}
+
+	fn ensure_worker(&mut self) {
+		if self.thread.is_none() {
+			self.thread = Some(worker::spawn(
+				Arc::clone(&self.shared),
+				Arc::clone(&self.out),
+			));
+		}
+	}
+}
+
+/// Whether the selection has enough preview pixels to be drawn as a draft first; see [`draft`].
+fn wants_draft(selection: &Selection, pixels_per_mm: f64) -> bool {
+	selection.rect.w * selection.rect.h * pixels_per_mm * pixels_per_mm > draft::DRAFT_ABOVE_PIXELS
+}
+
+impl Platen {
+	/// Runs the preview's rasters through the worker's request when the model and the pictures disagree. Called at the end of
+	/// every `update`; it does nothing when nothing changed. Returns the task that connects the worker to the shell's proxy
+	/// the first time there is a preview.
+	pub(crate) fn render_reconcile(&mut self) -> Task<Msg> {
+		let raster = if self.preview.phase() == Phase::Done {
+			self.preview.detect_state().raster().cloned()
+		} else {
+			None
+		};
+		let key = raster.as_ref().map(|r| Arc::as_ptr(r) as usize);
+		if key != self.render.raster_key {
+			self.render.reset(key, raster.clone());
+		}
+		let Some(raster) = raster else {
+			return Task::none();
+		};
+		self.render.ensure_worker();
+		let mut task = Task::none();
+		if !self.render.sink_asked {
+			self.render.sink_asked = true;
+			let out = Arc::clone(&self.render.out);
+			task = Task::spawn(move |proxy| {
+				out.install(Arc::new(move |event| {
+					proxy.send(Msg::Render(event));
+				}));
+			});
+		}
+		let pixels_per_mm = f64::from(raster.params().dpi) / 25.4;
+		let mode = self.form.settings.mode.clone();
+		let defaults = self.form.settings.adjust_defaults;
+		if self.render.context.as_ref() != Some(&(defaults, mode.clone())) {
+			self.render.context = Some((defaults, mode.clone()));
+			self.render.context_version += 1;
+		}
+		let context = self.render.context_version;
+		let items_view = self.view == View::Items;
+		let visible = self.visible_mm();
+		let active = self.preview.selections().active_id();
+		let live: HashMap<u64, MarqueeRect> = self
+			.preview
+			.live()
+			.iter()
+			.map(|(id, rect)| (id.0, *rect))
+			.collect();
+		let list: Vec<(u64, Selection)> = self
+			.preview
+			.selections()
+			.items()
+			.iter()
+			.map(|item| (item.id, item.sel))
+			.collect();
+		let present: HashSet<u64> = list.iter().map(|(id, _)| *id).collect();
+		let render = &mut self.render;
+		render.tick += 1;
+		let now = Instant::now();
+
+		let gone: Vec<u64> = render
+			.entries
+			.keys()
+			.copied()
+			.filter(|id| !present.contains(id))
+			.collect();
+		for id in gone {
+			render.entries.remove(&id);
+			render.shared.forget(id);
+			render.seq += 1;
+		}
+
+		let mut free = cache::CAP_BYTES.saturating_sub(render.bytes());
+		let mut ranks = Vec::with_capacity(list.len());
+		for (position, (id, sel)) in list.iter().enumerate() {
+			let rank = if active == Some(*id) {
+				0
+			} else if visible.is_none_or(|v| overlaps(&v, &sel.bounding_box())) {
+				1
+			} else {
+				2
+			};
+			ranks.push((*id, (rank, position)));
+			let entry = render.entries.entry(*id).or_default();
+			entry.rank = rank;
+			if rank < 2 {
+				entry.shown = render.tick;
+			}
+			// A picture let go for room is made again when its selection is active, or in view and the cache has room.
+			if entry.evicted {
+				let b = sel.bounding_box();
+				let wanted = (b.w * b.h * pixels_per_mm * pixels_per_mm * 4.0) as usize;
+				if rank == 0 || (rank == 1 && wanted <= free) {
+					entry.evicted = false;
+					free = free.saturating_sub(wanted);
+				}
+			}
+			// Mid-drag: the picture is drawn with the values it has, moved with the marquee; a rest of 150 ms measures where
+			// the drag has got to (`render_event`, Settle).
+			if let Some(rect) = live.get(id) {
+				if entry.live_seen != Some(*rect) {
+					entry.live_seen = Some(*rect);
+					entry.ticket += 1;
+					render
+						.shared
+						.arm(*id, now + Duration::from_millis(SETTLE_MS), entry.ticket);
+				}
+				continue;
+			}
+			if entry.live_seen.take().is_some() {
+				render.shared.disarm(*id);
+			}
+			// The Items view's picture is only kept while that view is shown.
+			if !items_view && entry.item.tile.is_some() {
+				entry.item = Slot::default();
+			}
+			let geometry = (sel.rect, sel.angle_deg);
+			let glass_key = Key {
+				geometry,
+				rotation: Rotation::NONE,
+				adjust: sel.adjust,
+				context,
+			};
+			let item_key = Key {
+				rotation: sel.rotation,
+				..glass_key.clone()
+			};
+			let want_glass = !entry.evicted;
+			let want_item = items_view;
+			let glass_new = want_glass && entry.glass.requested.as_ref() != Some(&glass_key);
+			let item_new = want_item && entry.item.requested.as_ref() != Some(&item_key);
+			if !glass_new && !item_new {
+				continue;
+			}
+			let glass =
+				want_glass && (glass_new || entry.glass.installed.as_ref() != Some(&glass_key));
+			let item = want_item && (item_new || entry.item.installed.as_ref() != Some(&item_key));
+			// What this request does not cover is cancelled with the one it replaces: back to what is shown.
+			entry.glass.requested = if glass {
+				Some(glass_key)
+			} else {
+				entry.glass.installed.clone()
+			};
+			entry.item.requested = if item {
+				Some(item_key)
+			} else {
+				entry.item.installed.clone()
+			};
+			let measure = if !measure::needs_measuring(sel, &defaults, &mode) {
+				Measure::Skip
+			} else if let Some(m) = entry.measured.filter(|m| m.is_of(geometry)) {
+				Measure::Known(m.values)
+			} else if let Some(values) = self.preview.detect_state().measured(*id, sel) {
+				entry.measured = Some(MeasuredAt {
+					rect: sel.rect,
+					angle: sel.angle_deg,
+					values,
+				});
+				Measure::Known(values)
+			} else {
+				Measure::Take
+			};
+			entry.generation += 1;
+			let request = Request {
+				id: *id,
+				generation: entry.generation,
+				epoch: render.epoch,
+				selection: *sel,
+				defaults,
+				mode: mode.clone(),
+				measure,
+				glass,
+				draft: glass && wants_draft(sel, pixels_per_mm),
+				item,
+			};
+			log(
+				&mut render.submitted,
+				Submitted {
+					id: *id,
+					generation: request.generation,
+					at: now,
+				},
+			);
+			render.shared.submit(request);
+		}
+		if render.ranks != ranks {
+			render.shared.set_ranks(&ranks);
+			render.ranks = ranks;
+		}
+		task
+	}
+
+	/// The part of the glass the viewer shows, in millimetres.
+	fn visible_mm(&self) -> Option<Rect> {
+		let geometry = transform::geometry(self);
+		let view = self.preview.view().resolve(&geometry);
+		let size = transform::viewport(self);
+		let (a, b) = (
+			view.to_content(Point::new(0.0, 0.0)),
+			view.to_content(Point::new(size.width, size.height)),
+		);
+		let (x0, x1) = (a.x.min(b.x), a.x.max(b.x));
+		let (y0, y1) = (a.y.min(b.y), a.y.max(b.y));
+		(x1 > x0 && y1 > y0).then(|| Rect::new(x0, y0, x1 - x0, y1 - y0))
+	}
+
+	/// What the worker said.
+	pub(crate) fn render_event(&mut self, event: RenderEvent) {
+		match event {
+			RenderEvent::Measured {
+				id,
+				epoch,
+				geometry,
+				values,
+			} => {
+				if epoch == self.render.epoch
+					&& let Some(entry) = self.render.entries.get_mut(&id)
+				{
+					entry.measured = Some(MeasuredAt {
+						rect: geometry.0,
+						angle: geometry.1,
+						values,
+					});
+				}
+			}
+			RenderEvent::Tile {
+				id,
+				epoch,
+				generation,
+				kind,
+				stage,
+				tile,
+			} => self.install_tile(id, epoch, generation, kind, stage, &tile),
+			RenderEvent::Empty {
+				id,
+				epoch,
+				generation,
+			} => {
+				if epoch == self.render.epoch
+					&& let Some(entry) = self.render.entries.get_mut(&id)
+					&& entry.generation == generation
+				{
+					entry.glass.installed = entry.glass.requested.clone();
+					entry.item.installed = entry.item.requested.clone();
+				}
+			}
+			RenderEvent::Settle { id, ticket } => self.settle(id, ticket),
+		}
+	}
+
+	/// A drag of `id` has rested: measures at the place it has reached and renders there.
+	fn settle(&mut self, id: u64, ticket: u64) {
+		let Some(rect) = self
+			.preview
+			.live()
+			.iter()
+			.find(|(marquee, _)| marquee.0 == id)
+			.map(|(_, rect)| *rect)
+		else {
+			return;
+		};
+		let Some(raster) = self.preview.detect_state().raster().cloned() else {
+			return;
+		};
+		let Some(item) = self.preview.selections().get(id) else {
+			return;
+		};
+		let (area, angle) = selections::to_selection_geometry(rect);
+		let mut sel = item.sel;
+		sel.rect = area;
+		sel.angle_deg = angle;
+		let mode = self.form.settings.mode.clone();
+		let defaults = self.form.settings.adjust_defaults;
+		let render = &mut self.render;
+		let context = render.context_version;
+		let Some(entry) = render.entries.get_mut(&id) else {
+			return;
+		};
+		if entry.ticket != ticket {
+			return;
+		}
+		let key = Key {
+			geometry: (sel.rect, sel.angle_deg),
+			rotation: Rotation::NONE,
+			adjust: sel.adjust,
+			context,
+		};
+		entry.glass.requested = Some(key);
+		entry.item.requested = entry.item.installed.clone();
+		entry.generation += 1;
+		let ppm = f64::from(raster.params().dpi) / 25.4;
+		let measure = if measure::needs_measuring(&sel, &defaults, &mode) {
+			Measure::Take
+		} else {
+			Measure::Skip
+		};
+		let request = Request {
+			id,
+			generation: entry.generation,
+			epoch: render.epoch,
+			selection: sel,
+			defaults,
+			mode,
+			measure,
+			glass: true,
+			draft: wants_draft(&sel, ppm),
+			item: false,
+		};
+		log(
+			&mut render.submitted,
+			Submitted {
+				id,
+				generation: request.generation,
+				at: Instant::now(),
+			},
+		);
+		render.shared.submit(request);
+	}
+
+	/// Takes a picture the worker made, unless it is stale.
+	fn install_tile(
+		&mut self,
+		id: u64,
+		epoch: u64,
+		generation: u64,
+		kind: TileKind,
+		stage: Stage,
+		tile: &TileData,
+	) {
+		let Some(size) = self
+			.preview
+			.detect_state()
+			.raster()
+			.map(|raster| (raster.width(), raster.height()))
+		else {
+			return;
+		};
+		// The viewer stretches the preview over the whole glass, so a tile is placed with the picture's own pixels per
+		// millimetre (a hair different from the dpi when the width does not divide evenly).
+		let (glass_w, glass_h) = self.glass_mm();
+		let (ppm_x, ppm_y) = (f64::from(size.0) / glass_w, f64::from(size.1) / glass_h);
+		let is_active = self.preview.selections().active_id() == Some(id);
+		let render = &mut self.render;
+		let current = epoch == render.epoch
+			&& render
+				.entries
+				.get(&id)
+				.is_some_and(|entry| entry.generation == generation);
+		if !current {
+			render.dropped += 1;
+			return;
+		}
+		let entry = render.entries.get_mut(&id).expect("checked above");
+		let slot = match kind {
+			TileKind::Glass => &mut entry.glass,
+			TileKind::Item => &mut entry.item,
+		};
+		let Some(key) = slot.requested.clone() else {
+			return;
+		};
+		let keep_live = kind == TileKind::Glass && is_active;
+		let mut live = slot.tile.take().and_then(|t| t.live);
+		let image = if keep_live {
+			let mut image = live
+				.take()
+				.filter(|l| (l.width(), l.height()) == (tile.width, tile.height))
+				.unwrap_or_else(|| LiveImage::new(tile.width, tile.height, [0; 4]));
+			image.write_rows(0, &tile.rgba);
+			let snapshot = image.image();
+			live = Some(image);
+			Some(snapshot)
+		} else {
+			live = None;
+			Image::from_rgba8(tile.width, tile.height, &tile.rgba)
+		};
+		let Some(image) = image else {
+			return;
+		};
+		let scale = f64::from(tile.scale);
+		let (w_mm, h_mm) = (
+			f64::from(tile.width) * scale / ppm_x,
+			f64::from(tile.height) * scale / ppm_y,
+		);
+		let centre = (
+			(f64::from(tile.x) * scale) / ppm_x + w_mm / 2.0,
+			(f64::from(tile.y) * scale) / ppm_y + h_mm / 2.0,
+		);
+		let bytes =
+			tile.width as usize * tile.height as usize * 4 * if live.is_some() { 2 } else { 1 };
+		slot.tile = Some(TileImage {
+			image,
+			live,
+			geometry: key.geometry,
+			centre,
+			size: (w_mm, h_mm),
+			stage,
+			generation,
+			pixels: (tile.width, tile.height),
+			mean_luma: tile.mean_luma,
+			checksum: tile.checksum,
+			bytes,
+		});
+		if stage == Stage::Full {
+			slot.installed = Some(key);
+		}
+		render.seq += 1;
+		let stamp = render.seq;
+		log(
+			&mut render.installed,
+			Installed {
+				stamp,
+				id,
+				generation,
+				kind,
+				stage,
+				at: Instant::now(),
+			},
+		);
+		self.evict_tiles();
+	}
+
+	/// Lets go of the pictures shown longest ago when the tiles hold more than the cache allows (never the active selection's).
+	fn evict_tiles(&mut self) {
+		let render = &mut self.render;
+		let held: Vec<cache::Held> = render
+			.entries
+			.iter()
+			.map(|(id, e)| cache::Held {
+				id: *id,
+				bytes: e.glass.tile.as_ref().map_or(0, |t| t.bytes)
+					+ e.item.tile.as_ref().map_or(0, |t| t.bytes),
+				shown: e.shown,
+				keep: e.rank == 0,
+			})
+			.collect();
+		for id in cache::evict(&held, cache::CAP_BYTES) {
+			if let Some(entry) = render.entries.get_mut(&id) {
+				entry.glass = Slot::default();
+				entry.item = Slot::default();
+				entry.evicted = true;
+				render.seq += 1;
+			}
+		}
+	}
+}
+
+/// Whether two rectangles share any area.
+fn overlaps(a: &Rect, b: &Rect) -> bool {
+	a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom()
+}
