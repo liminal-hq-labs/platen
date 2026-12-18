@@ -18,6 +18,7 @@ pub mod i18n;
 pub mod job;
 pub mod layout;
 pub mod msg;
+pub mod presets;
 pub mod preview;
 pub mod render;
 pub mod scanner;

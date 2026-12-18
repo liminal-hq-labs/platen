@@ -229,6 +229,8 @@ pub enum Msg {
 	Prefs(crate::settings::prefs::Preferences),
 	/// Reset was pressed in Preferences: the override file was renamed (or could not be) and the override is off.
 	OverrideReset(crate::theme::Reset),
+	/// Something about presets: apply, save, manage (WP-PLT-20).
+	Preset(crate::presets::PresetMsg),
 	/// Preview was chosen.
 	Preview,
 	/// Scan was chosen.

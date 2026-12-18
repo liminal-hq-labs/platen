@@ -55,12 +55,7 @@ pub fn options(app: &Platen, pick: Pick) -> Vec<UiText> {
 			.map(|info| UiText::data(display_name(info)))
 			.chain([ui(keys::PLATEN_SCANNER_CHOOSE)])
 			.collect(),
-		Pick::Preset => vec![
-			ui(keys::PLATEN_SCANNER_PRESET_LAST_USED),
-			ui(keys::PLATEN_SCANNER_PRESET_PHOTO),
-			ui(keys::PLATEN_SCANNER_PRESET_DOCUMENT),
-			ui(keys::PLATEN_SCANNER_PRESET_MANAGE),
-		],
+		Pick::Preset => preset_options(app),
 		Pick::Source => form
 			.source_entries()
 			.into_iter()
@@ -222,4 +217,34 @@ fn more_options(app: &Platen) -> Vec<UiText> {
 			ui(keys::PLATEN_ADJUST_COMMAND_APPLY_TO_ALL),
 		]
 	}
+}
+
+/// The Preset dropdown's list: Last used, the two built-in sets, the saved presets and Manage presets… (PLT-304). The applied
+/// entry is marked "(changed)" once the form has moved away from it.
+fn preset_options(app: &Platen) -> Vec<UiText> {
+	let state = &app.presets;
+	let changed = state.changed(&app.form);
+	let selected = state.selected();
+	let label = |index: usize, text: UiText| {
+		if changed && index == selected {
+			t(keys::PLATEN_PRESETS_ENTRY_CHANGED)
+				.arg("name", text.resolve())
+				.ui()
+		} else {
+			text
+		}
+	};
+	let mut list = vec![
+		ui(keys::PLATEN_SCANNER_PRESET_LAST_USED),
+		label(1, ui(keys::PLATEN_SCANNER_PRESET_PHOTO)),
+		label(2, ui(keys::PLATEN_SCANNER_PRESET_DOCUMENT)),
+	];
+	for (at, preset) in state.list.iter().enumerate() {
+		list.push(label(
+			crate::presets::state::FIRST_NAMED + at,
+			UiText::data(preset.name.clone()),
+		));
+	}
+	list.push(ui(keys::PLATEN_SCANNER_PRESET_MANAGE));
+	list
 }

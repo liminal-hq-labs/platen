@@ -176,12 +176,17 @@ pub struct Saved {
 	auto: Vec<String>,
 	/// Whether the person keeps a custom resolution field open.
 	custom_resolution: bool,
+	/// The default-scope adjustments; a file from before they were kept has none and takes the kind's own.
+	adjust: Option<crate::presets::AdjustSaved>,
 }
 
 impl Default for Saved {
 	fn default() -> Saved {
 		let form = Form::new();
-		Saved::from_form(&form)
+		Saved {
+			adjust: None,
+			..Saved::from_form(&form)
+		}
 	}
 }
 
@@ -244,6 +249,7 @@ impl Saved {
 				.map(|id| id.as_str().to_string())
 				.collect(),
 			custom_resolution: form.custom_resolution,
+			adjust: Some(form.settings.adjust_defaults.into()),
 		}
 	}
 
@@ -251,6 +257,9 @@ impl Saved {
 	/// had to change to fit (the person is told).
 	pub fn apply(self, form: &mut Form) -> bool {
 		form.kind = self.kind;
+		form.settings.adjust_defaults = self
+			.adjust
+			.map_or_else(|| super::adjust::kind_defaults(self.kind), Into::into);
 		if let Some(device_value) = &self.source
 			&& let Some(caps) = &form.caps
 			&& let Some(index) = caps
@@ -336,7 +345,7 @@ pub fn load(path: &Path) -> Result<Saved, Problem> {
 }
 
 /// Renames a file that cannot be read to a free `.bad` name beside it.
-pub(super) fn set_aside(path: &Path) -> std::io::Result<PathBuf> {
+pub(crate) fn set_aside(path: &Path) -> std::io::Result<PathBuf> {
 	let mut n = 1;
 	loop {
 		let suffix = if n == 1 {

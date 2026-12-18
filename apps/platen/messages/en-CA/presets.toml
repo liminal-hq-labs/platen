@@ -1,0 +1,109 @@
+# Presets: the Save and Manage dialogs, and what applying one says.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# translator: the sentence after a preset was applied and everything fitted; {name} is the preset's name.
+"platen.presets.applied" = "Applied '{name}'."
+# translator: after applying a preset that asked for settings this scanner lacks; {name} is the preset, {skipped} the list of settings left as they were.
+"platen.presets.applied.skipped" = "Applied '{name}'. Skipped: {skipped}."
+# translator: after applying a preset whose values were moved to the nearest this scanner has; {changed} is that list.
+"platen.presets.applied.changed" = "Applied '{name}'. Changed: {changed}."
+# translator: after applying a preset where some settings were skipped and others changed.
+"platen.presets.applied.both" = "Applied '{name}'. Skipped: {skipped}. Changed: {changed}."
+# translator: one item of the Skipped list; {setting} is a setting's name such as "Scan both sides".
+"platen.presets.skipped.item" = "{setting} (not available on this scanner)"
+# translator: one item of the Changed list; {setting} is a setting's name, {from} what the preset asked for and {to} what the scanner has.
+"platen.presets.changed.item" = "{setting} ({from} changed to {to})"
+# translator: what goes between the items of a list of settings.
+"platen.presets.list.separator" = "; "
+# translator: a setting named with its value, such as "Source: Document feeder"; {setting} is the name and {value} the value.
+"platen.presets.setting.with-value" = "{setting}: {value}"
+# translator: the name of the Source setting in a list of skipped settings.
+"platen.presets.setting.source" = "Source"
+# translator: the name of the setting that scans both sides of a page.
+"platen.presets.setting.duplex" = "Scan both sides"
+# translator: the name of the colour mode setting in a list of skipped settings.
+"platen.presets.setting.colour" = "Colour"
+# translator: the name of the bit depth setting in a list of changed settings.
+"platen.presets.setting.depth" = "Bit depth"
+# translator: the name of the resolution setting in a list of changed settings.
+"platen.presets.setting.resolution" = "Resolution"
+# translator: the name of the size setting in a list of skipped settings.
+"platen.presets.setting.size" = "Size"
+# translator: the name of the file format setting in a list of changed settings.
+"platen.presets.setting.format" = "Format"
+# translator: a bit depth; {bits} is a number such as 16.
+"platen.presets.bits" = "{bits}-bit"
+# translator: the name of a copy of a preset; {name} is the preset copied.
+"platen.presets.copy.name" = "{name} copy"
+# translator: the name of a second or later copy of a preset; {name} is the preset copied and {n} a number from 2.
+"platen.presets.copy.name.n" = "{name} copy {n}"
+# translator: the dropdown entry of a preset whose settings were changed after it was applied; {name} is the preset's name.
+"platen.presets.entry.changed" = "{name} (changed)"
+# translator: a toast after a preset was saved; {name} is its name.
+"platen.presets.toast.saved" = "Saved preset '{name}'."
+# translator: a toast after a preset was saved over another of the same name.
+"platen.presets.toast.replaced" = "Replaced preset '{name}'."
+# translator: a toast after the applied preset took the settings now showing.
+"platen.presets.toast.updated" = "Updated preset '{name}'."
+# translator: a toast after a preset was deleted; also the line under the list in the Manage dialog.
+"platen.presets.toast.deleted" = "Deleted preset '{name}'."
+# translator: a toast after a deleted preset was put back.
+"platen.presets.toast.restored" = "Restored preset '{name}'."
+# translator: the button that puts back what was just deleted.
+"platen.presets.undo" = "Undo"
+# translator: the button beside Save… that rewrites the applied preset with the settings now showing.
+"platen.presets.update" = "Update"
+# translator: the accessible name of the Update button; {name} is the applied preset.
+"platen.presets.update.a11y" = "Update preset '{name}' with the settings now showing"
+# translator: the accessible name of the note under the Preset row, which says what applying a preset skipped or changed.
+"platen.presets.note.label" = "Preset note"
+
+# translator: the title of the Save preset window.
+"platen.presets.save.title" = "Save preset"
+# translator: the label of the preset's name field.
+"platen.presets.save.name" = "Name"
+# translator: the example shown in the empty name field.
+"platen.presets.save.placeholder" = "For example, Photos 600"
+# translator: the checkbox that keeps the destination folder in the preset.
+"platen.presets.save.destination" = "Include the destination folder"
+# translator: a hint under the destination checkbox.
+"platen.presets.save.destination.hint" = "Left clear, applying the preset leaves the destination as it is."
+# translator: the error under the name field when it is empty.
+"platen.presets.save.error.empty" = "Enter a name for the preset."
+# translator: the error when the name is one the Preset dropdown keeps for itself, such as "Last used"; {name} is what was typed.
+"platen.presets.save.error.reserved" = "'{name}' is a name the Preset list uses itself. Choose another."
+# translator: shown when a preset of that name exists; {name} is that preset. The button reads Replace.
+"platen.presets.save.taken" = "A preset named '{name}' already exists. Replace it with the settings now showing?"
+# translator: the button that saves the preset.
+"platen.presets.save.save" = "Save"
+# translator: the button that saves over a preset of the same name.
+"platen.presets.save.replace" = "Replace"
+# translator: the button that closes the window without saving.
+"platen.presets.save.cancel" = "Cancel"
+
+# translator: the title of the Manage presets window.
+"platen.presets.manage.title" = "Manage presets"
+# translator: the button that closes the Manage presets window; every change has already been made.
+"platen.presets.manage.done" = "Done"
+# translator: shown in the Manage presets window when there are no saved presets.
+"platen.presets.manage.empty" = "No saved presets yet. Use Save… beside the Preset list to make one."
+# translator: the button that renames a preset.
+"platen.presets.manage.rename" = "Rename"
+# translator: the accessible name of a row's Rename button; {name} is the preset.
+"platen.presets.manage.rename.a11y" = "Rename {name}"
+# translator: the label of the field that holds a preset's new name; {name} is the preset.
+"platen.presets.manage.rename.field" = "New name for {name}"
+# translator: the button that confirms a new name.
+"platen.presets.manage.rename.ok" = "Rename"
+# translator: the button that makes a copy of a preset.
+"platen.presets.manage.duplicate" = "Duplicate"
+# translator: the accessible name of a row's Duplicate button; {name} is the preset.
+"platen.presets.manage.duplicate.a11y" = "Duplicate {name}"
+# translator: the button that deletes a preset.
+"platen.presets.manage.delete" = "Delete"
+# translator: the accessible name of a row's Delete button; {name} is the preset.
+"platen.presets.manage.delete.a11y" = "Delete {name}"
+# translator: the error when a new name is the name of another preset; {name} is that preset.
+"platen.presets.manage.error.taken" = "A preset named '{name}' already exists."

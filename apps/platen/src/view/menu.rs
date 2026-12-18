@@ -9,6 +9,7 @@
 //! they do nothing here.
 
 use lintel_core::element::Element;
+use lintel_i18n::UiText;
 use lintel_widgets::app_menu::AppButtonMark;
 use lintel_widgets::menu_model::{Menu, MenuEntry, MenuItem, MenuModel, Menus, MnemonicMode};
 use lintel_widgets::ribbon::RibbonIcon;
@@ -18,6 +19,7 @@ use crate::app::Platen;
 use crate::dialogs::preferences::theme_label;
 use crate::i18n::{Key, keys, ui};
 use crate::msg::{Detail, Msg, Pick, View};
+use crate::presets::{Entry, PresetMsg};
 use crate::theme::ThemeChoice;
 
 /// Ctrl+P: Preview.
@@ -119,16 +121,34 @@ fn picks(app: &Platen, pick: Pick, labels: &[Key]) -> Vec<MenuEntry<Msg>> {
 }
 
 fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
-	let presets = Menu::new(
-		ui(keys::PLATEN_APP_MENU_PRESETS),
-		[
-			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_LAST_USED), Msg::Noop).into(),
-			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_PHOTO), Msg::Noop).into(),
-			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_DOCUMENT), Msg::Noop).into(),
-			MenuEntry::Separator,
-			MenuItem::new(ui(keys::PLATEN_SCANNER_PRESET_MANAGE), Msg::Noop).into(),
-		],
-	);
+	let apply = |label: UiText, entry: Entry| -> MenuEntry<Msg> {
+		MenuItem::new(label, Msg::Preset(PresetMsg::Apply(entry))).into()
+	};
+	let mut preset_items: Vec<MenuEntry<Msg>> = vec![
+		apply(ui(keys::PLATEN_SCANNER_PRESET_LAST_USED), Entry::LastUsed),
+		apply(ui(keys::PLATEN_SCANNER_PRESET_PHOTO), Entry::Photo),
+		apply(ui(keys::PLATEN_SCANNER_PRESET_DOCUMENT), Entry::Document),
+	];
+	preset_items.extend(app.presets.list.iter().map(|preset| {
+		apply(
+			UiText::data(preset.name.clone()),
+			Entry::Named(preset.name.clone()),
+		)
+	}));
+	preset_items.extend([
+		MenuEntry::Separator,
+		MenuItem::new(
+			ui(keys::PLATEN_SCANNER_PRESET_SAVE),
+			Msg::Preset(PresetMsg::OpenSave),
+		)
+		.into(),
+		MenuItem::new(
+			ui(keys::PLATEN_SCANNER_PRESET_MANAGE),
+			Msg::Preset(PresetMsg::OpenManage),
+		)
+		.into(),
+	]);
+	let presets = Menu::new(ui(keys::PLATEN_APP_MENU_PRESETS), preset_items);
 	let zoom = Menu::new(
 		ui(keys::PLATEN_APP_MENU_ZOOM),
 		picks(
