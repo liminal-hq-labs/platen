@@ -74,12 +74,15 @@ impl Scene {
 		height: f64,
 		seed: u64,
 		document_on_glass: bool,
+		blank: bool,
 	) -> Self {
 		let (w, h) = (width, height);
 		let mut shapes = Vec::new();
 		let base = match kind {
 			SourceKind::Feeder | SourceKind::FeederDuplex => {
-				shapes.push(Shape::new(w / 2.0, h / 2.0, w, h, 0.0, Fill::Text { seed }));
+				if !blank {
+					shapes.push(Shape::new(w / 2.0, h / 2.0, w, h, 0.0, Fill::Text { seed }));
+				}
 				[250, 250, 247]
 			}
 			SourceKind::Transparency => {
