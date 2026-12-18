@@ -265,6 +265,13 @@ The owner's requirement, which these four packages deliver and WP-PLT-7, 12 and 
 - **Not in scope.** Translucency, a theme editor, following the desktop accent colour.
 - **Order.** Runs in Juniper's lane after the slider (WP-UIK-25) and before WP-PLT-9.
 
+### WP-PLT-27 — Platen's side of the Afterglow ladder (follows WP-UIK-30)
+
+- **Finish line.** `apps/platen/src/theme.rs` uses `ThemeId::for_system` (a dark desktop gets Afterglow Dark, a light one Afterglow Light); `main.rs` passes the new `ShellOptions` fields (`follow_system_theme`: true only for "Follow the system", false for a fixed choice; `theme_override`); View ▸ Theme and Preferences list `ThemeId::LADDER` lightest to darkest (Light, Charcoal, Dark, Afterglow) with short hints ("near black", "indigo"), plus Classic as opt-in; `theme-override.toml` in the config folder is read at start (dotted role names and hex values, errors reported in Preferences and the log, never silently dropped) and Preferences shows the active theme and whether an override is applied, with a Reset; goldens regenerated for the new default look (purple accent on a dark desktop).
+- **Files owned.** `apps/platen/src/theme.rs`, `src/main.rs` (the options literal only), `src/view/menu.rs`, `src/dialogs/preferences.rs`, `messages/en-CA/prefs.toml`, `docs/theming.md` if present, goldens.
+- **Needs.** Lintel's `feat/themes` merged locally (done). The Charcoal grey the owner picks, as a one-line swap in Lintel's palette file.
+- **Tests.** The mapping, the menu list and its order, an override file that is valid, one with an unknown role and one that breaks contrast (reported), Reset; a driven scenario that switches through every theme and screenshots each.
+
 ### WP-PLT-26 — Drive hook, MCP registration and end-to-end scenarios (added at the owner's request, 2026-12-18)
 
 - **Finish line.** Platen builds with a `drive` feature (Lintel's `lintel-drive` protocol, `LINTEL_DRIVE=1`), registers its actions (choose scanner, preview, scan, select, set a value, open Preferences) in the drive action registry, ships a checked-in `.mcp.json` naming Lintel's `lintel-mcp`, and has a documented set of end-to-end scenarios (`docs/e2e.md`) that an agent runs through the MCP server on the mock backend: start the app, preview, draw a selection, change a setting, scan to a temp folder, check the file; each with screenshots and tree checks. The scenarios are a script an agent can replay (`lintel_record`), and the gate runs the headless ones.
