@@ -665,7 +665,7 @@
 				"target": {
 					"role": "Button",
 					"name": "Undo",
-					"match": "contains"
+					"match": "exact"
 				}
 			}
 		},

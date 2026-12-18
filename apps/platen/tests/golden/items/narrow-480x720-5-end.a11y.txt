@@ -1,7 +1,7 @@
 Window name="Platen Mock Flatbed" bounds=(0,0 480x720)
   TitleBar bounds=(0,0 480x40)
     Button name="Menu" actions=[Click,Focus] bounds=(8,4 85x32)
-    Label value="Platen Mock Flatbed" bounds=(177,10 126x20)
+    Label value="\u{2066}Platen Mock Flatbed\u{2069}" bounds=(177,10 126x20)
     Group name="Window controls" bounds=(384,0 88x40)
       Button name="Minimise" actions=[Click,Focus] bounds=(384,6 28x28)
       Button name="Maximise" actions=[Click,Focus] bounds=(414,6 28x28)

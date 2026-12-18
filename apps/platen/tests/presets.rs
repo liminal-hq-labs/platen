@@ -911,7 +911,8 @@ fn a_short_window_keeps_presets_in_the_app_menu() {
 	assert!(!ui.names().iter().any(|n| n == "Save preset"));
 	ui.click_named("Menu");
 	ui.pump();
-	for _ in 0..3 {
+	// New scan, Choose scanner, Refresh, then Presets (Save, Undo and Redo are off and skipped).
+	for _ in 0..4 {
 		ui.press(Key::ArrowDown);
 	}
 	ui.press(Key::ArrowRight);

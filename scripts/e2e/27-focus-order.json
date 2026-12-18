@@ -1,6 +1,6 @@
 {
 	"scenario": "27-focus-order",
-	"description": "Keyboard walk (WP-PLT-21): from the title bar's Menu button in Advanced with a preview and two selections (the second active), Tab 79 times and Shift+Tab 79 times, recording the focused node each time (the dump is written beside the pictures). Settings column top to bottom (Adjustments: Editing scope, Before, More, levels numbers, Auto, sliders and values), then the Preview and Scan buttons, the preview toolbar, the canvas, Units, the status bar, and round to Menu again, no node twice in a cycle. Escape closes Save preset (opened by its button) and Keyboard shortcuts (opened by the app menu and by F1) and the focus returns to the control that opened them.",
+	"description": "Keyboard walk (WP-PLT-21): from the title bar's Menu button (the next stop is the Quick actions strip, one stop) in Advanced with a preview and two selections (the second active), Tab 79 times and Shift+Tab 79 times, recording the focused node each time (the dump is written beside the pictures). Settings column top to bottom (Adjustments: Editing scope, Before, More, levels numbers, Auto, sliders and values), then the Preview and Scan buttons, the preview toolbar, the canvas, Units, the status bar, and round to Menu again, no node twice in a cycle. Escape closes Save preset (opened by its button) and Keyboard shortcuts (opened by the app menu and by F1) and the focus returns to the control that opened them.",
 	"status": "ready",
 	"timeout_ms": 240000,
 	"session": {
@@ -198,7 +198,7 @@
 				},
 				{
 					"repeat": {
-						"times": 37,
+						"times": 38,
 						"do": [
 							{
 								"keys": {
@@ -608,6 +608,7 @@
 			"path": "nodes.0.path",
 			"sequence": [
 				"TitleBar/Button \"Menu\"",
+				"TitleBar/Toolbar \"Quick actions\"/Button \"New scan (Ctrl+P)\"",
 				"TitleBar/Group \"Window controls\"/Button \"Close\"",
 				"sidebar/ComboBox \"Scanner\"",
 				"sidebar/Button \"Refresh scanners\"",
@@ -680,11 +681,11 @@
 				"content/ComboBox \"Units\"",
 				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
 				"TitleBar/Button \"Menu\"",
+				"TitleBar/Toolbar \"Quick actions\"/Button \"New scan (Ctrl+P)\"",
 				"TitleBar/Group \"Window controls\"/Button \"Close\"",
 				"sidebar/ComboBox \"Scanner\"",
 				"sidebar/Button \"Refresh scanners\"",
-				"sidebar/ComboBox \"Preset\"",
-				"sidebar/Button \"Save preset\""
+				"sidebar/ComboBox \"Preset\""
 			]
 		},
 		{
@@ -764,12 +765,12 @@
 				"sidebar/Button \"Refresh scanners\"",
 				"sidebar/ComboBox \"Scanner\"",
 				"TitleBar/Group \"Window controls\"/Button \"Close\"",
+				"TitleBar/Toolbar \"Quick actions\"/Button \"New scan (Ctrl+P)\"",
 				"TitleBar/Button \"Menu\"",
 				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
 				"content/ComboBox \"Units\"",
 				"content/Group \"Preview\"",
-				"content/Button \"Zoom to item\"",
-				"content/Button \"Zoom in\""
+				"content/Button \"Zoom to item\""
 			]
 		},
 		{

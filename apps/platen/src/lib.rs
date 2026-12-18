@@ -21,6 +21,7 @@ pub mod layout;
 pub mod msg;
 pub mod presets;
 pub mod preview;
+pub mod quick_actions;
 pub mod render;
 pub mod scanner;
 pub mod settings;

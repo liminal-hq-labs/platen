@@ -5,16 +5,14 @@
 
 //! No scanner, denied, offline, busy, the preview that failed, the empty Items view and the feeder before its first page
 //! all use [`state_panel`] (P21): everything centred, 420 px at the widest, 8 px between lines and 16 px above the buttons.
-//! Lintel's `Label` draws start-aligned, so the text here is [`Centred`], a label that centres its lines.
+//! The text here is [`Centred`], a Lintel `Label` that centres every line of a wrapped paragraph.
 
 use accesskit::{Node, Role};
 use lintel_core::element::Element;
-use lintel_core::geometry::Size;
 use lintel_core::layout::{Align, Dim, Justify, Padding, Space, column, row, stack};
-use lintel_core::reference::LabelTone;
-use lintel_core::widget::{Access, AccessCx, Bounds, MeasureCx, PaintCx, TextAlign, Widget};
+use lintel_core::reference::{Label, LabelTone};
+use lintel_core::widget::{Access, AccessCx, TextAlign, Widget};
 use lintel_i18n::UiText;
-use lintel_tokens::Rgba;
 
 use super::parts::Ground;
 use crate::msg::Msg;
@@ -22,7 +20,9 @@ use crate::msg::Msg;
 /// The panel's widest line, in logical pixels.
 pub const MAX_WIDTH: f32 = 420.0;
 
-/// Text whose lines are centred in the box it is given.
+/// Text whose lines are centred in the box it is given: Lintel's `Label` with `align(TextAlign::Center)`, which places every
+/// line of a wrapped paragraph (G-PLT-31c, resolved by UIK-407; PLT-397). It was a widget of Platen's own that wrapped and
+/// centred a line at a time.
 pub struct Centred {
 	text: UiText,
 	token: &'static str,
@@ -52,91 +52,18 @@ impl Centred {
 		self.tone = tone;
 		self
 	}
-
-	fn colour(&self, cx: &PaintCx<'_>) -> Rgba {
-		let theme = cx.theme();
-		match self.tone {
-			LabelTone::Primary => theme.text.primary,
-			LabelTone::Secondary => theme.text.secondary,
-			LabelTone::Muted => theme.text.muted,
-			LabelTone::Bright => theme.text.bright,
-			LabelTone::Error => theme.status.error,
-		}
-	}
 }
 
 impl From<Centred> for Element<Msg> {
 	fn from(text: Centred) -> Self {
-		Element::new(text).max_width(Dim::Px(MAX_WIDTH)).shrink(1.0)
-	}
-}
-
-/// Greedy word wrap into lines no wider than `max` by `width_of` (a measuring closure). Lintel's text layout aligns every line
-/// of a paragraph to the start, so a centred paragraph is laid out here a line at a time (`docs/lintel-gaps.md`).
-fn lines(text: &str, max: f64, width_of: impl Fn(&str) -> f64) -> Vec<String> {
-	let mut out: Vec<String> = Vec::new();
-	let mut line = String::new();
-	for word in text.split_whitespace() {
-		let candidate = if line.is_empty() {
-			word.to_string()
-		} else {
-			format!("{line} {word}")
-		};
-		if !line.is_empty() && width_of(&candidate) > max {
-			out.push(std::mem::take(&mut line));
-			line = word.to_string();
-		} else {
-			line = candidate;
-		}
-	}
-	if !line.is_empty() {
-		out.push(line);
-	}
-	out
-}
-
-impl<Msg: 'static> Widget<Msg> for Centred {
-	fn measure(&self, cx: &MeasureCx<'_>, bounds: Bounds) -> Size {
-		let style = cx.text_style(self.token);
-		let text = self.text.resolve();
-		let max = if bounds.min_content {
-			0.0
-		} else {
-			bounds.max_width.map_or(f64::INFINITY, f64::from)
-		};
-		let one = |line: &str| cx.measure_text(line, &style, None);
-		let lines = lines(&text, max, |line| one(line).width);
-		let height = one("Ag").height;
-		let width = lines
-			.iter()
-			.map(|line| one(line).width)
-			.fold(0.0_f64, f64::max);
-		Size::new(width, height * lines.len().max(1) as f64)
-	}
-
-	fn paint(&self, cx: &mut PaintCx<'_>) {
-		let style = cx.text_style(self.token);
-		let colour = self.colour(cx);
-		let rect = cx.rect();
-		let text = self.text.resolve();
-		let (lines, height) = {
-			let one = |line: &str| cx.measure_text(line, &style, None);
-			(
-				lines(&text, rect.width() + 0.5, |line| one(line).width),
-				one("Ag").height,
-			)
-		};
-		for (index, line) in lines.iter().enumerate() {
-			let top = rect.y0 + height * index as f64;
-			let area = lintel_core::geometry::Rect::new(rect.x0, top, rect.x1, top + height);
-			cx.draw_text(line, &style, area, colour, TextAlign::Center);
-		}
-	}
-
-	fn access(&self, _cx: &AccessCx<'_>) -> Option<Access> {
-		let mut node = Node::new(Role::Label);
-		node.set_label(self.text.resolve());
-		Some(Access::new(node))
+		Element::from(
+			Label::new(text.text)
+				.style(text.token)
+				.tone(text.tone)
+				.align(TextAlign::Center),
+		)
+		.max_width(Dim::Px(MAX_WIDTH))
+		.shrink(1.0)
 	}
 }
 

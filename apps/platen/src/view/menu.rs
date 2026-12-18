@@ -13,21 +13,41 @@ use lintel_i18n::UiText;
 use lintel_widgets::app_menu::AppButtonMark;
 use lintel_widgets::menu_model::{Menu, MenuEntry, MenuItem, MenuModel, Menus, MnemonicMode};
 use lintel_widgets::ribbon::RibbonIcon;
-use lintel_widgets::shortcuts::Shortcuts;
+use lintel_widgets::shortcuts::{Shortcut, Shortcuts};
 
 use crate::app::Platen;
 use crate::dialogs::preferences::theme_label;
-use crate::history::HistoryMsg;
 use crate::i18n::{Key, keys, ui};
 use crate::msg::{Detail, Msg, Pick, View};
 use crate::presets::{Entry, PresetMsg};
+use crate::quick_actions::Command;
 use crate::shortcuts::key;
 use crate::theme::ThemeChoice;
 
-/// The keys the window answers wherever the focus is: the one table in `shortcuts.rs`.
+/// The keys the window answers wherever the focus is, which the app menu does not already bind: the one table in
+/// `shortcuts.rs` less the keys the menu shows. Lintel binds a flat app menu's keys itself (UIK-409) and leaves one inert
+/// while its item is off, so Platen no longer binds them a second time (PLT-396).
 pub fn window_shortcuts() -> Shortcuts<Msg> {
-	crate::shortcuts::window_shortcuts()
+	let shown: Vec<Shortcut> = SHOWN.into_iter().map(key).collect();
+	crate::shortcuts::window_shortcuts_except(&shown)
 }
+
+/// The rows of the shortcuts table whose first key the app menu shows beside an item. `tests/polish.rs` builds the menu's
+/// table and the window's together and checks no key is bound twice and none is lost, so a row missing here or listed
+/// without an item is found by `cargo test`.
+const SHOWN: [Key; 11] = [
+	keys::PLATEN_SHORTCUTS_PREVIEW,
+	keys::PLATEN_SHORTCUTS_SAVE_PAGES,
+	keys::PLATEN_SHORTCUTS_UNDO,
+	keys::PLATEN_SHORTCUTS_REDO,
+	keys::PLATEN_SHORTCUTS_CHOOSE,
+	keys::PLATEN_SHORTCUTS_REFRESH,
+	keys::PLATEN_SHORTCUTS_DETAIL,
+	keys::PLATEN_SHORTCUTS_VIEW,
+	keys::PLATEN_SHORTCUTS_PREFS,
+	keys::PLATEN_SHORTCUTS_HELP,
+	keys::PLATEN_SHORTCUTS_QUIT,
+];
 
 /// The menus: no menu bar yet, so the model holds nothing and the app menu carries the commands.
 pub fn menus(app: &Platen) -> Menus<Msg> {
@@ -173,21 +193,13 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 			units.into(),
 		],
 	);
+	// The first rows are the title bar's quick actions (`quick_actions.rs`): the strip's buttons are made from these rows.
 	vec![
-		MenuItem::new(
-			ui(keys::PLATEN_APP_MENU_UNDO),
-			Msg::History(HistoryMsg::Undo),
-		)
-		.shortcut(key(keys::PLATEN_SHORTCUTS_UNDO))
-		.enabled(app.can_undo())
-		.into(),
-		MenuItem::new(
-			ui(keys::PLATEN_APP_MENU_REDO),
-			Msg::History(HistoryMsg::Redo),
-		)
-		.shortcut(key(keys::PLATEN_SHORTCUTS_REDO))
-		.enabled(app.can_redo())
-		.into(),
+		Command::NewScan.item(app).into(),
+		Command::Save.item(app).into(),
+		MenuEntry::Separator,
+		Command::Undo.item(app).into(),
+		Command::Redo.item(app).into(),
 		MenuEntry::Separator,
 		MenuItem::new(ui(keys::PLATEN_APP_MENU_CHOOSE_SCANNER), Msg::ChooseScanner)
 			.shortcut(key(keys::PLATEN_SHORTCUTS_CHOOSE))

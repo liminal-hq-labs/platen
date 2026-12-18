@@ -261,8 +261,9 @@ fn the_theme_submenu_is_driven_from_the_keyboard() {
 	let mut ui = window(&dir);
 	ui.click_named("Menu");
 	ui.pump();
-	// Presets, then View; View's submenu: Basic, Advanced, Glass, Items, Zoom, Theme.
-	for _ in 0..4 {
+	// New scan, Choose scanner, Refresh, Presets, then View (Save, Undo and Redo are off and skipped); View's submenu: Basic,
+	// Advanced, Glass, Items, Zoom, Theme.
+	for _ in 0..5 {
 		ui.press(Key::ArrowDown);
 	}
 	ui.press(Key::ArrowRight);

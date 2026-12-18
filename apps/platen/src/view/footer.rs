@@ -40,7 +40,7 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 			.disabled(!ready || app.form.feeder()),
 		{
 			let content = TooltipContent::new(ui(keys::PLATEN_JOB_PREVIEW))
-				.shortcut(UiText::data(key_text(keys::PLATEN_SHORTCUTS_PREVIEW)));
+				.shortcut(UiText::data_ltr(key_text(keys::PLATEN_SHORTCUTS_PREVIEW)));
 			if app.form.feeder() {
 				content.reason(ui(keys::PLATEN_JOB_FEEDER_NO_PREVIEW))
 			} else {
@@ -62,7 +62,7 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 		why_not = Some(reason);
 	}
 	let mut scan_tip = TooltipContent::new(ui(keys::PLATEN_JOB_SCAN))
-		.shortcut(UiText::data(key_text(keys::PLATEN_SHORTCUTS_SCAN)));
+		.shortcut(UiText::data_ltr(key_text(keys::PLATEN_SHORTCUTS_SCAN)));
 	if let Some(why) = why_not.clone() {
 		scan_tip = scan_tip.reason(why);
 	}
@@ -151,7 +151,7 @@ fn running(app: &Platen) -> Element<Msg> {
 		)
 		.disabled(cancelling),
 		TooltipContent::new(ui(keys::PLATEN_JOB_CANCEL))
-			.shortcut(UiText::data(Shortcut::named(NamedKey::Escape).label())),
+			.shortcut(UiText::data_ltr(Shortcut::named(NamedKey::Escape).label())),
 	);
 	panel_ruled(
 		Surface::Sidebar,
@@ -195,7 +195,7 @@ fn scanning(app: &Platen) -> Element<Msg> {
 		)
 		.disabled(cancelling),
 		TooltipContent::new(ui(keys::PLATEN_JOB_CANCEL))
-			.shortcut(UiText::data(Shortcut::named(NamedKey::Escape).label())),
+			.shortcut(UiText::data_ltr(Shortcut::named(NamedKey::Escape).label())),
 	);
 	panel_ruled(
 		Surface::Sidebar,

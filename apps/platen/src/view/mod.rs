@@ -44,10 +44,13 @@ pub const STYLE: ControlsStyle = if cfg!(windows) {
 
 /// The title bar's window button style for this platform.
 fn title_bar(app: &Platen, start: Element<Msg>) -> Element<Msg> {
-	// The centre of the bar is for the document or instance name, which for Platen is the scanner that is open. With none
-	// it stays empty: the app's name is on the app menu button (owner decision 42).
+	// The centre of the bar is for the document or instance name, which for Platen is the scanner that is open (a data run
+	// that reads left to right in any locale). With none it stays empty: the app's name is on the app menu button (owner
+	// decision 42). The strip beside the menu button collapses when the window is too narrow for it (PLT-392).
 	let bar = TitleBar::new()
-		.title(app.instance_name().map_or_else(|| UiText::data(String::new()), UiText::data))
+		.instance_title(app.instance_name().map(UiText::data_ltr))
+		.quick_actions(crate::quick_actions::actions(app))
+		.available_width(app.width)
 		.appearance(&app.appearance)
 		.controls_style(STYLE)
 		.title_align(TitleAlign::Center)
@@ -107,11 +110,25 @@ pub fn window(app: &Platen) -> Element<Msg> {
 	}
 	top.push(status::bar(app));
 	let content = column(top).align(Align::Stretch);
-	menus.host(lintel_widgets::toast::toast_layer(
+	menus.host(lintel_widgets::toast::toast_layer_inset(
 		content,
 		&app.toasts,
 		Msg::DismissToast,
+		toast_inset(app),
 	))
+}
+
+/// The footer's height in the stacked layout (the buttons, and the summary line when the window is tall enough), at 100%.
+const STACKED_FOOTER_HEIGHT: f32 = 96.0;
+
+/// How far the toasts rise above the window's foot so they clear the status bar and what sits over it: the preview's
+/// readout row, or the stacked layout's footer (PLT-394).
+fn toast_inset(app: &Platen) -> f32 {
+	let above = match app.layout() {
+		Layout::Wide | Layout::Medium => layout::READOUT_HEIGHT + 8.0,
+		Layout::Stacked => STACKED_FOOTER_HEIGHT,
+	};
+	(layout::STATUS_HEIGHT + above) * app.text_scale()
 }
 
 /// A label above a control: the column is narrow and translations run long.
