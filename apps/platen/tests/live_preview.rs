@@ -943,8 +943,33 @@ fn summary(label: &str, mut values: Vec<f64>) -> (f64, f64, f64) {
 	(p50, p95, max)
 }
 
-/// Waits `ms` milliseconds the way a window does: messages from the worker run and frames are painted and recorded.
-fn wait_pumping(live: &mut Live, until: Instant) {
+/// Every frame the window recorded, kept as they come (the log is a ring that forgets the early ones).
+#[derive(Default)]
+struct Frames {
+	frames: Vec<log::FrameRecord>,
+	last: u64,
+}
+
+impl Frames {
+	fn collect(&mut self) {
+		for frame in log::frames_since(self.last) {
+			self.last = self.last.max(frame.frame);
+			self.frames.push(frame);
+		}
+	}
+
+	/// The time of the first frame that carries `stamp`, on the frame log's clock.
+	fn time_of(&self, stamp: u64) -> u64 {
+		self.frames
+			.iter()
+			.find(|f| f.stamp >= stamp)
+			.expect("a frame carries the stamp")
+			.t_us
+	}
+}
+
+/// Waits until `until` the way a window does: messages from the worker run and frames are painted and recorded.
+fn wait_pumping(live: &mut Live, rec: &mut Frames, until: Instant) {
 	loop {
 		let left = until.saturating_duration_since(Instant::now());
 		if left.is_zero() {
@@ -954,14 +979,8 @@ fn wait_pumping(live: &mut Live, until: Instant) {
 			"method": "wait_for",
 			"params": {"condition": {"stamp_at_least": u64::MAX}, "timeout_ms": left.as_millis().max(1) as u64},
 		}));
+		rec.collect();
 	}
-}
-
-/// The time of the first frame that carries `stamp`, on the frame log's clock.
-fn frame_time(stamp: u64) -> u64 {
-	log::first_stamped(stamp)
-		.expect("a frame carries the stamp")
-		.t_us
 }
 
 #[test]
@@ -985,12 +1004,13 @@ fn latency_a_slider_step_to_adjusted_pixels_on_screen_for_a_10_by_15_cm_selectio
 		.pixels;
 	assert!(size.0 == 295 && (442..=443).contains(&size.1), "{size:?}");
 	log::frame_summary(true);
+	let mut rec = Frames::default();
 	const STEPS: u32 = 200;
 	let tick = Duration::from_micros(16_667);
 	let start = Instant::now();
 	let mut sent = Vec::new();
 	for step in 0..STEPS {
-		wait_pumping(&mut live, start + tick * step);
+		wait_pumping(&mut live, &mut rec, start + tick * step);
 		let t0 = log::now_us();
 		live.ui.dispatch(Msg::Adjust(AdjustMsg::Set {
 			target: AdjustTarget::Active,
@@ -999,9 +1019,17 @@ fn latency_a_slider_step_to_adjusted_pixels_on_screen_for_a_10_by_15_cm_selectio
 		}));
 		sent.push((t0, live.app().render_state().generation(id)));
 	}
-	wait_pumping(&mut live, Instant::now() + Duration::from_millis(300));
+	wait_pumping(
+		&mut live,
+		&mut rec,
+		Instant::now() + Duration::from_millis(300),
+	);
 	live.settle();
-	wait_pumping(&mut live, Instant::now() + Duration::from_millis(50));
+	wait_pumping(
+		&mut live,
+		&mut rec,
+		Instant::now() + Duration::from_millis(50),
+	);
 	let installs: Vec<_> = live
 		.app()
 		.render_state()
@@ -1016,8 +1044,15 @@ fn latency_a_slider_step_to_adjusted_pixels_on_screen_for_a_10_by_15_cm_selectio
 			.iter()
 			.find(|i| i.generation >= *generation)
 			.expect("the step's picture or a newer one was shown");
-		latencies.push((frame_time(first.stamp).saturating_sub(*t0)) as f64 / 1000.0);
+		latencies.push((rec.time_of(first.stamp).saturating_sub(*t0)) as f64 / 1000.0);
 	}
+	eprintln!(
+		"{} frames recorded; mean render of a frame {:.1} ms",
+		rec.frames.len(),
+		rec.frames.iter().map(|f| f.present_us).sum::<u64>() as f64
+			/ rec.frames.len().max(1) as f64
+			/ 1000.0
+	);
 	let (started, finished, cancelled, _) = live.app().render_state().counters();
 	eprintln!(
 		"renders: {started} started, {finished} finished, {cancelled} cancelled for {STEPS} steps"
@@ -1055,6 +1090,7 @@ fn latency_a_selection_over_the_whole_glass_shows_a_draft_then_the_full_picture(
 		f64::from(shown.0) * f64::from(shown.1) / 1e6
 	);
 	log::frame_summary(true);
+	let mut rec = Frames::default();
 	let mut sent = Vec::new();
 	for step in 0..30u32 {
 		let until = Instant::now() + Duration::from_millis(400);
@@ -1065,10 +1101,14 @@ fn latency_a_selection_over_the_whole_glass_shows_a_draft_then_the_full_picture(
 			value: f64::from(step) * 3.0 - 45.0,
 		}));
 		sent.push((t0, live.app().render_state().generation(id)));
-		wait_pumping(&mut live, until);
+		wait_pumping(&mut live, &mut rec, until);
 	}
 	live.settle();
-	wait_pumping(&mut live, Instant::now() + Duration::from_millis(100));
+	wait_pumping(
+		&mut live,
+		&mut rec,
+		Instant::now() + Duration::from_millis(100),
+	);
 	let installs: Vec<_> = live
 		.app()
 		.render_state()
@@ -1080,7 +1120,7 @@ fn latency_a_selection_over_the_whole_glass_shows_a_draft_then_the_full_picture(
 	let (mut draft, mut full) = (Vec::new(), Vec::new());
 	for (t0, generation) in &sent {
 		for install in installs.iter().filter(|i| i.generation == *generation) {
-			let ms = (frame_time(install.stamp).saturating_sub(*t0)) as f64 / 1000.0;
+			let ms = (rec.time_of(install.stamp).saturating_sub(*t0)) as f64 / 1000.0;
 			match install.stage {
 				Stage::Draft => draft.push(ms),
 				Stage::Full => full.push(ms),
