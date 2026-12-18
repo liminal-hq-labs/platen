@@ -51,11 +51,12 @@ pub fn percent(scale: f64) -> u32 {
 /// About how large the viewer is in logical pixels: the pane under the title bar and above the status bar, less the tool
 /// strip (one row) and the readout. Exact enough to step a zoom about the middle; the viewer itself uses its real box.
 pub fn viewport(app: &Platen) -> Size {
-	let width = match app.layout().column_width() {
+	let width = match app.column_px() {
 		Some(column) => app.width - column,
 		None => app.width,
 	};
-	let mut chrome = TITLE_HEIGHT + STATUS_HEIGHT + TOOL_STRIP_HEIGHT + READOUT_HEIGHT + 8.0;
+	let mut chrome = TITLE_HEIGHT
+		+ (STATUS_HEIGHT + TOOL_STRIP_HEIGHT + READOUT_HEIGHT + 8.0) * app.text_scale();
 	if app.layout() == Layout::Stacked {
 		// The tabs, and the footer pinned under the pane.
 		chrome += 40.0 + 96.0;

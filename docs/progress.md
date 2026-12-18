@@ -14,6 +14,20 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** Real screenshots at `docs/screenshots/` and live addresses at the first release; the owner decisions 38 to 41 in [owner-decisions.md](owner-decisions.md).
 
+## WP-PLT-21: polish and the accessibility pass, first round (2026-12-18), finished
+
+**Done.** One shortcuts table (PLT-340) that the window dispatches from, the menu shows from and the Keyboard shortcuts window lists (PLT-341, menu, F1, Ctrl+/); the About window (PLT-342, icon start-aligned with its text, PLT-345); the text scale drives the layout and the dialog windows (PLT-343), with goldens of the main window and every dialog at 150% and 200%; pointer cursors on the tool strip (PLT-344); the shortcut keys read left to right in `ar-XB` (PLT-346); the scenarios clear their stale toast and no longer race the "Previewing" status (PLT-348); scenario `27-focus-order` asserts the whole Tab cycle, its reverse and Escape returning the focus for Save preset and Keyboard shortcuts (PLT-347); `docs/accessibility.md` is the Orca walk-through as a manual script (PLT-349).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-21/` (README there). Goldens in `apps/platen/tests/golden/polish/`; `tests/polish.rs`.
+
+**Found.** The menu showed Ctrl+Shift+S and F5 without binding them (fixed by the table). Lintel gaps G-PLT-S5 to S8 in [lintel-gaps.md](lintel-gaps.md): tile text at 200%, cursors, a flat menu showing keys it does not bind, no data-run direction (and no label alignment). Backwards through the canvas takes two Shift+Tab presses with two selections (the first activates the previous selection): Lintel's viewer, by design. The status "Previewing" can pass between two polls, which made scenarios 06, 07, 16, 17, 18, 19 and 20 fail now and then; 06, 07 and 17 had the same wait and were changed too.
+
+**Not verified.** Orca (nothing was heard: the script is for the owner); a real window manager's focus rules; the keys' invisible direction marks in a screen reader's reading of the shortcuts window.
+
+**Stayed open.** Text at 200% still overlaps a tile's caption and size line in the Items view (G-PLT-S5, Lintel); cursors on Lintel's own buttons, drop-downs and fields (G-PLT-S6); no keyboard route to reorder pages; the levels strip's sliders are not Tab stops (the spin buttons are the route); the Auto switch's name carries data; the shortcuts window's other `ar-XB` pseudo-locale oddities (punctuation order in action text) belong to the pseudo-locale.
+
+**Next.** The owner's Orca pass with `docs/accessibility.md`; then WP-PLT-22 packaging merges.
+
 ## WP-PLT-20: presets and per-scanner profiles (2026-12-18)
 
 **Done.** Named presets end to end: the Preset dropdown (Last used, Photo and Document defaults, the saved presets, Manage presets…), the Save window (name checks, Replace for a name in use, "Include the destination folder"), the Manage window (rename, duplicate, delete with Undo), an Update button while a saved preset is applied and changed, "(changed)" on the dropdown, the app menu's Presets submenu and a read-only list in Preferences. Applying a preset to a scanner that lacks a setting skips or nearest-fits it and lists exactly what, in a toast and a note under the row (PLT-301). Per-scanner profiles now keep the default adjustments, and a scanner with no file of its own starts from `last-used.toml` (PLT-305). Presets are TOML files in `presets/` with `version`, unknown keys ignored and missing keys defaulted (PLT-300 to PLT-302). The runner gained `"restart": true` phases (PLT-308).

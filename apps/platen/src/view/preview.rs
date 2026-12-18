@@ -101,7 +101,7 @@ fn groups(app: &Platen) -> Vec<Group> {
 					.on_open_change(|open| Msg::Open(Pick::Sensitivity, open))
 					.on_select(|index| Msg::Pick(Pick::Sensitivity, index)),
 				)
-				.width(Dim::Px(84.0)),
+				.width(Dim::Px(84.0 * app.text_scale())),
 			],
 		});
 	}
@@ -274,12 +274,12 @@ fn zoom_level(app: &Platen) -> Element<Msg> {
 				.ui(),
 		);
 	}
-	Element::from(level).width(Dim::Px(76.0))
+	Element::from(level).width(Dim::Px(76.0 * app.text_scale()))
 }
 
 /// The pane's width, from the window's and the layout.
 pub(crate) fn pane_width(app: &Platen) -> f32 {
-	match app.layout().column_width() {
+	match app.column_px() {
 		Some(column) => app.width - column,
 		None => app.width,
 	}
@@ -292,7 +292,8 @@ fn strip(app: &Platen) -> Element<Msg> {
 	let mut used = 0.0_f32;
 	for group in groups(app) {
 		let first = rows.last().is_some_and(Vec::is_empty);
-		if !first && used + SEPARATOR + group.width > room {
+		let scale = app.text_scale();
+		if !first && used + SEPARATOR + group.width * scale > room {
 			rows.push(Vec::new());
 			used = 0.0;
 		}
@@ -310,7 +311,7 @@ fn strip(app: &Platen) -> Element<Msg> {
 				.align(Align::Center)
 				.shrink(0.0),
 		);
-		used += SEPARATOR + group.width;
+		used += SEPARATOR + group.width * scale;
 	}
 	let lines: Vec<Element<Msg>> = rows
 		.into_iter()
@@ -318,7 +319,7 @@ fn strip(app: &Platen) -> Element<Msg> {
 			row(items)
 				.gap(Space::S2)
 				.align(Align::Center)
-				.height(Dim::Px(TOOL_STRIP_HEIGHT))
+				.height(Dim::Px(TOOL_STRIP_HEIGHT * app.text_scale()))
 		})
 		.collect();
 	panel_ruled(

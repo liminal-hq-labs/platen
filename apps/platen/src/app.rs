@@ -402,9 +402,28 @@ impl Platen {
 		self.pane
 	}
 
-	/// The layout for the current width.
+	/// The system's text scale, 1.0 and up: a smaller one changes nothing in the layout.
+	pub fn text_scale(&self) -> f32 {
+		self.appearance.clamped_text_scale().max(1.0)
+	}
+
+	/// The window's width in units of the text: its logical width divided by the text scale. The layout rules are written for
+	/// text at 100%, so at 200% a 1120 px window is laid out as one 560 px wide (PLT-343).
+	pub fn effective_width(&self) -> f32 {
+		self.width / self.text_scale()
+	}
+
+	/// The layout for the current width and text scale.
 	pub fn layout(&self) -> Layout {
-		Layout::for_width(self.width)
+		Layout::for_width(self.effective_width())
+	}
+
+	/// The settings column's width in logical pixels, grown with the text so its controls keep their room, or `None` when it
+	/// fills the window.
+	pub fn column_px(&self) -> Option<f32> {
+		self.layout()
+			.column_width()
+			.map(|width| width * self.text_scale())
 	}
 
 	/// The position chosen in dropdown `pick`.
@@ -446,7 +465,7 @@ impl Platen {
 
 	/// Whether the window is short enough that the header loses the preset row and the footer its summary line.
 	pub fn compact(&self) -> bool {
-		self.height < layout::COMPACT_BELOW
+		self.height / self.text_scale() < layout::COMPACT_BELOW
 	}
 
 	/// Whether `section` is open.
@@ -617,14 +636,18 @@ impl Platen {
 		let Ok(theme) = self.theme_now() else {
 			return Task::none();
 		};
+		let scale = self.text_scale();
 		let prefs = self.prefs.clone();
 		let names = self.presets.names();
 		let (over, scheme) = (self.over.clone(), self.appearance.scheme);
 		Task::spawn(move |proxy| {
 			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
 			use lintel_widgets::dialog::DialogAnswer;
-			let window = DialogWindow::new(crate::dialogs::preferences::SIZE)
-				.focus_on(PreferencesDialog::default_label());
+			let window = DialogWindow::new(crate::dialogs::scaled(
+				crate::dialogs::preferences::SIZE,
+				scale,
+			))
+			.focus_on(PreferencesDialog::default_label());
 			// Every change goes to the main window as it happens; closing says nothing more.
 			let slot = AnswerSlot::new(|_: DialogAnswer| {});
 			let reset_proxy = proxy.clone();
@@ -1133,6 +1156,8 @@ impl App for Platen {
 				self.theme_task()
 			}
 			Msg::Preferences => self.open_preferences(),
+			Msg::Shortcuts => crate::dialogs::shortcuts::open(self),
+			Msg::About => crate::dialogs::about::open(self),
 			Msg::Preset(message) => self.preset_update(message),
 			Msg::Prefs(prefs) => {
 				let theme_changed = prefs.theme != self.choice;

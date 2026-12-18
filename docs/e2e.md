@@ -101,7 +101,13 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 
 Scenarios 02 and 06 remove the three proposals detection makes after their preview (`selection.none`) before they draw their own.
 
+| `27-focus-order` | ready | Display `xvfb`. From the Menu button in Advanced with a preview and two selections: Tab 77 times and Shift+Tab 78 times, the focused node recorded each time (`tab-forward.txt` and `tab-back.txt` beside the pictures) and asserted by node path with the runner's `sequence` check: settings column top to bottom (Adjustments scope, Before, More, levels numbers, Auto, sliders), Preview and Scan, tool strip, canvas, Units, status bar, round to Menu; no node twice. Escape closes Save preset (real click on its button) and Keyboard shortcuts (menu clicks, then F1) and the opener has the focus again. |
+
 From WP-PLT-26 on, each app package adds or extends a scenario here.
+
+**The toast convention.** A scenario that clears the detected proposals with `selection.none` gets a "Selection removed" toast; before any picture that is not about a toast it clicks the real Dismiss button (target role Button, name Dismiss) and waits for the button to go, and keeps the pointer off the settings column so no tooltip is showing. A preview is awaited by its "3 items found" toast, not by the status line's "Previewing", which can pass between two polls at 75 dpi (PLT-348).
+
+**The sequence check.** An `expect` entry `{"as", "path", "sequence": [...]}` collects every result with that `as` in order (a `repeat` of key press and `query` of the focused node: `{"select": {"state": {"focused": true}}}`), compares the values at `path` and writes them to `<as>.txt`. A `repeat` is at most 50 times, so a long walk is two repeats.
 
 ## What it does not show
 

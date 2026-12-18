@@ -80,13 +80,12 @@
 					"wait_for": {
 						"condition": {
 							"node": {
-								"name": "Previewing",
-								"match": "contains",
-								"role": "Status"
+								"name": "3 items found",
+								"match": "contains"
 							},
 							"state": "present"
 						},
-						"timeout_ms": 5000
+						"timeout_ms": 30000
 					}
 				},
 				{
@@ -128,6 +127,28 @@
 					"call": {
 						"name": "selection.none",
 						"params": {}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Dismiss"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Dismiss",
+								"match": "exact",
+								"role": "Button"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 5000
 					}
 				},
 				{

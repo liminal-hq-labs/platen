@@ -23,7 +23,7 @@ use crate::i18n::{keys, t, ui};
 use crate::msg::Msg;
 use crate::preview::{CanvasMsg, Phase};
 use crate::settings::naming::folder_name;
-use crate::view::menu::{preview_key, scan_key};
+use crate::shortcuts::text as key_text;
 
 /// The footer.
 pub fn footer(app: &Platen) -> Element<Msg> {
@@ -40,7 +40,7 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 			.disabled(!ready || app.form.feeder()),
 		{
 			let content = TooltipContent::new(ui(keys::PLATEN_JOB_PREVIEW))
-				.shortcut(UiText::data(preview_key().label()));
+				.shortcut(UiText::data(key_text(keys::PLATEN_SHORTCUTS_PREVIEW)));
 			if app.form.feeder() {
 				content.reason(ui(keys::PLATEN_JOB_FEEDER_NO_PREVIEW))
 			} else {
@@ -53,8 +53,8 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 	if why_not.is_none() && app.pages_waiting() {
 		why_not = Some(ui(keys::PLATEN_JOB_FEEDER_SAVE_FIRST));
 	}
-	let mut scan_tip =
-		TooltipContent::new(ui(keys::PLATEN_JOB_SCAN)).shortcut(UiText::data(scan_key().label()));
+	let mut scan_tip = TooltipContent::new(ui(keys::PLATEN_JOB_SCAN))
+		.shortcut(UiText::data(key_text(keys::PLATEN_SHORTCUTS_SCAN)));
 	if let Some(why) = why_not.clone() {
 		scan_tip = scan_tip.reason(why);
 	}

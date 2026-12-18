@@ -61,7 +61,7 @@ pub fn window(app: &Platen) -> Element<Msg> {
 	let mut top: Vec<Element<Msg>> = vec![title_bar(app, start)];
 	match app.layout() {
 		Layout::Wide | Layout::Medium => {
-			let width = app.layout().column_width().unwrap_or(340.0);
+			let width = app.column_px().unwrap_or(340.0);
 			top.push(
 				row([
 					column::settings(app, true)

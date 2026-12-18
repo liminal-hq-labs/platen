@@ -59,3 +59,6 @@
 "platen.prefs.presets.manage" = "Manage presets…"
 # translator: the accessible name of the list of saved presets.
 "platen.prefs.presets.list" = "Saved presets"
+
+# translator: the accessible name of the scrolling list of preferences, shown when the text is enlarged.
+"platen.prefs.list" = "Preferences"

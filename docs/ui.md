@@ -683,7 +683,11 @@ Height: under 560 px the column's header loses the preset row into the app menu;
 
 ## Keyboard
 
-Everything works without a pointer. Shortcuts are shown in tooltips and in the app menu, and listed in a "Keyboard shortcuts" dialog.
+Everything works without a pointer. Shortcuts are shown in tooltips and in the app menu, and listed in a "Keyboard shortcuts" window. One table (`apps/platen/src/shortcuts.rs`) is what the window dispatches from, what the menu shows and what the window lists (PLT-340).
+
+**Keyboard shortcuts window** (menu, F1 or Ctrl+/; PLT-341): a modal window with a scroll area "Shortcuts" under six group headings (Scan, Selection, View, Adjustments, Presets, Window and app); each row is the action then its keys in a monospace column. The keys read left to right in every locale (PLT-346). Close or Escape returns the focus to what opened it.
+
+**About window** (menu, "About Platen"; PLT-342): the icon, the name, "Version" with the Cargo version, the one-line tagline, "Licensed under Apache-2.0 OR MIT", the repository as plain text (no link) and "Built on Lintel", all start-aligned under the icon (PLT-345), and a Close button.
 
 | Keys | Action |
 |---|---|
@@ -716,7 +720,7 @@ Everything works without a pointer. Shortcuts are shown in tooltips and in the a
 | Ctrl+Shift+O | Open the destination folder |
 | Ctrl+, | Preferences |
 | F6, Shift+F6 | Next and previous region |
-| F1 | Help (opens the README's usage section until there is in-app help) |
+| F1, Ctrl+/ | Keyboard shortcuts (F1 stays "Help" in name only: there is no in-app help yet, PLT-341) |
 | Ctrl+Q | Quit (asks first if a scan is running) |
 
 With no pointer, the arrow keys with no selection pan the canvas.
@@ -731,7 +735,7 @@ With no pointer, the arrow keys with no selection pan the canvas.
 - **Sections** expose expanded and collapsed. Disabled controls say why in their description (the tooltip's reason).
 - **Not colour alone.** The status dot is paired with text; the active selection differs by handles and line style, not only colour; invalid fields carry a message.
 - **Reduced motion** removes the detection fade, the cross-fade from draft to full result, the results strip's slide and the scan-head animation's easing.
-- **Text scale.** Layout is tested at 100%, 150% and 200%; at 200% the narrow layout rules apply earlier because they are driven by logical width.
+- **Text scale.** Layout is tested at 100%, 150% and 200% (goldens under `tests/golden/polish/`). The text scale does not reach the narrow rules through the window's logical width, which is the same at every scale. The width rules (Wide, Medium, Narrow, Stacked) use the window's width divided by the text scale, so a 1120 px window is laid out as 560 px wide at 200% (Stacked, with tabs) and as Medium at 150%; the settings column, the tool strip, the readout and status rows grow with the scale, and a dialog window opens larger by the scale (never past 860 px tall; Preferences and the shortcuts list then scroll). A scale under 100% changes nothing (PLT-343).
 - Not promised: screen-reader behaviour is checked through the accessibility tree in tests; a pass with Orca on the real app is part of P8's evidence.
 
 ## Strings

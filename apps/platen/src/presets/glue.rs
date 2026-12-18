@@ -363,12 +363,13 @@ impl Platen {
 		let Ok(theme) = self.theme_now() else {
 			return Task::none();
 		};
+		let scale = self.text_scale();
 		let names = self.presets.names();
 		Task::spawn(move |proxy| {
 			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
 			use lintel_widgets::dialog::DialogAnswer;
-			let window =
-				DialogWindow::new(save_preset::SIZE).focus_on(SavePresetDialog::default_label());
+			let window = DialogWindow::new(crate::dialogs::scaled(save_preset::SIZE, scale))
+				.focus_on(SavePresetDialog::default_label());
 			let slot = AnswerSlot::new(|_: DialogAnswer| {});
 			let sink: save_preset::Sink = Arc::new(move |request| {
 				proxy.send(Msg::Preset(PresetMsg::Save {
@@ -398,11 +399,12 @@ impl Platen {
 		let Ok(theme) = self.theme_now() else {
 			return Task::none();
 		};
+		let scale = self.text_scale();
 		let names = self.presets.names();
 		Task::spawn(move |proxy| {
 			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
 			use lintel_widgets::dialog::DialogAnswer;
-			let window = DialogWindow::new(manage_presets::SIZE)
+			let window = DialogWindow::new(crate::dialogs::scaled(manage_presets::SIZE, scale))
 				.focus_on(ManagePresetsDialog::default_label());
 			let slot = AnswerSlot::new(|_: DialogAnswer| {});
 			let sink: manage_presets::Sink = Arc::new(move |message| {
