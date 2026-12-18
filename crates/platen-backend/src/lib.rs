@@ -13,7 +13,9 @@ mod mock;
 mod thread;
 mod traits;
 
-pub use mock::{Fault, MOCK_FILM, MOCK_FLATBED, MOCK_OFFICE, MockBackend, MockOptions};
+pub use mock::{
+	Fault, MOCK_FILM, MOCK_FLATBED, MOCK_OFFICE, MockBackend, MockControl, MockOptions,
+};
 pub use thread::{
 	BackendCommand, BackendEvent, BackendThread, EventSink, JobKind, ROWS_PER_SECOND, ScanJob,
 };
