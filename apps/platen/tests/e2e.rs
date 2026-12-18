@@ -74,7 +74,11 @@ fn scenario_files_are_well_formed() {
 				);
 				let named: Vec<&str> = steps(scenario)
 					.iter()
-					.filter_map(|step| step["call"]["as"].as_str())
+					.filter_map(|step| {
+						step["call"]["as"]
+							.as_str()
+							.or_else(|| step["query"]["as"].as_str())
+					})
 					.collect();
 				for check in scenario["expect"].as_array().unwrap() {
 					let wanted = check["as"].as_str().unwrap();
