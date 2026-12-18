@@ -1,0 +1,46 @@
+# Maintainer: Liminal HQ, Scott Morris
+#
+# Builds Platen from the tagged source tarball. `fill-pkgbuild.sh` replaces the @...@ placeholders and writes PKGBUILD;
+# it is not meant to be built unfilled. Platen reaches Lintel by a path three folders above `apps/platen`, so the build needs
+# a second tarball (Lintel at the commit Platen was tested with) unpacked beside Platen's; `prepare()` names it `lintel`.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+pkgname=platen
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Scan photos and documents with any scanner SANE can drive'
+arch=('x86_64')
+url='https://github.com/liminal-hq-labs/platen'
+license=('Apache-2.0 OR MIT')
+# The windowing libraries are opened at run time by the toolkit, so no tool can see them as dependencies; they are listed by hand.
+depends=('gcc-libs' 'glibc' 'sane' 'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxkbcommon' 'libxrandr' 'wayland')
+makedepends=('rust>=1.98')
+optdepends=('sane-airscan: driverless network and multifunction scanners'
+            'vulkan-icd-loader: drawing on the GPU (the CPU is used without it)')
+options=('!debug')
+source=("$pkgname-$pkgver.tar.gz::@PLATEN_URL@"
+        "lintel-@LINTEL_REF@.tar.gz::@LINTEL_URL@")
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  # `../../../lintel` from apps/platen is the folder that holds both source trees.
+  ln -sfn "$(find "$srcdir" -maxdepth 1 -type d -name 'lintel-*' | head -1)" "$srcdir/lintel"
+  cd "$srcdir/$pkgname-$pkgver/apps/platen"
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver/apps/platen"
+  export CARGO_TARGET_DIR=target
+  # Keep the build directory out of the binary's panic messages (makepkg warns about a reference to $srcdir).
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/build"
+  # The release binary, without the drive feature (the binary refuses to build with it in a release).
+  cargo build --release --frozen
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  bash packaging/app/install-files.sh apps/platen/target/release/platen "$pkgdir" /usr
+}
