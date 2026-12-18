@@ -332,3 +332,29 @@ Report as the rules say.
 ```
 
 Every other package's brief is its section above, pasted under the rules with a worktree name and branch (`feat/<topic>`).
+
+## Round two: the design review ([design-review-2.md](design-review-2.md))
+
+Vesper's review of the built app (2026-12-18) found no blockers. The packages below carry its 40 findings (P1 to P40) in four lanes that touch different files. Each builder works from the review's text for the findings named, which gives the exact change.
+
+### WP-PLT-30 — The settings column: width, height and the Adjustments layout
+
+- **Finish line.** P1 to P8 and P10: sections flush with the header, one-row sliders (also Quality), one-line folded headings with the summary at the end, inline header labels, Adjustments in the order the review gives (Auto above the strip, no triple values, no "Reset all"), a bordered Before with a pressed state, a "⋯" More, an eye toggle in place of "Show", the corrections as an equal two-column grid under a foldable "Corrections" sub-heading, and the Output section fixes. At 720 px high the tone controls fit without scrolling.
+- **Files owned.** `apps/platen/src/view/{column,adjust,options}.rs`, `src/widgets/{scope_row,levels_strip,hold_button}.rs`, `messages/en-CA/adjust.toml`, the goldens they move.
+- **Must not touch.** `src/preview/**`, `src/view/{preview,footer,mod}.rs`, `src/dialogs/**`, `crates/`.
+
+### WP-PLT-31 — Chips, badges, toasts, state panels, footer and icons
+
+- **Finish line.** P11 to P15, P17 to P24, P26, P28 to P31 (the Platen side): one chip component, a dark chip on the picture in every theme, a chip outside small selections, badges spelled out on tiles with a tooltip on the marquee, the toast inset, clean scenario screenshots, one centred state panel with no backticks, the honest footer and readout, a feeder pane that shows the highlighted page large, glyphs out of the catalogue, the trash icon for Remove and magnifiers for zoom, "Sensitivity: Normal", and an icon-only app menu button.
+- **Files owned.** `apps/platen/src/preview/**`, `src/view/{preview,footer,mod,pages}.rs`, `src/dialogs/jam.rs`, `messages/en-CA/{state,preview,pages,presets}.toml`, the scenarios for P18.
+- **Must not touch.** `src/view/{column,adjust,options}.rs`, `crates/`.
+
+### WP-PLT-32 — Dialogs, right to left and long text
+
+- **Finish line.** P32 to P34, P36 to P40: Preferences at 560 by 600 with a scrolling body and proper spacing, labelled Save preset field, quiet Manage rows, the `ar-XB` Adjustments golden really mirrored, data runs isolated left to right, the `en-XA` clips fixed, the overflow menu under 900 px. Starts after WP-PLT-30 and 31 merge, because its goldens depend on theirs.
+- **Files owned.** `apps/platen/src/dialogs/{preferences,save_preset,manage_presets}.rs`, `tests/adjust.rs` locale set-up, small edits named in the review.
+
+### WP-UIK-31 — Lintel fixes from the review
+
+- **Finish line.** P9 (segmented controls share the track, with a `fill` option), P27 (disabled buttons drop their border and dim the text), P28 (a redrawn rotate icon, three-quarter circle with an open arrowhead), P35 (a one-line dropdown label with an ellipsis). Existing goldens that change are looked at and listed.
+- **Files owned.** Lintel `crates/lintel-widgets/src/{segmented,button,dropdown}.rs` and the icon set, stacked on `feat/tiles` as the next layer.

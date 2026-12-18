@@ -47,3 +47,5 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 - **34.** OWNER DECISION: An I/O error from a scanner that was working: lost ("disconnected", Try again) or a notice only? | Lost | `backend::explain` in `apps/platen/src/backend.rs`; PLT-192
 - **35.** ANSWERED (owner, 2026-12-18): which Charcoal grey? | The darker one, **`#1f1f1f`** (candidate A, as shipped); `#2b2b2b` is not used | Nothing to swap: `bg-app` in Lintel's `themes/afterglow-charcoal.json` is already `#1f1f1f`
 - **Backlog (orchestrator):** edge-to-edge photos merge into one detected rectangle (PLT-114); a splitter (watershed or line-based) is a possible later package if it matters in daily use. PNG and lossless PDF encode times and memory sit close to their budgets (PLT-100 to PLT-108): revisit with real scans.
+36. **Item or Selection?** Default taken: say "Item" wherever a person reads it (design review P16). Swap: the strings in `messages/en-CA/`.
+37. **Preset row in Basic?** Default taken: show it, because presets are the most Basic-friendly feature (design review section 5). Swap: `header` in `src/view/column.rs`.
