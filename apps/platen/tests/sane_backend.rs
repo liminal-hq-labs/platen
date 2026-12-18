@@ -6,7 +6,12 @@
 //! No SANE library is needed: these are the app's own decisions. The run against real libsane is
 //! `scripts/e2e/11-sane-test-device.json` and `crates/platen-sane/tests/test_device.rs`.
 
+mod common;
+
+use common::{app, locale_turn, shown_at};
+use lintel_tokens::ThemeId;
 use platen_app::backend::{Choice, Kind, State, explain, resolve};
+use platen_app::msg::Detail;
 use platen_app::settings::form::{Form, Notice};
 use platen_app::settings::persist;
 use platen_backend::{BackendCommand, DeviceInfo, DeviceKind, MockBackend};
@@ -231,4 +236,23 @@ fn saved_option_values_are_handed_to_a_scanner_that_does_not_hold_them() {
 		),
 		"{sent:?}"
 	);
+}
+
+#[test]
+fn the_status_bar_says_when_the_scanners_are_demo_ones() {
+	let _turn = locale_turn();
+	for (demo, words) in [(false, false), (true, true)] {
+		let mut ui = shown_at(
+			app(Detail::Advanced, 720.0).with_demo_scanners(demo),
+			ThemeId::Afterglow,
+			"en-CA",
+			1120.0,
+			720.0,
+		);
+		let said = ui
+			.names()
+			.iter()
+			.any(|name| name.contains("Demo scanners (no scanning system)"));
+		assert_eq!(said, words, "demo = {demo}");
+	}
 }
