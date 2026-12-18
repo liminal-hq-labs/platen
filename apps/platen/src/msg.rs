@@ -191,6 +191,10 @@ pub enum Msg {
 	Folder(String),
 	/// A theme was chosen.
 	Theme(ThemeChoice),
+	/// Preferences… was chosen: the dialog opens.
+	Preferences,
+	/// The Preferences dialog changed something: the preferences as they are now.
+	Prefs(crate::settings::prefs::Preferences),
 	/// Preview was chosen.
 	Preview,
 	/// Scan was chosen.

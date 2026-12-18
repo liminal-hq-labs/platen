@@ -8,12 +8,14 @@
 //! events come back as messages. Nothing here names a scanner.
 
 use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
 
 use lintel_core::app::App;
 use lintel_core::appearance::Appearance;
 use lintel_core::element::Element;
 use lintel_core::task::{Command, Task};
 use lintel_i18n::UiText;
+use lintel_shell::proxy::ShellProxy;
 use lintel_widgets::menu_model::MenuState;
 use platen_backend::{
 	Backend, BackendCommand, BackendEvent, BackendThread, DeviceInfo, DeviceKind,
@@ -21,11 +23,13 @@ use platen_backend::{
 use platen_core::{OptionId, OptionKind, OptionValue};
 
 use crate::backend::{self, Factory, State};
+use crate::dialogs::preferences::PreferencesDialog;
 use crate::i18n::{keys, ui};
 use crate::layout::{self, Layout};
 use crate::msg::{Detail, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::{FormEdit, PreviewState};
 use crate::settings::persist::{self, Problem};
+use crate::settings::prefs::{self, Preferences};
 use crate::settings::{Form, Notice, Scope, Units};
 use crate::theme::{self, ThemeChoice};
 use lintel_widgets::toast::{ToastId, ToastQueue};
@@ -51,6 +55,8 @@ pub struct Platen {
 	pub(crate) height: f32,
 	pub(crate) menus: MenuState,
 	pub(crate) choice: ThemeChoice,
+	pub(crate) prefs: Preferences,
+	shell: Arc<OnceLock<Arc<ShellProxy>>>,
 	pub(crate) appearance: Appearance,
 	pub(crate) preview: PreviewState,
 	pub(crate) toasts: ToastQueue<Msg>,
@@ -89,6 +95,8 @@ impl Platen {
 			height: layout::DEFAULT_SIZE.1 as f32,
 			menus: MenuState::default(),
 			choice: ThemeChoice::System,
+			prefs: Preferences::default(),
+			shell: Arc::new(OnceLock::new()),
 			appearance: Appearance::default(),
 			preview: PreviewState::default(),
 			toasts: ToastQueue::new(),
@@ -121,11 +129,30 @@ impl Platen {
 		self
 	}
 
-	/// Keeps each scanner's settings under `dir` (`scanners/<slug>.toml`) and remembers the scanner used last.
+	/// Keeps each scanner's settings under `dir` (`scanners/<slug>.toml`), remembers the scanner used last and keeps the
+	/// preferences (`preferences.toml`), which are read now: the theme, the default folder, the units and the format.
 	#[must_use]
 	pub fn with_config_dir(mut self, dir: PathBuf) -> Platen {
+		let (prefs, problem) = prefs::load(&dir);
+		if problem.is_some() {
+			self.form.notice = Some(Notice::SavedNotRead);
+		}
+		self.choice = prefs.theme;
+		prefs.apply(&mut self.form);
+		self.prefs = prefs;
 		self.config_dir = Some(dir);
 		self
+	}
+
+	/// The place the shell hands its proxy to once the window exists, so the app can open dialog windows. An app in a test
+	/// never fills it, and Preferences then does nothing.
+	pub fn shell_slot(&self) -> Arc<OnceLock<Arc<ShellProxy>>> {
+		Arc::clone(&self.shell)
+	}
+
+	/// The preferences in force.
+	pub fn preferences(&self) -> &Preferences {
+		&self.prefs
 	}
 
 	/// The date the next file name carries.
@@ -300,6 +327,48 @@ impl Platen {
 		let dir = self.config_dir.as_ref()?;
 		let info = self.devices.get(self.device?)?;
 		Some(persist::file(dir, &persist::slug(info)))
+	}
+
+	/// Writes the preferences. A failure is not fatal: they stay in the window.
+	fn save_prefs(&mut self) {
+		if let Some(dir) = &self.config_dir
+			&& prefs::save(dir, &self.prefs).is_err()
+		{
+			self.form.notice = Some(Notice::Problem);
+		}
+	}
+
+	/// Opens the Preferences window over this one. It tells the app what changed as `Msg::Prefs`, through the proxy.
+	fn open_preferences(&self) -> Task<Msg> {
+		let Some(shell) = self.shell.get().cloned() else {
+			return Task::none();
+		};
+		let Ok(theme) =
+			lintel_tokens::Theme::load(theme::resolved(self.choice, self.appearance.scheme))
+		else {
+			return Task::none();
+		};
+		let prefs = self.prefs.clone();
+		Task::spawn(move |proxy| {
+			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
+			use lintel_widgets::dialog::DialogAnswer;
+			let window = DialogWindow::new(crate::dialogs::preferences::SIZE)
+				.focus_on(PreferencesDialog::default_label());
+			// Every change goes to the main window as it happens; closing says nothing more.
+			let slot = AnswerSlot::new(|_: DialogAnswer| {});
+			let sink: crate::dialogs::preferences::Sink = Arc::new(move |prefs| {
+				proxy.send(Msg::Prefs(prefs));
+			});
+			open(
+				&shell,
+				window,
+				theme,
+				crate::text::ShellText::new,
+				slot.clone(),
+				DialogAnswer::Dismissed,
+				move |_slot| PreferencesDialog::new(prefs, crate::view::STYLE, sink),
+			);
+		})
 	}
 
 	/// Writes the open scanner's settings. A failure is not fatal: the values stay in the window.
@@ -639,7 +708,24 @@ impl App for Platen {
 			}
 			Msg::Theme(choice) => {
 				self.choice = choice;
+				self.prefs.theme = choice;
+				self.save_prefs();
 				self.theme_task()
+			}
+			Msg::Preferences => self.open_preferences(),
+			Msg::Prefs(prefs) => {
+				let theme_changed = prefs.theme != self.choice;
+				self.choice = prefs.theme;
+				prefs.apply(&mut self.form);
+				self.prefs = prefs;
+				self.save_prefs();
+				// The scanner in use takes the units and the format now, and keeps them.
+				self.save();
+				if theme_changed {
+					self.theme_task()
+				} else {
+					Task::none()
+				}
 			}
 			Msg::Preview => {
 				// Starting a preview switches the stacked layout to its Preview tab.

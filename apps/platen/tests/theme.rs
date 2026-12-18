@@ -50,7 +50,11 @@ fn follow_the_system_reacts_to_the_desktop_scheme_live() {
 	desktop(&mut ui, Some(Scheme::Dark));
 	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow));
 	desktop(&mut ui, Some(Scheme::Light));
-	assert_eq!(now(&mut ui), ground(ThemeId::AfterglowLight), "light desktop");
+	assert_eq!(
+		now(&mut ui),
+		ground(ThemeId::AfterglowLight),
+		"light desktop"
+	);
 	desktop(&mut ui, Some(Scheme::Dark));
 	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow), "and back to dark");
 }
@@ -137,14 +141,22 @@ fn follow_the_system_through_lintels_linux_watcher() {
 	let mut ui = opened(ThemeChoice::System);
 	ui.event(Event::Appearance(initial));
 	ui.pump();
-	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow), "the desktop starts dark");
+	assert_eq!(
+		now(&mut ui),
+		ground(ThemeId::Afterglow),
+		"the desktop starts dark"
+	);
 	std::fs::write(&state, "2").unwrap();
 	let changed = heard
 		.recv_timeout(Duration::from_secs(5))
 		.expect("the watcher reports the flip");
 	ui.event(Event::Appearance(changed));
 	ui.pump();
-	assert_eq!(now(&mut ui), ground(ThemeId::AfterglowLight), "and light after the flip");
+	assert_eq!(
+		now(&mut ui),
+		ground(ThemeId::AfterglowLight),
+		"and light after the flip"
+	);
 	drop(watcher);
 	let _ = std::fs::remove_dir_all(&dir);
 }

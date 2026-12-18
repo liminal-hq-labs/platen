@@ -11,6 +11,7 @@
 
 pub mod app;
 pub mod backend;
+pub mod dialogs;
 pub mod i18n;
 pub mod layout;
 pub mod msg;

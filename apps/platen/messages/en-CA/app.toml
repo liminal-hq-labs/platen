@@ -22,6 +22,9 @@
 "platen.app.menu.theme.system" = "Follow the system"
 "platen.app.menu.theme.dark" = "Dark"
 "platen.app.menu.theme.light" = "Light"
+# translator: the two other Afterglow themes: a dark one with a violet tint, and the navy, cream and gold boot palette.
+"platen.app.menu.theme.violet" = "Dark violet"
+"platen.app.menu.theme.classic" = "Classic"
 "platen.app.menu.units" = "Units"
 "platen.app.menu.preferences" = "Preferences…"
 "platen.app.menu.shortcuts" = "Keyboard shortcuts"
