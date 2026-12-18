@@ -24,7 +24,13 @@ Platen puts the scanner's settings right beside a preview of the glass. It finds
 
 ## Install and run
 
-Not yet. When there is something to run, the steps will be here. Platen will need SANE (`sane` on Arch, `sane-airscan` for driverless network scanners) from your distribution.
+Packages are built by script from a checkout; none is published yet. [docs/packaging.md](docs/packaging.md) has the steps for each.
+
+- **AppImage:** `bash packaging/app/build-appimage.sh dist`, then run `dist/Platen-VERSION-x86_64.AppImage`.
+- **Debian and Ubuntu:** `bash packaging/deb/build-deb.sh dist`, then `sudo apt install ./dist/platen_VERSION-1_amd64.deb`.
+- **Arch:** `packaging/arch/PKGBUILD.in` builds from a tagged source tarball.
+
+Platen needs SANE (`sane` on Arch, `libsane1` on Debian, and `sane-airscan` for driverless network scanners) from your distribution to reach real scanners. Without it, Platen starts with demo scanners and says so.
 
 ## Documentation
 
