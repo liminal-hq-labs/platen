@@ -117,6 +117,10 @@ pub fn parts(app: &Platen) -> Vec<Part> {
 	let unit = unit(app).resolve();
 	let state = &app.preview;
 	let mut parts = Vec::new();
+	// With no scanner there is no glass, and a size would be an invented one (P23).
+	if app.state != crate::backend::State::Ready {
+		return parts;
+	}
 	let (width, height, pixels) = match state.selections().active() {
 		Some(item) => {
 			let position = state.selections().position(item.id).map_or(1, |at| at + 1);
@@ -137,7 +141,14 @@ pub fn parts(app: &Platen) -> Vec<Part> {
 			(area.w, area.h, app.form.area_px())
 		}
 		None => {
-			parts.push(label(ui(keys::PLATEN_PREVIEW_READOUT_WHOLE).resolve()));
+			parts.push(label(
+				ui(if app.form.feeder() {
+					keys::PLATEN_PREVIEW_READOUT_SHEET
+				} else {
+					keys::PLATEN_PREVIEW_READOUT_WHOLE
+				})
+				.resolve(),
+			));
 			let (w, h) = app.glass_mm();
 			(w, h, app.glass_px())
 		}
@@ -183,6 +194,22 @@ pub fn parts(app: &Platen) -> Vec<Part> {
 				.arg("y", length(app, y))
 				.resolve(),
 		));
+	}
+	fit(app, parts)
+}
+
+/// Drops the muted parts from the end while the row would run under the units dropdown (P39): the pane's width less the
+/// dropdown and the row's padding, against about 7.6 px a character and 16 px between parts.
+fn fit(app: &Platen, mut parts: Vec<Part>) -> Vec<Part> {
+	let room = crate::view::preview::pane_width(app) - 76.0 * app.text_scale() - 48.0;
+	let width = |parts: &[Part]| -> f32 {
+		parts
+			.iter()
+			.map(|part| part.text.chars().count() as f32 * 7.6 * app.text_scale() + 16.0)
+			.sum()
+	};
+	while parts.last().is_some_and(|part| part.muted) && width(&parts) > room {
+		parts.pop();
 	}
 	parts
 }

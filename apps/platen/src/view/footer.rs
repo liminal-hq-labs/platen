@@ -48,10 +48,18 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 			}
 		},
 	);
-	// Scan is off while the template is invalid, and says why (ui.md, "Naming").
+	// Scan is off for a reason, and the line under it gives that reason (ui.md, "Naming"; P23). The tooltip is more exact
+	// about a file name that will not do.
 	let mut why_not = super::column::template_error(app);
+	let mut reason_line = why_not.as_ref().map(|_| ui(keys::PLATEN_JOB_REASON_NAME));
 	if why_not.is_none() && app.pages_waiting() {
 		why_not = Some(ui(keys::PLATEN_JOB_FEEDER_SAVE_FIRST));
+		reason_line = why_not.clone();
+	}
+	if !ready {
+		let reason = ui(not_ready_reason(app.state));
+		reason_line = Some(reason.clone());
+		why_not = Some(reason);
 	}
 	let mut scan_tip = TooltipContent::new(ui(keys::PLATEN_JOB_SCAN))
 		.shortcut(UiText::data(key_text(keys::PLATEN_SHORTCUTS_SCAN)));
@@ -79,7 +87,13 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 	if !app.compact() {
 		let folder = folder_name(&app.form.folder);
 		let ticked = app.planned_files();
-		let summary = if app.preview.selections().is_empty() {
+		let summary = if let Some(reason) = reason_line {
+			reason
+		} else if app.form.feeder() {
+			t(keys::PLATEN_JOB_SUMMARY_FEEDER)
+				.arg("folder", folder)
+				.ui()
+		} else if app.preview.selections().is_empty() {
 			t(keys::PLATEN_JOB_SUMMARY).arg("folder", folder).ui()
 		} else if ticked == 1 {
 			t(keys::PLATEN_JOB_SUMMARY_ONE).arg("folder", folder).ui()
@@ -100,6 +114,17 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 			.align(Align::Stretch),
 	)
 	.shrink(0.0)
+}
+
+/// Why Scan is off while the scanner is not ready, in words for the line under it.
+fn not_ready_reason(state: crate::backend::State) -> crate::i18n::Key {
+	use crate::backend::State;
+	match state {
+		State::None | State::Searching | State::NoSystem => keys::PLATEN_JOB_REASON_NO_SCANNER,
+		State::Busy => keys::PLATEN_JOB_REASON_BUSY,
+		State::Denied => keys::PLATEN_JOB_REASON_DENIED,
+		_ => keys::PLATEN_JOB_REASON_NOT_RESPONDING,
+	}
 }
 
 /// The footer while a preview runs: the bar, what it is doing and Cancel. After Cancel the bar goes indeterminate, says
@@ -163,6 +188,7 @@ fn scanning(app: &Platen) -> Element<Msg> {
 	}
 	.show_label(false);
 	let status = status_line(app);
+	let jammed = job.stage == crate::job::Stage::Jammed;
 	let cancel = tooltip(
 		Element::from(
 			Button::new(ui(keys::PLATEN_JOB_CANCEL)).on_press(Msg::Canvas(CanvasMsg::Cancel)),
@@ -174,17 +200,24 @@ fn scanning(app: &Platen) -> Element<Msg> {
 	panel_ruled(
 		Surface::Sidebar,
 		true,
-		column([
-			Element::from(bar).width(Dim::Percent(100.0)),
-			row([
-				Element::from(Label::new(status).style("ui-sm").tone(LabelTone::Secondary))
-					.grow(1.0)
-					.min_width(Dim::Px(0.0)),
-				cancel.shrink(0.0),
-			])
-			.gap(Space::S2)
-			.align(Align::Center),
-		])
+		column({
+			// While the jam dialog waits for the person the bar is hidden: it would animate toward nothing.
+			let mut parts = Vec::new();
+			if !jammed {
+				parts.push(Element::from(bar).width(Dim::Percent(100.0)));
+			}
+			parts.push(
+				row([
+					Element::from(Label::new(status).style("ui-sm").tone(LabelTone::Secondary))
+						.grow(1.0)
+						.min_width(Dim::Px(0.0)),
+					cancel.shrink(0.0),
+				])
+				.gap(Space::S2)
+				.align(Align::Center),
+			);
+			parts
+		})
 		.padding(INSET)
 		.gap(Space::S2)
 		.align(Align::Stretch),

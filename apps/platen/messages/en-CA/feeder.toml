@@ -32,17 +32,13 @@
 "platen.job.status.feeder" = "Scanning page {page}"
 # translator: the footer line while the feeder waits for the person to clear a jam.
 "platen.job.feeder.jammed" = "Paper jam"
-# translator: a toast after a feeder scan ended or was stopped with pages waiting to be saved; {count} is how many.
-"platen.job.feeder.held" = "{count} pages are waiting. Save or discard them."
-# translator: the same for exactly one page.
-"platen.job.feeder.held.one" = "1 page is waiting. Save or discard it."
 "platen.job.feeder.discarded" = "The scanned pages were discarded."
 # translator: the toast when every page of a feeder scan was blank and left out.
 "platen.job.feeder.all-blank" = "Every page was blank, so nothing was saved."
 # translator: the toast when a feeder scan that wrote one file a page was cancelled; {saved} is how many files were written.
 "platen.job.feeder.cancelled.some" = "Scan cancelled. Files saved: {saved}"
 # translator: the reason Scan is off while scanned pages wait for a decision.
-"platen.job.feeder.save-first" = "Save or discard the scanned pages first."
+"platen.job.feeder.save-first" = "Save or discard the pages first"
 # The preview pane while the source is the feeder.
 "platen.preview.canvas.empty.feeder" = "Load the feeder, then choose Scan."
 # translator: why a selection tool is off while the source is the document feeder.
