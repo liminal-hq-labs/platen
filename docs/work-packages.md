@@ -379,10 +379,22 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 - **Finish line.** `docs/async.md` says how Lintel and Platen become async first, so a fresh builder can do WP-UIK-33 and WP-PLT-34 from it alone. It decides the executor (own small one or a runtime, and why, with the size and dependency cost against the 24 MB and 12 MB budgets), the `Task` API (`Task::future`, `Task::stream`, `Task::blocking`, cancellation by drop or by handle, ordering and latest-wins helpers), how the render worker and the backend thread fit, how tests drive futures deterministically (no sleeps), and the migration order with a risk list. No code.
 - **Files owned.** `docs/async.md`, the two package entries below.
 
-### WP-UIK-33 — Async tasks in Lintel (planned)
+### WP-UIK-33 — Async tasks in Lintel
 
-- Stacks on WP-UIK-32 in the Lintel stack. Contents come from `docs/async.md`.
+- Lintel's own executor, the `Task` API (`future`, `stream`, `blocking`, `blocking_stream`, `after`, keyed and grouped cancellation), `App::started`, idle tracking, and harness `run_until_idle`. Stacks on WP-UIK-32. The finish line, files and tests are in `docs/async.md`.
 
-### WP-PLT-34 — Move Platen onto async tasks (planned)
+### WP-UIK-34 — Timers and virtual time in Lintel
 
-- After WP-UIK-33 and WP-PLT-33. Contents come from `docs/async.md`.
+- Timers, virtual time in the harness, and the shell waking at a deadline. Stacks on WP-UIK-33. Details in `docs/async.md`.
+
+### WP-PLT-34 — Platen start-up, backend stream and detection on async tasks
+
+- After WP-UIK-33 and WP-PLT-33. May run alongside WP-UIK-34. Details in `docs/async.md`.
+
+### WP-PLT-35 — The render worker as keyed jobs
+
+- After WP-PLT-34 and WP-UIK-34. The preview latency must not regress by more than 1 ms. Details in `docs/async.md`.
+
+### WP-PLT-36 — Scan job and feeder, rows off the UI thread, quit mid-scan
+
+- After WP-PLT-35. Details in `docs/async.md`.
