@@ -155,8 +155,8 @@ impl Platen {
 		if self.form.straighten != straighten_before {
 			self.after_form_edit(FormEdit::Straighten);
 		}
-		let text = outcome.message(&name);
-		self.presets.note = (!outcome.exact()).then(|| text.clone());
+		let text = outcome.toast(&name);
+		self.presets.note = outcome.note();
 		self.save();
 		self.push_toast(ToastTone::Info, UiText::data(text))
 	}

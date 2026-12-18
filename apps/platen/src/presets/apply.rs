@@ -73,15 +73,6 @@ impl Outcome {
 		self.skipped.is_empty() && self.changed.is_empty()
 	}
 
-	/// The skipped settings as one line.
-	pub fn skipped_text(&self) -> String {
-		join(self.skipped.iter().map(|skip| {
-			t(keys::PLATEN_PRESETS_SKIPPED_ITEM)
-				.arg("setting", setting_text(skip.what, &skip.wanted))
-				.resolve()
-		}))
-	}
-
 	/// The changed settings as one line.
 	pub fn changed_text(&self) -> String {
 		join(self.changed.iter().map(|change| {
@@ -93,19 +84,103 @@ impl Outcome {
 		}))
 	}
 
-	/// The sentence the toast and the note carry: "Applied 'Photos 600'. Skipped: …. Changed: …."
-	pub fn message(&self, name: &str) -> String {
-		let key = match (self.skipped.is_empty(), self.changed.is_empty()) {
-			(true, true) => keys::PLATEN_PRESETS_APPLIED,
-			(false, true) => keys::PLATEN_PRESETS_APPLIED_SKIPPED,
-			(true, false) => keys::PLATEN_PRESETS_APPLIED_CHANGED,
-			(false, false) => keys::PLATEN_PRESETS_APPLIED_BOTH,
-		};
-		t(key)
-			.arg("name", name)
-			.arg("skipped", self.skipped_text())
-			.arg("changed", self.changed_text())
-			.resolve()
+	/// The toast: "Applied 'Office pages'. 2 settings were skipped." The detail is in the note under the Preset row.
+	pub fn toast(&self, name: &str) -> String {
+		let mut text = t(if self.exact() {
+			keys::PLATEN_PRESETS_APPLIED
+		} else {
+			keys::PLATEN_PRESETS_APPLIED_LEAD
+		})
+		.arg("name", name)
+		.resolve();
+		let skipped = self.skipped.len();
+		if skipped > 0 {
+			text.push(' ');
+			text.push_str(&count_text(
+				skipped,
+				keys::PLATEN_PRESETS_TOAST_SKIPPED_ONE,
+				keys::PLATEN_PRESETS_TOAST_SKIPPED_MANY,
+			));
+		}
+		let changed = self.changed.len();
+		if changed > 0 {
+			text.push(' ');
+			text.push_str(&count_text(
+				changed,
+				keys::PLATEN_PRESETS_TOAST_CHANGED_ONE,
+				keys::PLATEN_PRESETS_TOAST_CHANGED_MANY,
+			));
+		}
+		text
+	}
+
+	/// The note under the Preset row, made from the lists: "This scanner has no document feeder or two-sided scanning, so
+	/// those were left as they were." and, for values moved to the nearest, which ones. `None` when the preset fitted.
+	pub fn note(&self) -> Option<String> {
+		let mut parts = Vec::new();
+		if !self.skipped.is_empty() {
+			parts.push(
+				t(if self.skipped.len() == 1 {
+					keys::PLATEN_PRESETS_NOTE_SKIPPED_ONE
+				} else {
+					keys::PLATEN_PRESETS_NOTE_SKIPPED
+				})
+				.arg("list", or_list(self.skipped.iter().map(lacks_text)))
+				.resolve(),
+			);
+		}
+		if !self.changed.is_empty() {
+			parts.push(
+				t(keys::PLATEN_PRESETS_NOTE_CHANGED)
+					.arg("changed", self.changed_text())
+					.resolve(),
+			);
+		}
+		(!parts.is_empty()).then(|| parts.join(" "))
+	}
+}
+
+/// "1 setting was skipped." or "3 settings were skipped.", from the two catalogue keys.
+fn count_text(count: usize, one: crate::i18n::Key, many: crate::i18n::Key) -> String {
+	if count == 1 {
+		t(one).resolve()
+	} else {
+		t(many).arg("count", count).resolve()
+	}
+}
+
+/// What the scanner lacks, as the note's list names it: "document feeder", "two-sided scanning".
+fn lacks_text(skip: &Skip) -> String {
+	let (key, wanted) = match skip.what {
+		What::Source => (keys::PLATEN_PRESETS_LACKS_SOURCE, true),
+		What::Duplex => (keys::PLATEN_PRESETS_LACKS_DUPLEX, false),
+		What::Colour => (keys::PLATEN_PRESETS_LACKS_COLOUR, true),
+		What::Size => (keys::PLATEN_PRESETS_LACKS_SIZE, true),
+		What::Depth => (keys::PLATEN_PRESETS_LACKS_DEPTH, false),
+		What::Resolution => (keys::PLATEN_PRESETS_LACKS_RESOLUTION, false),
+		What::Format => (keys::PLATEN_PRESETS_LACKS_FORMAT, false),
+	};
+	let text = t(key);
+	if wanted {
+		// The wanted value reads as a name on screen ("Document feeder"); inside a sentence it is lower case.
+		text.arg("wanted", skip.wanted.to_lowercase()).resolve()
+	} else {
+		text.resolve()
+	}
+}
+
+/// "a", "a or b", "a, b or c".
+fn or_list(items: impl Iterator<Item = String>) -> String {
+	let items: Vec<String> = items.collect();
+	match items.split_last() {
+		None => String::new(),
+		Some((last, [])) => last.clone(),
+		Some((last, rest)) => format!(
+			"{}{}{}",
+			rest.join(&t(keys::PLATEN_PRESETS_LIST_SEPARATOR_PLAIN).resolve()),
+			t(keys::PLATEN_PRESETS_LIST_OR).resolve(),
+			last
+		),
 	}
 }
 
@@ -304,5 +379,55 @@ impl Preset {
 		}
 		form.refit();
 		out
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn skipped(what: What, wanted: &str) -> Skip {
+		Skip {
+			what,
+			wanted: wanted.into(),
+		}
+	}
+
+	#[test]
+	fn the_toast_counts_and_the_note_names_what_was_skipped() {
+		crate::i18n::set_locale("en-CA");
+		let outcome = Outcome {
+			skipped: vec![
+				skipped(What::Source, "Document feeder"),
+				skipped(What::Duplex, ""),
+			],
+			..Outcome::default()
+		};
+		assert_eq!(
+			outcome.toast("Office pages"),
+			"Applied 'Office pages'. 2 settings were skipped."
+		);
+		assert_eq!(
+			outcome.note().as_deref(),
+			Some(
+				"This scanner has no document feeder or two-sided scanning, so those were left as they were."
+			)
+		);
+		let three = Outcome {
+			skipped: vec![
+				skipped(What::Source, "Film adapter"),
+				skipped(What::Duplex, ""),
+				skipped(What::Colour, "Greyscale"),
+			],
+			..Outcome::default()
+		};
+		assert_eq!(
+			three.note().as_deref(),
+			Some(
+				"This scanner has no film adapter, two-sided scanning or greyscale mode, so those were left as they were."
+			)
+		);
+		assert_eq!(Outcome::default().note(), None);
+		assert_eq!(Outcome::default().toast("Plain"), "Applied 'Plain'.");
 	}
 }
