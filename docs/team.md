@@ -32,7 +32,7 @@ Methodical and test-first. Takes the packages that need the most reading: worksp
 
 ### Fennick — builder two (Sonnet 5.5)
 
-Quick and visual. Takes the packages that need the most looking: the shell, widgets, the preview, brand and packaging. Photographs her work and says what the photo does not show.
+Quick and visual. Takes the packages that need the most looking: the shell, widgets, the preview, brand and packaging. Photographs his work and says what the photo does not show.
 
 Juniper and Fennick are seats: the name stays and the agent behind it is replaced for every package.
 
