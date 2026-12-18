@@ -252,6 +252,32 @@ The owner's requirement, which these four packages deliver and WP-PLT-7, 12 and 
 - **Tests.** Choosing each theme changes the theme and persists; "Follow the system" reacts to a changed desktop scheme through the harness; the dialog's values round-trip; goldens in both schemes and en-XA and ar-XB.
 - **Not in scope.** Translucent or blurred windows, desktop accent colour and high-contrast support (OWNER DECISION: not planned | not built | a Lintel feature first).
 
+### WP-PLT-26 — Drive hook, MCP registration and end-to-end scenarios (added at the owner's request, 2026-12-18)
+
+- **Finish line.** Platen builds with a `drive` feature (Lintel's `lintel-drive` protocol, `LINTEL_DRIVE=1`), registers its actions (choose scanner, preview, scan, select, set a value, open Preferences) in the drive action registry, ships a checked-in `.mcp.json` naming Lintel's `lintel-mcp`, and has a documented set of end-to-end scenarios (`docs/e2e.md`) that an agent runs through the MCP server on the mock backend: start the app, preview, draw a selection, change a setting, scan to a temp folder, check the file; each with screenshots and tree checks. The scenarios are a script an agent can replay (`lintel_record`), and the gate runs the headless ones.
+- **Files owned.** `apps/platen/src/drive.rs`, `apps/platen/Cargo.toml` (the feature), `.mcp.json`, `docs/e2e.md`, `scripts/e2e/**`.
+- **Needs.** Lintel's `docs/drive.md` and `docs/drive-mcp.md`; `lintel-mcp` built from the local Lintel (`cargo build -p lintel-mcp`, never into a new target dir).
+- **Tests.** A headless scenario that runs without a window; the scenario files parse and replay.
+
+## The queue (set by the orchestrator, 2026-12-18)
+
+Two builders at a time (ORCH-1). Packages that touch `apps/platen/src/app.rs` run one after another; crate-only and Lintel packages run beside them. Evidence for each phase is looked at, and from WP-PLT-26 onward each app package also leaves a replayable driven scenario.
+
+| Order | App lane (Fennick) | Beside it (Juniper) |
+|---|---|---|
+| 1 | WP-PLT-25 theme menu and Preferences (running) | WP-UIK-25 slider (running) |
+| 2 | WP-PLT-26 drive hook, MCP and end-to-end scenarios | WP-PLT-9 the SANE backend wiring in `platen-sane` and the app's backend choice behind a flag |
+| 3 | WP-PLT-10 scanner chooser and device states, `SetAuto` wiring | WP-UIK-26 two-axis scrolling, WP-UIK-29 held-input release |
+| 4 | WP-PLT-12 the scan job: Preview and Scan really scan on the mock | WP-UIK-27 catalogue hook and text adapter |
+| 5 | WP-PLT-14 detection wired in the app (Detect items) | WP-UIK-28 tile grid and strip |
+| 6 | WP-PLT-16 render worker and per-selection live preview | the edge-to-edge photo splitter (PLT-114) in `platen-imaging` |
+| 7 | WP-PLT-24 the Adjustments section (needs the slider) | WP-PLT-23 area corrections (crate side) |
+| 8 | WP-PLT-8 Items view and tiles | WP-PLT-19 searchable PDF (output crate first) |
+| 9 | WP-PLT-17 feeder, duplex and the page strip | WP-PLT-20 presets (store, then UI) |
+| 10 | WP-PLT-21 polish and the accessibility pass | WP-PLT-22 packaging: desktop entry, AppStream, AppImage, Arch, `.deb` |
+
+Every Lintel package goes into the stacked PR chain with `gh stack` (ORCH-9). Platen has no remote, so its packages merge locally with merge commits (ORCH-3) until the owner chooses a host.
+
 ### WP-PLT-21 — Polish and the accessibility pass
 
 - **Finish line.** The shortcuts dialog, the About window, cursors where Lintel allows, every state's golden in every locale and theme, a text-scale pass at 150% and 200%, and a written Orca walk-through.
