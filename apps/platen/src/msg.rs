@@ -201,6 +201,16 @@ pub enum Msg {
 	Scan,
 	/// Quit.
 	Quit,
+	/// The scan job's worker said something.
+	Job(crate::job::pipeline::JobMsg),
+	/// The answer to "This scan will be very large": go on, or not.
+	ConfirmScan(bool),
+	/// "Create it" under Save to: make the missing folder and scan.
+	CreateFolder,
+	/// Open a file or a folder with the desktop.
+	OpenPath(std::path::PathBuf),
+	/// Close the results strip.
+	DismissResults,
 	/// The backend thread started; the model takes it.
 	BackendStarted(Handoff),
 	/// The backend thread said something.

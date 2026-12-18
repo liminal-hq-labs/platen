@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::app::Platen;
-use crate::msg::{Detail, Kind, MockAction, Msg, NumberField, Pane, Pick, View};
+use crate::msg::{Detail, Kind, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::CanvasMsg;
 use crate::settings::AreaField;
 use crate::theme::ThemeChoice;
@@ -244,8 +244,43 @@ pub fn state(app: &Platen) -> Value {
 			"quality": form.quality,
 			"template": form.template,
 			"folder": form.folder,
-			"next_name": form.next_name(),
+			"next_name": app.resulting_name(),
+			"template_valid": crate::settings::output::template_problem(form).is_none(),
 		},
+		"job": job_state(app),
+	})
+}
+
+/// The scan job: its stage, progress, results, the problem shown at Save to, and what was opened.
+fn job_state(app: &Platen) -> Value {
+	use crate::job::Problem;
+	let job = app.job();
+	json!({
+		"stage": format!("{:?}", job.stage).to_lowercase(),
+		"busy": job.busy(),
+		"percent": job.percent(),
+		"item": job.item(),
+		"total": job.total(),
+		"results": job.results().iter().map(|item| json!({
+			"name": item.name, "path": item.path, "bytes": item.bytes,
+		})).collect::<Vec<_>>(),
+		"problem": job.problem().map(|problem| match problem {
+			Problem::Template(_) => "template",
+			Problem::Missing(_) => "missing",
+			Problem::NotWritable(_) => "not-writable",
+			Problem::Full(_) => "full",
+			Problem::Other(_) => "other",
+		}),
+		"confirm": job.confirm().map(|pending| json!({"bytes": pending.bytes})),
+		"opened": job.opened(),
+		"error": job.error(),
+		"last": job.last().map(|summary| json!({
+			"saved": summary.saved,
+			"cancelled": summary.cancelled,
+			"failed": summary.failure.is_some(),
+			"next_counter": summary.next_counter,
+		})),
+		"toasts": app.toast_count(),
 	})
 }
 
@@ -344,9 +379,33 @@ pub fn actions() -> DriveActions<Platen> {
 		)
 		.command(
 			"scan.start",
-			"Scan, as the button does (a no-op until the scan job exists).",
+			"Scan, as the button does: ticked selections, or the scan area when none.",
 			Schema::empty_object(),
 			|_: Value| Ok(Msg::Scan),
+		)
+		.command(
+			"scan.cancel",
+			"Cancel the running scan (files already written stay).",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Canvas(CanvasMsg::Cancel)),
+		)
+		.command(
+			"scan.confirm",
+			"Answer \"This scan will be very large\": true goes on, false drops it. A headless session has no dialog window.",
+			word_schema("true or false.", &["true", "false"]),
+			|params: Word| flag(&params.value).map(Msg::ConfirmScan),
+		)
+		.command(
+			"folder.create",
+			"Create it, under Save to: makes the missing folder and scans.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::CreateFolder),
+		)
+		.command(
+			"results.dismiss",
+			"Close the results strip.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::DismissResults),
 		)
 		.command(
 			"selection.add",
@@ -395,6 +454,18 @@ pub fn actions() -> DriveActions<Platen> {
 			"Open the Preferences window (close it by pressing its Close button in the `Preferences` window).",
 			Schema::empty_object(),
 			|_: Value| Ok(Msg::Preferences),
+		)
+		.command(
+			"section.toggle",
+			"Open or fold a section of the settings column, as its heading does.",
+			word_schema("The section.", &["scan", "area", "adjustments", "output", "device"]),
+			|params: Word| {
+				Section::ALL
+					.iter()
+					.find(|section| format!("{section:?}").to_lowercase() == params.value)
+					.map(|section| Msg::Section(*section))
+					.ok_or_else(|| format!("no section called {:?}", params.value))
+			},
 		)
 		.command(
 			"theme.set",

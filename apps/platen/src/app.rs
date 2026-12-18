@@ -25,10 +25,13 @@ use platen_core::{DeviceId, OptionId, OptionKind, OptionValue};
 use crate::backend::{self, Factory, State};
 use crate::dialogs::preferences::PreferencesDialog;
 use crate::i18n::{keys, ui};
+use crate::job::JobState;
+use crate::job::pipeline::Emit;
 use crate::layout::{self, Layout};
 use crate::msg::{Detail, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::{FormEdit, PreviewState};
 use crate::scanner::{chooser, states};
+use crate::settings::output::{SharedClock, SharedFs};
 use crate::settings::persist::{self, Problem};
 use crate::settings::prefs::{self, Preferences};
 use crate::settings::{Form, Notice, Scope, Units};
@@ -57,7 +60,7 @@ pub struct Platen {
 	pub(crate) menus: MenuState,
 	pub(crate) choice: ThemeChoice,
 	pub(crate) prefs: Preferences,
-	shell: Arc<OnceLock<Arc<ShellProxy>>>,
+	pub(crate) shell: Arc<OnceLock<Arc<ShellProxy>>>,
 	pub(crate) appearance: Appearance,
 	pub(crate) preview: PreviewState,
 	pub(crate) toasts: ToastQueue<Msg>,
@@ -77,6 +80,20 @@ pub struct Platen {
 	/// How many more times a reload may send saved option values to the scanner (PLT-193).
 	resync: u8,
 	quit: bool,
+	/// The scan job: its stage, progress, results and problems (WP-PLT-12).
+	pub(crate) job: JobState,
+	/// The disk the job writes to and checks (injected so tests break it).
+	pub(crate) fs: SharedFs,
+	/// Where "now" comes from for names and metadata.
+	pub(crate) clock: SharedClock,
+	/// The person's folders, for the default destination and `~`.
+	pub(crate) dirs: platen_output::UserDirs,
+	/// Where the worker's messages go when the window has no runtime (tests); `None` sends them through the proxy.
+	pub(crate) job_sink: Option<Emit>,
+	/// Whether Open and Open folder ask the desktop to open anything (off in tests and driven runs).
+	pub(crate) open_real: bool,
+	/// A page larger than this many bytes is confirmed first (1 GiB; tests lower it).
+	pub(crate) large_limit: u64,
 }
 
 impl Default for Platen {
@@ -123,6 +140,15 @@ impl Platen {
 			demo: false,
 			resync: 0,
 			quit: false,
+			job: JobState::default(),
+			fs: Arc::new(platen_output::RealFs),
+			clock: Arc::new(platen_output::FixedClock(
+				platen_output::LocalDateTime::new(2026, 12, 12, 12, 0, 0),
+			)),
+			dirs: platen_output::UserDirs::system(),
+			job_sink: None,
+			open_real: false,
+			large_limit: crate::job::LARGE_PAGE_BYTES,
 		}
 	}
 
@@ -173,10 +199,60 @@ impl Platen {
 		&self.prefs
 	}
 
-	/// The date the next file name carries.
+	/// The date the next file name carries: the clock stands still at noon on that day (`YYYY-MM-DD`), so names repeat in
+	/// tests and evidence runs. Without it the clock is fixed at 2026-12-12 until [`Platen::with_clock`] gives it the
+	/// system's (the binary does).
 	#[must_use]
 	pub fn with_date(mut self, date: String) -> Platen {
+		let parts: Vec<i32> = date.split('-').filter_map(|p| p.parse().ok()).collect();
+		if let [year, month, day] = parts[..] {
+			self.clock = Arc::new(platen_output::FixedClock(
+				platen_output::LocalDateTime::new(year, month as u8, day as u8, 12, 0, 0),
+			));
+		}
 		self.form.date = date;
+		self
+	}
+
+	/// The clock names and metadata read.
+	#[must_use]
+	pub fn with_clock(mut self, clock: SharedClock) -> Platen {
+		self.clock = clock;
+		self
+	}
+
+	/// The disk the scan job checks and writes (tests give a broken one).
+	#[must_use]
+	pub fn with_fs(mut self, fs: SharedFs) -> Platen {
+		self.fs = fs;
+		self
+	}
+
+	/// The person's folders: where the default destination is and what `~` means.
+	#[must_use]
+	pub fn with_dirs(mut self, dirs: platen_output::UserDirs) -> Platen {
+		self.dirs = dirs;
+		self
+	}
+
+	/// Runs the worker on a plain thread and sends its messages to `sink` (a test feeds them back as `Msg::Job`).
+	#[must_use]
+	pub fn with_job_sink(mut self, sink: Emit) -> Platen {
+		self.job_sink = Some(sink);
+		self
+	}
+
+	/// The size of a page above which Scan asks first (1 GiB unless changed).
+	#[must_use]
+	pub fn with_large_scan_limit(mut self, bytes: u64) -> Platen {
+		self.large_limit = bytes;
+		self
+	}
+
+	/// Whether Open and Open folder ask the desktop (`xdg-open`) to open anything.
+	#[must_use]
+	pub fn with_real_open(mut self, real: bool) -> Platen {
+		self.open_real = real;
 		self
 	}
 
@@ -237,6 +313,11 @@ impl Platen {
 			self.opened(caps.normalised());
 		}
 		self
+	}
+
+	/// How many toasts are on screen.
+	pub fn toast_count(&self) -> usize {
+		self.toasts.len()
 	}
 
 	/// The detail now shown.
@@ -615,6 +696,9 @@ impl Platen {
 
 	/// What the backend thread said.
 	fn backend_event(&mut self, event: BackendEvent) {
+		let Some(event) = self.job_backend_event(event) else {
+			return;
+		};
 		if self.preview_event(&event) {
 			return;
 		}
@@ -734,6 +818,7 @@ impl Platen {
 				Vec::new()
 			}
 			Msg::Folder(text) => {
+				self.job.problem = None;
 				self.form.set_folder(text);
 				Vec::new()
 			}
@@ -917,7 +1002,15 @@ impl App for Platen {
 				}
 				Task::none()
 			}
-			Msg::Scan => Task::none(),
+			Msg::Scan => self.start_scan(),
+			Msg::Job(message) => self.job_message(message),
+			Msg::ConfirmScan(yes) => self.confirm_scan(yes),
+			Msg::CreateFolder => self.create_folder_and_scan(),
+			Msg::OpenPath(path) => self.open_path(path),
+			Msg::DismissResults => {
+				self.dismiss_results();
+				Task::none()
+			}
 			Msg::Quit => {
 				self.quit = true;
 				Task::command(Command::Quit)

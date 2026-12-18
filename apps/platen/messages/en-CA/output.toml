@@ -40,3 +40,21 @@
 "platen.output.compression.lossless" = "Lossless"
 # translator: shown under the Format choice when the bit depth is 16, which JPEG and PDF cannot hold.
 "platen.output.format.depth-hint" = "16-bit scans can be saved as PNG or TIFF."
+# translator: the Resulting name line for several files; {first} and {last} are file names or the end of one, data; {count} is how many.
+"platen.output.name.result.many" = "{first} … {last} ({count} files)"
+"platen.output.name.error.empty" = "Give the files a name."
+# translator: {ch} is the character found, data.
+"platen.output.name.error.separator" = "A file name cannot hold {ch}."
+"platen.output.name.error.control" = "A file name cannot hold a control character."
+# translator: {name} is the word between the braces, data.
+"platen.output.name.error.unknown" = "{name} is not a token Platen knows."
+"platen.output.name.error.brace" = "A brace has to open or close a token."
+# translator: {bytes} is how long the longest name can be, {limit} the most allowed; both are whole numbers.
+"platen.output.name.error.long" = "The name can be {bytes} bytes long; the limit is {limit}."
+"platen.output.folder.missing" = "This folder no longer exists."
+"platen.output.folder.create" = "Create it"
+"platen.output.folder.not-writable" = "Platen cannot write to this folder."
+# translator: {folder} is the folder's path, data.
+"platen.output.folder.full" = "There is not enough room in {folder}."
+# translator: {detail} is the system's own message, data.
+"platen.output.folder.other" = "The folder could not be used: {detail}"

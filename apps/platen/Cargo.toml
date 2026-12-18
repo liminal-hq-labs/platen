@@ -54,6 +54,9 @@ platen-core = { path = "../../crates/platen-core" }
 platen-backend = { path = "../../crates/platen-backend" }
 # The SANE backend (WP-PLT-9): libsane is loaded at run time, so the binary still starts without it (PLT-5).
 platen-sane = { path = "../../crates/platen-sane" }
+# The scan job (WP-PLT-12): the one adjustment pipeline (`render`), and naming, destinations and the encoders.
+platen-imaging = { path = "../../crates/platen-imaging" }
+platen-output = { path = "../../crates/platen-output" }
 # Per-scanner settings files (PLT-17).
 serde = { version = "1", features = ["derive"] }
 toml = "1"
@@ -67,6 +70,9 @@ png = "0.18"
 lintel-test = { path = "../../../lintel/crates/lintel-test" }
 # Reads the scenario files in `scripts/e2e` (the same crate the `drive` feature uses, always present for tests).
 serde_json = "1"
+# Reads back the files a scan wrote, with decoders that are not the encoders' own (WP-PLT-12).
+png = "0.18"
+tempfile = "3"
 
 # Lintel's workspace patches winit for the Wayland shadow margin and popups. A patch applies only at a workspace root,
 # so this workspace repeats it, pointing at Lintel's vendored copy.

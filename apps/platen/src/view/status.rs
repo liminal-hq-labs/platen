@@ -24,7 +24,15 @@ use crate::view::options::options;
 /// The status bar.
 pub fn bar(app: &Platen) -> Element<Msg> {
 	let word = ui(states::word(app.state)).resolve();
-	let word = if app.preview.busy() {
+	let word = if app.job.busy() {
+		match app.job.stage {
+			crate::job::Stage::Cancelling => ui(keys::PLATEN_JOB_CANCELLING).resolve(),
+			crate::job::Stage::Saving => ui(keys::PLATEN_JOB_STATUS_SAVING).resolve(),
+			_ => t(keys::PLATEN_JOB_STATUS_SCANNING)
+				.arg("percent", app.job.percent())
+				.resolve(),
+		}
+	} else if app.preview.busy() {
 		if app.preview.phase() == crate::preview::Phase::Cancelling {
 			ui(keys::PLATEN_JOB_CANCELLING).resolve()
 		} else {

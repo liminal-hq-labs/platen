@@ -11,6 +11,7 @@
 pub mod controls;
 pub mod form;
 pub mod naming;
+pub mod output;
 pub mod persist;
 pub mod prefs;
 

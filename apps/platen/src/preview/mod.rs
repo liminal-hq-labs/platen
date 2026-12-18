@@ -283,6 +283,7 @@ impl Platen {
 	/// Preview was chosen: ask the scanner for the whole glass. Does nothing while one is running or with no scanner.
 	pub(crate) fn start_preview(&mut self) {
 		if self.preview.busy()
+			|| self.job.busy()
 			|| self.thread.is_none()
 			|| self.state != crate::backend::State::Ready
 		{
@@ -559,9 +560,14 @@ impl Platen {
 				};
 			}
 			CanvasMsg::ZoomSelection => self.zoom_to_selection(None),
-			CanvasMsg::Cancel => self.cancel_preview(),
+			CanvasMsg::Cancel => {
+				self.cancel_preview();
+				self.cancel_job();
+			}
 			CanvasMsg::Escape => {
-				if self.preview.phase == Phase::Previewing {
+				if self.job.busy() {
+					self.cancel_job();
+				} else if self.preview.phase == Phase::Previewing {
 					self.cancel_preview();
 				} else if self.preview.selections.active().is_some() {
 					self.preview.selections.activate(None);
@@ -611,7 +617,7 @@ impl Platen {
 
 	/// What the viewer reported about the marquees.
 	fn marquee_event(&mut self, event: MarqueeEvent) {
-		if self.preview.busy() {
+		if self.preview.busy() || self.job.busy() {
 			return;
 		}
 		let area = self.form.glass();

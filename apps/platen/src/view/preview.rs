@@ -37,15 +37,16 @@ const SEPARATOR: f32 = 9.0;
 pub fn pane(app: &Platen) -> Element<Msg> {
 	// With no scanner to use the panel stands where the glass would be, in either view.
 	let body = super::banner::panel(app).unwrap_or_else(|| canvas(app));
-	column([
-		strip(app),
-		body.grow(1.0).min_height(Dim::Px(0.0)),
-		crate::preview::readout::bar(app),
-	])
-	.align(Align::Stretch)
-	.min_width(Dim::Px(0.0))
-	.grow(1.0)
-	.region(Region::new("preview", ui(keys::PLATEN_APP_REGION_PREVIEW)).landmark(Landmark::Main))
+	let mut parts = vec![strip(app), body.grow(1.0).min_height(Dim::Px(0.0))];
+	parts.extend(super::results::strip(app));
+	parts.push(crate::preview::readout::bar(app));
+	column(parts)
+		.align(Align::Stretch)
+		.min_width(Dim::Px(0.0))
+		.grow(1.0)
+		.region(
+			Region::new("preview", ui(keys::PLATEN_APP_REGION_PREVIEW)).landmark(Landmark::Main),
+		)
 }
 
 /// One group of the tool strip and the width it takes, estimated so the groups can be packed into rows.
@@ -112,7 +113,7 @@ fn groups(app: &Platen) -> Vec<Group> {
 		});
 	}
 	let pv = &app.preview;
-	let busy = pv.busy();
+	let busy = pv.busy() || app.job.busy();
 	let has_active = pv.selections().active().is_some();
 	// Why a selection tool is off, if it is: the preview is running, or there is nothing to act on.
 	let needs_selection = if busy {
@@ -244,7 +245,7 @@ fn zoom_level(app: &Platen) -> Element<Msg> {
 }
 
 /// The pane's width, from the window's and the layout.
-fn pane_width(app: &Platen) -> f32 {
+pub(super) fn pane_width(app: &Platen) -> f32 {
 	match app.layout().column_width() {
 		Some(column) => app.width - column,
 		None => app.width,
