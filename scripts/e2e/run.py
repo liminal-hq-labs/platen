@@ -23,8 +23,10 @@ import argparse
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MCP = os.path.expanduser("~/source/liminal-hq-labs/lintel/target/debug/lintel-mcp")
@@ -118,13 +120,17 @@ def run_scenario(mcp, path, binary, out):
 		print(f"PENDING  {name}: {scenario.get('pending_reason', '')}")
 		return "pending"
 	session = scenario.get("session", {})
-	start = {"action": "start", "command": binary, "args": session.get("args", []), "env": session.get("env", {})}
+	# `{tmp}` in an env value is a fresh folder for this scenario (removed after), so a scenario that keeps settings starts clean.
+	scratch = tempfile.mkdtemp(prefix="platen-e2e-")
+	env = {key: value.replace("{tmp}", scratch) for key, value in session.get("env", {}).items()}
+	start = {"action": "start", "command": binary, "args": session.get("args", []), "env": env}
 	for key in ("size", "scale", "display"):
 		if key in session:
 			start[key] = session[key]
 	failed, data, _ = mcp.tool("lintel_session", start)
 	if failed:
 		print(f"FAIL     {name}: session did not start: {data}")
+		shutil.rmtree(scratch, ignore_errors=True)
 		return "fail"
 	shots = os.path.join(out, name)
 	os.makedirs(shots, exist_ok=True)
@@ -142,6 +148,7 @@ def run_scenario(mcp, path, binary, out):
 				break
 	finally:
 		mcp.tool("lintel_session", {"action": "stop"})
+		shutil.rmtree(scratch, ignore_errors=True)
 	ok = not failed and isinstance(data, dict) and data.get("ok") is True
 	problems = check_expectations(scenario.get("expect", []), results) if ok else []
 	ok = ok and not problems

@@ -1,0 +1,160 @@
+{
+	"scenario": "10-status-bar-spans-720",
+	"description": "At 720 px wide the status bar's box is the window's full width (and 28 px high) in the dark and the light theme; a bar can never be wider than the window, so a minimum width equal to the window's is the whole check.",
+	"status": "ready",
+	"session": {
+		"size": [
+			720,
+			560
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}"
+		}
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "bar"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Group",
+						"name": "Status bar"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"min_size": {
+								"w": 720,
+								"h": 28
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Status",
+						"name": "dpi",
+						"match": "contains"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"min_size": {
+								"w": 720,
+								"h": 28
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "dark"
+			}
+		},
+		{
+			"call": {
+				"name": "theme.set",
+				"params": {
+					"value": "light"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Group",
+						"name": "Status bar"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"min_size": {
+								"w": 720,
+								"h": 28
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "light"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "bar",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "bar",
+			"path": "layout",
+			"equals": "medium"
+		}
+	]
+}
