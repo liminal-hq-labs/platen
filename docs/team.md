@@ -42,6 +42,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-18 | Fennick | WP-PLT-22 hero, icons, desktop entry, AppStream, AppImage, Arch PKGBUILD and the Debian `.deb` | `feat/packaging` | running |
 | 2026-12-18 | Juniper | WP-PLT-17 feeder, duplex, jam dialog and page strip (Lintel strip) | `feat/feeder` | running |
 | 2026-12-18 | Fennick | WP-PLT-20 presets and per-scanner profiles | `feat/presets` | merged locally (orchestrator re-ran all gates: validate 0, app tests 0, e2e 25 passed) |
 | 2026-12-18 | Fennick | WP-PLT-8 Items view rebuilt on Lintel's tile grid, with a driven scenario | `feat/items` | merged locally (orchestrator re-ran all gates; e2e from an isolated binary copy because a concurrent builder overwrote the shared `debug/platen`) |
