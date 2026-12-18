@@ -12,18 +12,19 @@
 //! two columns); Basic draws the short list marked B. Both are the same controls in the same order (PLT-31).
 
 use lintel_core::element::Element;
-use lintel_core::layout::{Align, Dim, Space, column, row};
+use lintel_core::layout::{Align, Dim, Justify, Padding, Space, Track, column, grid, row, stack};
 use lintel_core::reference::{Label, LabelTone};
 use lintel_i18n::UiText;
 use lintel_widgets::badge::{Badge as Chip, BadgeTone};
 use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::number_field::NumberField;
-use lintel_widgets::slider::{Slider, slider_with_field};
+use lintel_widgets::ribbon::RibbonIcon;
+use lintel_widgets::slider::Slider;
 use lintel_widgets::switch::Switch;
 use lintel_widgets::tooltip::{TooltipContent, tooltip};
 use platen_core::ColourMode;
 
-use super::{caption, dropdown, hint};
+use super::{dropdown, hint};
 use crate::app::Platen;
 use crate::backend::State;
 use crate::i18n::{Key, keys, t, ui};
@@ -32,9 +33,19 @@ use crate::render::{AdjustField, AdjustMsg, AdjustTarget, Counts};
 use crate::settings::Scope;
 use crate::settings::adjust::{Badge, LevelsSource, levels_shown, manual_count};
 use crate::widgets::levels_strip::{Levels, LevelsStrip, Marker};
+use crate::widgets::section::fold;
+use crate::widgets::wash::Wash;
 
-/// The slider rows: label, track and number on one row while the label fits in this many pixels.
-const LABEL_WIDTH: f64 = 96.0;
+/// The slider rows (PLT-350): the label takes this many pixels before the track, and a label wider than that goes above it.
+const LABEL_WIDTH: f64 = 88.0;
+/// The number beside a slider.
+const NUMBER_WIDTH: f32 = 52.0;
+/// The reset glyph at the end of a row, a square this many pixels on a side.
+const GLYPH: f32 = 20.0;
+/// A slider's row.
+const ROW_HEIGHT: f32 = 32.0;
+/// The number beside a slider is as tall as the track's row, so a row is not taller than its slider.
+const FIELD_HEIGHT: f32 = 28.0;
 
 /// The selection's chip: its number in the accent, or the hollow chip of the default scope.
 pub fn chip(app: &Platen) -> Element<Msg> {
@@ -90,32 +101,42 @@ pub fn summary(app: &Platen) -> UiText {
 	}
 }
 
-/// The "Show" switch at the end of the heading (J0).
-pub fn show_switch(app: &Platen) -> Element<Msg> {
+/// The eye at the end of the heading (J0, P8): a toggle that shows or hides the adjustments in the preview.
+pub fn show_toggle(app: &Platen) -> Element<Msg> {
 	let on = app.render_state().shown();
-	let switch: Element<Msg> = Switch::new(ui(keys::PLATEN_ADJUST_SHOW_LABEL), on)
-		.on_change(|on| Msg::Adjust(AdjustMsg::Show(on)))
+	let button: Element<Msg> = Button::new(ui(keys::PLATEN_ADJUST_SHOW_TIP))
+		.variant(ButtonVariant::Ghost)
+		.icon_only(EYE)
+		.toggled(Some(on))
+		.on_press(Msg::Adjust(AdjustMsg::Show(!on)))
 		.into();
 	tooltip(
-		switch,
+		button,
 		TooltipContent::new(ui(keys::PLATEN_ADJUST_SHOW_TIP)),
 	)
 }
 
-/// The section's body.
+/// The glyph of the eye toggle. Lintel has no eye, so the magnifier stands in (`docs/lintel-gaps.md`, "Eye icon").
+const EYE: RibbonIcon = RibbonIcon::Scale;
+
+/// The section's body (PLT-353): the scope row, Auto, the levels strip and its numbers (Advanced), the sliders, then the
+/// corrections under their own fold.
 pub fn body(app: &Platen) -> Vec<Element<Msg>> {
 	let advanced = app.detail == Detail::Advanced;
-	let photo = app.form.kind == Kind::Photo;
 	let mode = app.form.settings.mode.clone();
 	let mut rows = vec![scope_row(app)];
+	if app.open_pick == Some(Pick::More) {
+		rows.push(more_list(app));
+	}
 	if !app.render_state().shown() {
 		rows.push(hint(ui(keys::PLATEN_ADJUST_HIDDEN)));
 	}
+	rows.push(auto_row(app));
 	if advanced {
 		rows.extend(levels_block(app));
 	}
-	rows.push(auto_row(app));
-	rows.push(slider(
+	let mut tone: Vec<Element<Msg>> = Vec::new();
+	tone.push(slider(
 		app,
 		AdjustField::Brightness,
 		keys::PLATEN_ADJUST_SLIDER_BRIGHTNESS,
@@ -123,7 +144,7 @@ pub fn body(app: &Platen) -> Vec<Element<Msg>> {
 		(1.0, 0),
 		0.0,
 	));
-	rows.push(slider(
+	tone.push(slider(
 		app,
 		AdjustField::Contrast,
 		keys::PLATEN_ADJUST_SLIDER_CONTRAST,
@@ -132,7 +153,7 @@ pub fn body(app: &Platen) -> Vec<Element<Msg>> {
 		0.0,
 	));
 	if advanced && mode != ColourMode::Grey && mode != ColourMode::Lineart {
-		rows.push(slider(
+		tone.push(slider(
 			app,
 			AdjustField::Saturation,
 			keys::PLATEN_ADJUST_SLIDER_SATURATION,
@@ -142,7 +163,7 @@ pub fn body(app: &Platen) -> Vec<Element<Msg>> {
 		));
 	}
 	if advanced {
-		rows.push(slider(
+		tone.push(slider(
 			app,
 			AdjustField::Gamma,
 			keys::PLATEN_ADJUST_SLIDER_GAMMA,
@@ -152,82 +173,124 @@ pub fn body(app: &Platen) -> Vec<Element<Msg>> {
 		));
 	}
 	if mode == ColourMode::Lineart {
-		rows.push(threshold_row(app));
+		tone.push(threshold_row(app));
 	}
-	// The corrections, two to a row (J7, J8, J13, J12, J9, J10). Basic shows the ones marked B for the kind.
-	let mut cells: Vec<Element<Msg>> = vec![
-		correction(
-			app,
-			Pick::Sharpen,
-			AdjustField::Sharpen,
-			keys::PLATEN_ADJUST_SHARPEN_LABEL,
-			true,
-		),
-		correction(
-			app,
-			Pick::PrintPattern,
-			AdjustField::PrintPattern,
-			keys::PLATEN_ADJUST_PATTERN_LABEL,
-			true,
-		),
+	// The rows are 32 px each and touch: a slider's own row has the room round it.
+	rows.push(column(tone).gap(Space::None).align(Align::Stretch).into());
+	rows.push(corrections(app));
+	rows
+}
+
+/// The corrections' cells, in grid order: the controls Basic and Advanced show for the kind (J7, J8, J12, J13, J9, J10,
+/// then J11, Restore faded colour, as a switch in the last cell).
+fn correction_cells(app: &Platen) -> Vec<(AdjustField, Key)> {
+	let advanced = app.detail == Detail::Advanced;
+	let photo = app.form.kind == Kind::Photo;
+	let mut cells = vec![
+		(AdjustField::Sharpen, keys::PLATEN_ADJUST_SHARPEN_LABEL),
+		(AdjustField::PrintPattern, keys::PLATEN_ADJUST_PATTERN_LABEL),
 	];
 	if advanced || photo {
-		cells.push(correction(
-			app,
-			Pick::Dust,
-			AdjustField::Dust,
-			keys::PLATEN_ADJUST_DUST_LABEL,
-			true,
-		));
-		cells.push(correction(
-			app,
-			Pick::Backlight,
-			AdjustField::Backlight,
-			keys::PLATEN_ADJUST_BACKLIGHT_LABEL,
-			false,
-		));
+		cells.push((AdjustField::Dust, keys::PLATEN_ADJUST_DUST_LABEL));
+		cells.push((AdjustField::Backlight, keys::PLATEN_ADJUST_BACKLIGHT_LABEL));
 	}
 	if advanced || !photo {
-		cells.push(correction(
-			app,
-			Pick::Background,
+		cells.push((
 			AdjustField::Background,
 			keys::PLATEN_ADJUST_BACKGROUND_LABEL,
-			false,
 		));
 	}
 	// Enhance text wrecks a colour photograph, so only a document is offered it (WP-PLT-23).
 	if !photo {
-		cells.push(correction(
-			app,
-			Pick::Text,
-			AdjustField::Text,
-			keys::PLATEN_ADJUST_TEXT_LABEL,
-			false,
+		cells.push((AdjustField::Text, keys::PLATEN_ADJUST_TEXT_LABEL));
+	}
+	if app.form.settings.mode == ColourMode::Colour && (advanced || photo) {
+		cells.push((
+			AdjustField::RestoreColour,
+			keys::PLATEN_ADJUST_RESTORE_LABEL,
 		));
 	}
-	let mut cells = cells.into_iter();
-	while let Some(first) = cells.next() {
-		let mut pair = vec![first.grow(1.0).min_width(Dim::Px(0.0))];
-		pair.push(match cells.next() {
-			Some(second) => second.grow(1.0).min_width(Dim::Px(0.0)),
-			None => row([]).grow(1.0),
-		});
-		rows.push(row(pair).gap(Space::S3).align(Align::Start));
-	}
-	if mode == ColourMode::Colour && (advanced || photo) {
-		rows.push(restore_row(app));
-	}
-	rows.extend(reset_all_row(app));
-	rows
+	cells
 }
 
-/// J16 to J18: the chip, the scope dropdown, Before and More.
+/// The dropdown that belongs to a correction field.
+fn pick_of(field: AdjustField) -> Option<Pick> {
+	Some(match field {
+		AdjustField::Sharpen => Pick::Sharpen,
+		AdjustField::PrintPattern => Pick::PrintPattern,
+		AdjustField::Dust => Pick::Dust,
+		AdjustField::Backlight => Pick::Backlight,
+		AdjustField::Background => Pick::Background,
+		AdjustField::Text => Pick::Text,
+		_ => return None,
+	})
+}
+
+/// What a folded Corrections heading says: each correction that is not Off, as "Sharpen Low" (PLT-355).
+fn corrections_summary(app: &Platen) -> UiText {
+	let mut parts: Vec<String> = Vec::new();
+	for (field, name) in correction_cells(app) {
+		let value = app.adjust_value(field);
+		if value < 0.5 {
+			continue;
+		}
+		let name = ui(name).resolve();
+		match pick_of(field) {
+			Some(pick) => {
+				let level = crate::view::options::options(app, pick)
+					.get(value.round() as usize)
+					.map(UiText::resolve)
+					.unwrap_or_default();
+				parts.push(
+					t(keys::PLATEN_ADJUST_CORRECTIONS_ITEM)
+						.arg("name", name)
+						.arg("level", level)
+						.resolve(),
+				);
+			}
+			None => parts.push(name),
+		}
+	}
+	if parts.is_empty() {
+		ui(keys::PLATEN_ADJUST_CORRECTIONS_NONE)
+	} else {
+		UiText::data(parts.join(", "))
+	}
+}
+
+/// The corrections as a two-column grid under a foldable sub-heading (P5): every cell the same width, each dropdown filling it.
+fn corrections(app: &Platen) -> Element<Msg> {
+	let cells: Vec<Element<Msg>> = correction_cells(app)
+		.into_iter()
+		.map(|(field, name)| match pick_of(field) {
+			Some(pick) => correction(app, pick, field, name, approximate(pick)),
+			None => restore_cell(app),
+		})
+		.collect();
+	let body = grid([Track::Fr(1.0), Track::Fr(1.0)], cells)
+		.gap(Space::S2)
+		.align(Align::Stretch);
+	fold(
+		ui(keys::PLATEN_ADJUST_CORRECTIONS),
+		app.corrections_open(),
+		|_| Msg::Corrections,
+		body,
+	)
+	.sub(true)
+	.summary(corrections_summary(app))
+	.into()
+}
+
+/// Whether a correction's preview is an approximation of the scan (the tooltip says so).
+fn approximate(pick: Pick) -> bool {
+	matches!(pick, Pick::Sharpen | Pick::PrintPattern | Pick::Dust)
+}
+
+/// J16 to J18: the scope dropdown, Before and More.
 fn scope_row(app: &Platen) -> Element<Msg> {
 	let has_picture = app.preview.picture().is_some();
 	let before = Element::from(
 		Button::new(ui(keys::PLATEN_ADJUST_BEFORE))
-			.variant(ButtonVariant::Ghost)
 			.accessible_name(ui(keys::PLATEN_ADJUST_BEFORE_A11Y))
 			.on_hold(
 				Msg::Adjust(AdjustMsg::Before(true)),
@@ -236,13 +299,17 @@ fn scope_row(app: &Platen) -> Element<Msg> {
 	)
 	.disabled(!has_picture)
 	.shrink(0.0);
-	let more = Element::from(more_dropdown(app))
-		.width(Dim::Px(68.0))
-		.shrink(0.0);
+	let more = Element::from(
+		Button::new(ui(keys::PLATEN_ADJUST_MORE))
+			.icon_only(RibbonIcon::More)
+			.toggled(Some(app.open_pick == Some(Pick::More)))
+			.on_press(Msg::Open(Pick::More, app.open_pick != Some(Pick::More))),
+	)
+	.shrink(0.0);
 	row([
 		dropdown(app, Pick::Scope, keys::PLATEN_ADJUST_SCOPE_LABEL)
 			.grow(1.0)
-			.min_width(Dim::Px(112.0)),
+			.min_width(Dim::Px(96.0)),
 		before,
 		more,
 	])
@@ -250,20 +317,23 @@ fn scope_row(app: &Platen) -> Element<Msg> {
 	.align(Align::Center)
 }
 
-/// The "More" dropdown: a narrow list with no selection that reads "⋯".
-fn more_dropdown(app: &Platen) -> lintel_widgets::dropdown::Dropdown<Msg> {
-	use lintel_widgets::dropdown::{Dropdown, DropdownOption};
-	Dropdown::new(
-		ui(keys::PLATEN_ADJUST_MORE),
-		crate::view::options::options(app, Pick::More)
-			.into_iter()
-			.map(DropdownOption::new),
-	)
-	.selected(None)
-	.placeholder(ui(keys::PLATEN_ADJUST_MORE))
-	.open(app.open_pick == Some(Pick::More))
-	.on_open_change(|open| Msg::Open(Pick::More, open))
-	.on_select(|index| Msg::Pick(Pick::More, index))
+/// The commands More opens, listed under the scope row while it is open: each one is the message the old list sent.
+fn more_list(app: &Platen) -> Element<Msg> {
+	let commands = crate::view::options::options(app, Pick::More)
+		.into_iter()
+		.enumerate()
+		.map(|(index, label)| {
+			Element::from(
+				Button::new(label)
+					.variant(ButtonVariant::Ghost)
+					.on_press(Msg::Pick(Pick::More, index)),
+			)
+			.width(Dim::Percent(100.0))
+		});
+	column(commands)
+		.gap(Space::None)
+		.align(Align::Stretch)
+		.into()
 }
 
 /// J14: the strip and its three numbers (Advanced).
@@ -326,20 +396,18 @@ fn levels_block(app: &Platen) -> Vec<Element<Msg>> {
 					})
 				})
 				.into();
-			let tag: Element<Msg> = if source == LevelsSource::Auto {
-				Element::from(
-					Label::new(ui(keys::PLATEN_ADJUST_LEVELS_AUTO_TAG))
-						.style("ui-sm")
-						.tone(LabelTone::Muted),
-				)
+			// A value Auto supplied is drawn quieter, until the person types one of their own (PLT-354).
+			if source == LevelsSource::Auto {
+				stack([field, Wash::element()])
+					.height(Dim::Px(FIELD_HEIGHT))
+					.grow(1.0)
+					.min_width(Dim::Px(0.0))
 			} else {
-				Element::from(Label::new(UiText::data(" ".to_string())).style("ui-sm"))
-			};
-			column([field, tag])
-				.gap(Space::S1)
-				.align(Align::Center)
-				.grow(1.0)
-				.min_width(Dim::Px(0.0))
+				field
+					.height(Dim::Px(FIELD_HEIGHT))
+					.grow(1.0)
+					.min_width(Dim::Px(0.0))
+			}
 		};
 		parts.push(
 			row([
@@ -372,13 +440,14 @@ fn levels_block(app: &Platen) -> Vec<Element<Msg>> {
 				),
 			])
 			.gap(Space::S2)
-			.align(Align::Start),
+			.align(Align::Center),
 		);
 	}
 	vec![column(parts).gap(Space::S1).align(Align::Stretch).into()]
 }
 
-/// The text next to the Auto switch: the measured numbers, or why there are none.
+/// The text next to the Auto switch: "Auto", with the measured numbers after it in Basic (Advanced has the strip and its
+/// numbers instead, PLT-354), or why there are none.
 fn auto_text(app: &Platen) -> UiText {
 	let Some(item) = app.preview.selections().active() else {
 		return if app.preview.selections().is_empty() {
@@ -396,6 +465,9 @@ fn auto_text(app: &Platen) -> UiText {
 		Some(m) => match m.quality {
 			platen_core::MeasureQuality::TooSmall => ui(keys::PLATEN_ADJUST_AUTO_TOO_SMALL),
 			platen_core::MeasureQuality::Flat => ui(keys::PLATEN_ADJUST_AUTO_FLAT),
+			platen_core::MeasureQuality::Good if app.detail == Detail::Advanced => {
+				ui(keys::PLATEN_ADJUST_AUTO_LABEL)
+			}
 			platen_core::MeasureQuality::Good => {
 				let (levels, _) = levels_shown(
 					&item.sel.adjust,
@@ -412,7 +484,7 @@ fn auto_text(app: &Platen) -> UiText {
 	}
 }
 
-/// J1: Auto, with what it measured; and Reset all at the end of the row when something was changed by hand.
+/// J1: the Auto switch, with what it measured in Basic.
 fn auto_row(app: &Platen) -> Element<Msg> {
 	let on = match app.preview.selections().active() {
 		Some(item) => item.sel.adjust.auto.enabled,
@@ -429,36 +501,8 @@ fn auto_row(app: &Platen) -> Element<Msg> {
 	auto.grow(1.0).min_width(Dim::Px(0.0))
 }
 
-/// Reset all: drops every manual value of the selection (the defaults' own values in the Default scope), when there are any.
-fn reset_all_row(app: &Platen) -> Option<Element<Msg>> {
-	let changed = app
-		.preview
-		.selections()
-		.active()
-		.map_or(0, |item| manual_count(&item.sel.adjust.manual));
-	let in_default = app.preview.selections().active().is_none();
-	if changed == 0 && !in_default {
-		return None;
-	}
-	let message = if in_default {
-		AdjustMsg::ResetToDefault(AdjustTarget::Default)
-	} else {
-		AdjustMsg::Revert(AdjustTarget::Active)
-	};
-	Some(
-		row([
-			row([]).grow(1.0),
-			Button::new(ui(keys::PLATEN_ADJUST_RESET_ALL))
-				.variant(ButtonVariant::Ghost)
-				.on_press(Msg::Adjust(message))
-				.into(),
-		])
-		.align(Align::Center)
-		.into(),
-	)
-}
-
-/// The glyph button that takes one manual value away (J2 to J13), or room where it will be.
+/// The glyph button that takes one manual value away (J2 to J13), or room where it will be: 20 px either way so a row does not
+/// move when a value changes.
 fn reset_glyph(
 	name: UiText,
 	field: AdjustField,
@@ -467,8 +511,8 @@ fn reset_glyph(
 ) -> Element<Msg> {
 	if !changed {
 		return row([])
-			.width(Dim::Px(28.0))
-			.height(Dim::Px(28.0))
+			.width(Dim::Px(GLYPH))
+			.height(Dim::Px(GLYPH))
 			.shrink(0.0);
 	}
 	let layer = ui(if default_layer {
@@ -477,20 +521,21 @@ fn reset_glyph(
 		keys::PLATEN_ADJUST_RESET_LAYER_AUTO
 	});
 	Element::from(
-		Button::new(ui(keys::PLATEN_ADJUST_RESET_GLYPH))
-			.variant(ButtonVariant::Ghost)
-			.accessible_name(
-				t(keys::PLATEN_ADJUST_RESET_A11Y)
-					.arg("name", name.resolve())
-					.arg("layer", layer.resolve())
-					.ui(),
-			)
-			.on_press(Msg::Adjust(AdjustMsg::Clear {
-				target: AdjustTarget::Active,
-				field,
-			})),
+		Button::new(
+			t(keys::PLATEN_ADJUST_RESET_A11Y)
+				.arg("name", name.resolve())
+				.arg("layer", layer.resolve())
+				.ui(),
+		)
+		.variant(ButtonVariant::Ghost)
+		.icon_only(RibbonIcon::Reset)
+		.on_press(Msg::Adjust(AdjustMsg::Clear {
+			target: AdjustTarget::Active,
+			field,
+		})),
 	)
-	.width(Dim::Px(28.0))
+	.width(Dim::Px(GLYPH))
+	.height(Dim::Px(GLYPH))
 	.shrink(0.0)
 }
 
@@ -559,11 +604,35 @@ fn slider(
 			})
 		});
 	let default_layer = !matches!(app.scope(), Scope::Selection(_));
-	slider_with_field(
+	slider_row(
 		track,
 		number,
-		Some(reset_glyph(ui(name), field, changed, default_layer)),
+		reset_glyph(ui(name), field, changed, default_layer),
 	)
+}
+
+/// A slider, its number and its reset glyph in one row (P1): the label takes 88 px before the track, the track flexes, the
+/// number is 52 px and the glyph 20, in a 32 px row. A label wider than 88 px puts itself above the track (Lintel's inline
+/// label does the fallback), and the number and the glyph stay on the track's line. `pub(crate)` for Quality in Output.
+pub(crate) fn slider_row(
+	track: Slider<Msg>,
+	number: NumberField<Msg>,
+	reset: Element<Msg>,
+) -> Element<Msg> {
+	row([
+		Element::from(track).grow(1.0).min_width(Dim::Px(0.0)),
+		Element::from(number)
+			.width(Dim::Px(NUMBER_WIDTH))
+			.height(Dim::Px(FIELD_HEIGHT))
+			.shrink(0.0),
+		column([reset]).padding(Padding {
+			bottom: Space::S1,
+			..Padding::default()
+		}),
+	])
+	.gap(Space::S1)
+	.align(Align::End)
+	.min_height(Dim::Px(ROW_HEIGHT))
 }
 
 /// The value of `field` in the layer below the selection's manual value: the default (Auto adds levels only).
@@ -640,15 +709,15 @@ fn threshold_row(app: &Platen) -> Element<Msg> {
 			})
 		});
 	column([
-		slider_with_field(
+		slider_row(
 			track,
 			number,
-			Some(reset_glyph(
+			reset_glyph(
 				ui(keys::PLATEN_ADJUST_THRESHOLD_LABEL),
 				field,
 				changed,
 				!matches!(app.scope(), Scope::Selection(_)),
-			)),
+			),
 		),
 		auto.into(),
 	])
@@ -657,7 +726,8 @@ fn threshold_row(app: &Platen) -> Element<Msg> {
 	.into()
 }
 
-/// J7, J8, J12, J13, J9, J10: a dropdown under its label, with the reset glyph after it when changed.
+/// J7, J8, J12, J13, J9, J10: one cell of the grid, a label with its reset glyph at the end of the line and the dropdown
+/// under it, filling the cell.
 fn correction(
 	app: &Platen,
 	pick: Pick,
@@ -667,7 +737,7 @@ fn correction(
 ) -> Element<Msg> {
 	let changed = app.adjust_changed(field);
 	let default_layer = !matches!(app.scope(), Scope::Selection(_));
-	let list: Element<Msg> = dropdown(app, pick, name).grow(1.0).min_width(Dim::Px(0.0));
+	let list: Element<Msg> = dropdown(app, pick, name).width(Dim::Percent(100.0));
 	let list = if approximate {
 		tooltip(
 			list,
@@ -676,20 +746,27 @@ fn correction(
 	} else {
 		list
 	};
-	let control = row([
-		list.grow(1.0).min_width(Dim::Px(0.0)),
-		reset_glyph(ui(name), field, changed, default_layer),
-	])
-	.gap(Space::S1)
-	.align(Align::Center);
-	column([caption(marked(name, changed)), control.into()])
+	let label = Element::from(
+		Label::new(marked(name, changed))
+			.style("ui-sm")
+			.tone(LabelTone::Secondary),
+	)
+	.grow(1.0)
+	.min_width(Dim::Px(0.0));
+	let head = row([label, reset_glyph(ui(name), field, changed, default_layer)])
+		.gap(Space::S1)
+		.align(Align::Center);
+	// Controls sit at the bottom of the cell, so a label that wraps pushes its own text up, not its neighbour's control down.
+	column([head, list])
 		.gap(Space::S1)
 		.align(Align::Stretch)
+		.justify(Justify::End)
+		.min_width(Dim::Px(0.0))
 		.into()
 }
 
-/// J11: Restore faded colour.
-fn restore_row(app: &Platen) -> Element<Msg> {
+/// J11: Restore faded colour, as a labelled switch in the grid's last cell, level with the dropdowns beside it.
+fn restore_cell(app: &Platen) -> Element<Msg> {
 	let on = app.adjust_value(AdjustField::RestoreColour) >= 0.5;
 	let changed = app.adjust_changed(AdjustField::RestoreColour);
 	let switch: Element<Msg> = Switch::new(marked(keys::PLATEN_ADJUST_RESTORE_LABEL, changed), on)
@@ -701,18 +778,21 @@ fn restore_row(app: &Platen) -> Element<Msg> {
 			})
 		})
 		.into();
-	row([
-		switch.grow(1.0).min_width(Dim::Px(0.0)),
-		reset_glyph(
+	let mut parts = vec![switch.grow(1.0).min_width(Dim::Px(0.0))];
+	// The switch has the room of the placeholder until the value is changed, so its label wraps less.
+	if changed {
+		parts.push(reset_glyph(
 			ui(keys::PLATEN_ADJUST_RESTORE_LABEL),
 			AdjustField::RestoreColour,
 			changed,
 			!matches!(app.scope(), Scope::Selection(_)),
-		),
-	])
-	.gap(Space::S1)
-	.align(Align::Center)
-	.into()
+		));
+	}
+	let line = row(parts).gap(Space::S1).align(Align::Center);
+	column([line])
+		.justify(Justify::End)
+		.min_width(Dim::Px(0.0))
+		.into()
 }
 
 /// Whether the column is disabled for this state (no scanner ready): kept here so a golden of the section matches.
