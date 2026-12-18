@@ -1,6 +1,6 @@
 {
 	"scenario": "18-adjustments-advanced",
-	"description": "Advanced detail with two selections on the mock photo: drag the Brightness slider thumb, type a Contrast number, reset it with its glyph, switch Auto off and on, hold Before, and Reset all, all through the real controls. platen.state and the tile checksums show that only the active selection changed, and that each undo-able step returns the picture the earlier state had. Screenshots in the dark and light themes.",
+	"description": "Advanced detail with two selections on the mock photo: drag the Brightness slider thumb, type a Contrast number, reset it with its glyph, switch Auto off and on, hold Before, and More with Reset to auto, all through the real controls. platen.state and the tile checksums show that only the active selection changed, and that each undo-able step returns the picture the earlier state had. Screenshots in the dark and light themes.",
 	"status": "ready",
 	"timeout_ms": 300000,
 	"session": {
@@ -263,8 +263,8 @@
 							"role": "Slider"
 						},
 						"to": {
-							"x": 158,
-							"y": 644
+							"x": 205,
+							"y": 465
 						},
 						"steps": 6
 					}
@@ -538,7 +538,26 @@
 					"act": {
 						"action": "click",
 						"target": {
-							"name": "Reset all"
+							"role": "Button",
+							"name": "More"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Reset to auto"
 						}
 					}
 				},

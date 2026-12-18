@@ -8,7 +8,7 @@
 //! reports; Basic draws the ones marked **B** and never moves one (PLT-31).
 
 use lintel_core::element::Element;
-use lintel_core::layout::{Align, Dim, Space, column, row};
+use lintel_core::layout::{Align, Dim, Padding, Space, column, row};
 use lintel_core::reference::{Label, LabelTone};
 use lintel_core::region::{Landmark, Region};
 use lintel_i18n::UiText;
@@ -16,14 +16,15 @@ use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::checkbox::Checkbox;
 use lintel_widgets::dropdown::{Dropdown, DropdownOption};
 use lintel_widgets::radio::{RadioGroup, RadioOption};
+use lintel_widgets::ribbon::RibbonIcon;
 use lintel_widgets::scroll::scroll_view;
-use lintel_widgets::segmented::segmented;
+use lintel_widgets::segmented::Segmented;
 use lintel_widgets::switch::Switch;
 use lintel_widgets::text_field::TextField;
 use lintel_widgets::tooltip::{TooltipContent, tooltip};
 use platen_core::{Constraint, DeviceOption, OptionKind, OptionValue};
 
-use super::options::mode_label;
+use super::options::{self, mode_label};
 use super::parts::{Surface, panel, panel_edged};
 use super::{INSET, caption, dropdown, field, field_text, footer, hint};
 use crate::app::Platen;
@@ -36,6 +37,7 @@ use crate::scanner::states;
 use crate::settings::controls::colour_as_dropdown;
 use crate::settings::form::{AreaField, SizeChoice, Units, number_text};
 use crate::settings::{Control, Notice, controls};
+use crate::widgets::section::fold;
 
 /// The settings column: header, body and, when `with_footer`, the action footer. Stacked windows pin the footer at the
 /// window's bottom instead, so they pass `false`.
@@ -69,29 +71,55 @@ fn notice_text(notice: Notice) -> UiText {
 	})
 }
 
+/// The height of the header's dropdowns and buttons, a little under their natural 36 px (PLT-351).
+const CONTROL: f32 = 32.0;
+
+/// A label at the start of a row with its control after it (P3): "Preset [Last used v] [Save...]".
+fn inline(label: Key, control: Element<Msg>) -> Element<Msg> {
+	inline_row(label, vec![control.grow(1.0).min_width(Dim::Px(0.0))])
+}
+
+/// [`inline`] with several elements after the label.
+fn inline_row(label: Key, parts: Vec<Element<Msg>>) -> Element<Msg> {
+	let mut items = vec![
+		Element::from(
+			Label::new(ui(label))
+				.style("ui-sm")
+				.tone(LabelTone::Secondary),
+		)
+		.shrink(0.0),
+	];
+	items.extend(parts);
+	row(items).gap(Space::S2).align(Align::Center)
+}
+
 /// The fixed header: scanner, preset, detail and, when there is one, what to tell the person.
 fn header(app: &Platen) -> Element<Msg> {
 	let dot = states::dot(app.state);
+	// The scanner row has no label line over it: the dropdown carries the accessible name "Scanner".
 	let scanner = row([
 		dot.into(),
 		dropdown(app, Pick::Scanner, keys::PLATEN_SCANNER_LABEL)
 			.grow(1.0)
+			.height(Dim::Px(CONTROL))
 			.min_width(Dim::Px(0.0)),
 		Element::from(
-			Button::new(ui(keys::PLATEN_SCANNER_REFRESH_GLYPH))
-				.accessible_name(ui(keys::PLATEN_SCANNER_REFRESH_LABEL))
+			Button::new(ui(keys::PLATEN_SCANNER_REFRESH_LABEL))
+				.variant(ButtonVariant::Ghost)
+				.icon_only(RibbonIcon::Refresh)
 				.on_press(Msg::Refresh),
 		)
 		.shrink(0.0),
 	])
 	.gap(Space::S2)
 	.align(Align::Center);
-	let mut rows = vec![field(keys::PLATEN_SCANNER_LABEL, scanner)];
-	// The preset row is Advanced only (Basic from P8), and a short window moves it into the app menu.
-	if app.detail == Detail::Advanced && !app.compact() {
+	let mut rows = vec![scanner];
+	// A short window moves the preset row into the app menu. Basic shows it too (owner decision 37).
+	if !app.compact() {
 		let mut parts = vec![
 			dropdown(app, Pick::Preset, keys::PLATEN_SCANNER_PRESET_LABEL)
 				.grow(1.0)
+				.height(Dim::Px(CONTROL))
 				.min_width(Dim::Px(0.0)),
 		];
 		// Update rewrites the applied preset; it is offered only when there is something to write.
@@ -102,6 +130,7 @@ fn header(app: &Platen) -> Element<Msg> {
 						.accessible_name(t(keys::PLATEN_PRESETS_UPDATE_A11Y).arg("name", name).ui())
 						.on_press(Msg::Preset(PresetMsg::Update)),
 				)
+				.height(Dim::Px(CONTROL))
 				.shrink(0.0),
 			);
 		}
@@ -111,10 +140,10 @@ fn header(app: &Platen) -> Element<Msg> {
 					.accessible_name(ui(keys::PLATEN_SCANNER_PRESET_SAVE_A11Y))
 					.on_press(Msg::Preset(PresetMsg::OpenSave)),
 			)
+			.height(Dim::Px(CONTROL))
 			.shrink(0.0),
 		);
-		let preset = row(parts).gap(Space::S2).align(Align::Center);
-		rows.push(field(keys::PLATEN_SCANNER_PRESET_LABEL, preset));
+		rows.push(inline_row(keys::PLATEN_SCANNER_PRESET_LABEL, parts));
 		// What applying a preset skipped or changed stays until the next edit.
 		if let Some(note) = &app.presets.note {
 			rows.push(
@@ -131,9 +160,9 @@ fn header(app: &Platen) -> Element<Msg> {
 			);
 		}
 	}
-	rows.push(field(
+	rows.push(inline(
 		keys::PLATEN_SCANNER_DETAIL_LABEL,
-		segmented(
+		Segmented::new(
 			ui(keys::PLATEN_SCANNER_DETAIL_LABEL),
 			[
 				ui(keys::PLATEN_SCANNER_DETAIL_BASIC),
@@ -147,7 +176,9 @@ fn header(app: &Platen) -> Element<Msg> {
 					Detail::Advanced
 				})
 			},
-		),
+		)
+		.fill(true)
+		.into(),
 	));
 	if let Some(notice) = app.form.notice {
 		rows.push(
@@ -210,8 +241,8 @@ fn body(app: &Platen) -> Element<Msg> {
 	scroll_view(
 		ui(keys::PLATEN_APP_REGION_SETTINGS),
 		column(sections)
-			.padding(INSET)
-			.gap(Space::S2)
+			.padding(Padding::symmetric(Space::None, Space::S1))
+			.gap(Space::None)
 			.align(Align::Stretch)
 			.max_width(Dim::Percent(100.0))
 			.min_width(Dim::Px(0.0))
@@ -220,20 +251,17 @@ fn body(app: &Platen) -> Element<Msg> {
 	.min_width(Dim::Px(0.0))
 }
 
-/// A collapsible section: its heading, the line that sums it up while it is closed, and, when open, `controls`. The Area
-/// and Adjustments headings carry the chip of the selection they edit (PLT-66); Adjustments also holds the Show switch.
+/// A collapsible section: its one-line heading (chevron in the gutter, title, and the summary at the end while it is
+/// closed) and, when open, `controls` flush with the header's edge (P2, P3). The Area and Adjustments headings carry the chip
+/// of the item they edit (PLT-66); Adjustments also holds the eye toggle.
 fn section(app: &Platen, which: Section, title: Key, controls: Vec<Element<Msg>>) -> Element<Msg> {
 	let open = app.is_open(which);
-	let gap = if which == Section::Adjustments {
-		Space::S2
-	} else {
-		Space::S3
+	let gap = match which {
+		Section::Adjustments => Space::S1,
+		_ => Space::S3,
 	};
-	let body = column(controls).gap(gap).align(Align::Stretch).padding(
-		lintel_core::layout::Padding::symmetric(Space::None, Space::S1),
-	);
-	let mut heading =
-		lintel_widgets::section::section(ui(title), open, move |_| Msg::Section(which), body);
+	let body = column(controls).gap(gap).align(Align::Stretch);
+	let mut heading = fold(ui(title), open, move |_| Msg::Section(which), body);
 	match which {
 		Section::Area if app.preview.selections().active().is_some() => {
 			heading = heading.leading(super::adjust::chip(app));
@@ -241,7 +269,7 @@ fn section(app: &Platen, which: Section, title: Key, controls: Vec<Element<Msg>>
 		Section::Adjustments => {
 			heading = heading
 				.leading(super::adjust::chip(app))
-				.trailing(super::adjust::show_switch(app));
+				.trailing(super::adjust::show_toggle(app));
 		}
 		_ => {}
 	}
@@ -334,7 +362,7 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 	match control {
 		Control::Kind => field(
 			keys::PLATEN_SCAN_KIND_LABEL,
-			segmented(
+			Segmented::new(
 				ui(keys::PLATEN_SCAN_KIND_LABEL),
 				[
 					ui(keys::PLATEN_SCAN_KIND_PHOTO),
@@ -348,7 +376,9 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 						Kind::Document
 					})
 				},
-			),
+			)
+			.fill(true)
+			.into(),
 		),
 		Control::Source => field(
 			keys::PLATEN_SCAN_SOURCE_LABEL,
@@ -384,12 +414,14 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 		),
 		Control::Colour => field(
 			keys::PLATEN_SCAN_COLOUR_LABEL,
-			segmented(
+			Segmented::new(
 				ui(keys::PLATEN_SCAN_COLOUR_LABEL),
 				form.modes().iter().map(|mode| mode_label(mode, true)),
 				form.mode_index(),
 				Msg::Colour,
-			),
+			)
+			.fill(true)
+			.into(),
 		),
 		Control::Depth => field(
 			keys::PLATEN_SCAN_DEPTH_LABEL,
@@ -443,7 +475,7 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 		}
 		Control::Orientation => field(
 			keys::PLATEN_AREA_ORIENTATION_LABEL,
-			segmented(
+			Segmented::new(
 				ui(keys::PLATEN_AREA_ORIENTATION_LABEL),
 				[
 					ui(keys::PLATEN_AREA_ORIENTATION_PORTRAIT),
@@ -451,7 +483,9 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 				],
 				usize::from(form.landscape),
 				Msg::Orientation,
-			),
+			)
+			.fill(true)
+			.into(),
 		),
 		Control::Position => position(app),
 		Control::Lock => Checkbox::new(ui(keys::PLATEN_AREA_LOCK_LABEL), form.lock)
@@ -459,7 +493,7 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 			.into(),
 		Control::Rotate => field(
 			keys::PLATEN_AREA_ROTATE_LABEL,
-			segmented(
+			Segmented::new(
 				ui(keys::PLATEN_AREA_ROTATE_LABEL),
 				[
 					UiText::data("0°"),
@@ -469,7 +503,9 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 				],
 				form.rotate,
 				Msg::Rotate,
-			),
+			)
+			.fill(true)
+			.into(),
 		),
 		Control::Straighten => column([
 			on_off(
@@ -491,19 +527,7 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 			}
 			column(parts).gap(Space::S1).align(Align::Stretch)
 		}
-		Control::Quality => field(
-			keys::PLATEN_OUTPUT_QUALITY_LABEL,
-			row([number(
-				app,
-				NumberField::Quality,
-				ui(keys::PLATEN_OUTPUT_QUALITY_LABEL),
-				t(keys::PLATEN_OUTPUT_QUALITY_VALUE)
-					.arg("quality", form.quality)
-					.resolve(),
-				true,
-			)
-			.width(Dim::Px(88.0))]),
-		),
+		Control::Quality => quality_row(app),
 		Control::Compression => field(
 			keys::PLATEN_OUTPUT_COMPRESSION_LABEL,
 			dropdown(
@@ -514,30 +538,29 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 		),
 		Control::Profile => on_off(keys::PLATEN_OUTPUT_PROFILE_LABEL, form.embed, Msg::Embed),
 		Control::FileName => file_name(app),
-		Control::Counter => column([
-			caption(ui(keys::PLATEN_OUTPUT_COUNTER_LABEL)),
-			row([
+		// Both labels sit on one line, over their controls (P10b).
+		Control::Counter => row([
+			field(
+				keys::PLATEN_OUTPUT_COUNTER_LABEL,
 				number(
 					app,
 					NumberField::Counter,
 					ui(keys::PLATEN_OUTPUT_COUNTER_LABEL),
 					form.counter.to_string(),
 					true,
-				)
-				.grow(1.0)
-				.min_width(Dim::Px(0.0)),
-				field(
-					keys::PLATEN_OUTPUT_COUNTER_DIGITS,
-					dropdown(app, Pick::Digits, keys::PLATEN_OUTPUT_COUNTER_DIGITS),
-				)
-				.grow(1.0)
-				.min_width(Dim::Px(0.0)),
-			])
-			.gap(Space::S2)
-			.align(Align::End),
+				),
+			)
+			.grow(1.0)
+			.min_width(Dim::Px(0.0)),
+			field(
+				keys::PLATEN_OUTPUT_COUNTER_DIGITS,
+				dropdown(app, Pick::Digits, keys::PLATEN_OUTPUT_COUNTER_DIGITS),
+			)
+			.grow(1.0)
+			.min_width(Dim::Px(0.0)),
 		])
-		.gap(Space::S1)
-		.align(Align::Stretch),
+		.gap(Space::S2)
+		.align(Align::Start),
 		Control::SaveTo => destination(app),
 		Control::OpenAfter => on_off(
 			keys::PLATEN_OUTPUT_OPEN_AFTER_LABEL,
@@ -650,7 +673,8 @@ fn file_name(app: &Platen) -> Element<Msg> {
 	column(parts).gap(Space::S1).align(Align::Stretch)
 }
 
-/// O10: the folder, with the recent folders and a reset in Advanced.
+/// O10: the folder. The recent folders are a clock button at the end of the path row, and in Advanced a reset button
+/// beside it that shows only when the folder is not the default (P10c).
 fn destination(app: &Platen) -> Element<Msg> {
 	let folder = Element::from(
 		TextField::new(
@@ -665,26 +689,49 @@ fn destination(app: &Platen) -> Element<Msg> {
 	let browse =
 		Element::from(Button::new(ui(keys::PLATEN_OUTPUT_FOLDER_BROWSE)).on_press(Msg::Noop))
 			.shrink(0.0);
-	let mut parts = vec![field(
-		keys::PLATEN_OUTPUT_FOLDER_LABEL,
-		row([folder, browse]).gap(Space::S2).align(Align::Center),
-	)];
+	let recent_open = app.open_pick == Some(Pick::Recent);
+	let mut path = vec![folder, browse];
 	if app.detail == Detail::Advanced {
-		parts.push(
-			row([
-				dropdown(app, Pick::Recent, keys::PLATEN_OUTPUT_FOLDER_RECENT)
-					.grow(1.0)
-					.min_width(Dim::Px(0.0)),
+		path.push(
+			Element::from(
+				Button::new(ui(keys::PLATEN_OUTPUT_FOLDER_RECENT))
+					.icon_only(RibbonIcon::Recent)
+					.toggled(Some(recent_open))
+					.on_press(Msg::Open(Pick::Recent, !recent_open)),
+			)
+			.shrink(0.0),
+		);
+		if app.form.folder != app.form.default_folder {
+			path.push(
 				Element::from(
-					Button::new(ui(keys::PLATEN_OUTPUT_FOLDER_RESET))
-						.variant(ButtonVariant::Ghost)
-						.accessible_name(ui(keys::PLATEN_OUTPUT_FOLDER_RESET_A11Y))
+					Button::new(ui(keys::PLATEN_OUTPUT_FOLDER_RESET_A11Y))
+						.icon_only(RibbonIcon::Reset)
 						.on_press(Msg::Folder(app.form.default_folder.clone())),
 				)
 				.shrink(0.0),
-			])
-			.gap(Space::S2)
-			.align(Align::Center),
+			);
+		}
+	}
+	let mut parts = vec![field(
+		keys::PLATEN_OUTPUT_FOLDER_LABEL,
+		row(path).gap(Space::S2).align(Align::Center),
+	)];
+	if recent_open {
+		parts.push(
+			column(
+				options::options(app, Pick::Recent)
+					.into_iter()
+					.enumerate()
+					.map(|(index, label)| {
+						Element::from(
+							Button::new(label)
+								.variant(ButtonVariant::Ghost)
+								.on_press(Msg::Pick(Pick::Recent, index)),
+						)
+						.width(Dim::Percent(100.0))
+					}),
+			)
+			.align(Align::Stretch),
 		);
 	}
 	if let Some(problem) = app
@@ -703,6 +750,34 @@ fn destination(app: &Platen) -> Element<Msg> {
 		}
 	}
 	column(parts).gap(Space::S1).align(Align::Stretch)
+}
+
+/// Quality as a slider row with its number, like the adjustments (P10a): no reset glyph, so room for none.
+fn quality_row(app: &Platen) -> Element<Msg> {
+	use lintel_widgets::number_field::NumberField as Number;
+	use lintel_widgets::slider::Slider;
+	let name = ui(keys::PLATEN_OUTPUT_QUALITY_LABEL);
+	let value = f64::from(app.form.quality);
+	let send = |value: f64| Msg::Number(NumberField::Quality, format!("{}", value.round()));
+	let track = Slider::new(name.clone(), value, 1.0, 100.0)
+		.step(1.0)
+		.label_inline(88.0)
+		.on_change(send)
+		.on_commit(send);
+	let number = Number::new(name, value)
+		.range(1.0, 100.0)
+		.step(1.0)
+		.decimals(0)
+		.steppers(false)
+		.on_commit(send);
+	super::adjust::slider_row(
+		track,
+		number,
+		row([])
+			.width(Dim::Px(20.0))
+			.height(Dim::Px(20.0))
+			.shrink(0.0),
+	)
 }
 
 /// Why the template is not valid, in words, or `None` when it is.

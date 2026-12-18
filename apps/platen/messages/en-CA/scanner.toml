@@ -6,7 +6,6 @@
 "platen.scanner.label" = "Scanner"
 # translator: the button that searches for scanners again; shown as an icon-sized button.
 "platen.scanner.refresh.label" = "Refresh scanners"
-"platen.scanner.refresh.glyph" = "↻"
 "platen.scanner.choose" = "Choose scanner…"
 "platen.scanner.status.ready" = "Ready"
 "platen.scanner.preset.label" = "Preset"

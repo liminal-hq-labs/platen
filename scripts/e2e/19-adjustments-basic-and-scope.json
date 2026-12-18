@@ -1,6 +1,6 @@
 {
 	"scenario": "19-adjustments-basic-and-scope",
-	"description": "The scope row and the canvas are one state: pick Selection 1 in the row, type a brightness for it, type a contrast for Selection 2, then pick Default and type a contrast there. Only selections without their own contrast follow the default (platen.state and the tile checksums), and switching to Basic and back changes no picture and loses no value. Screenshots in the dark and light themes.",
+	"description": "The scope row and the canvas are one state: pick Item 1 in the row, type a brightness for it, type a contrast for Item 2, then pick Default and type a contrast there. Only selections without their own contrast follow the default (platen.state and the tile checksums), and switching to Basic and back changes no picture and loses no value. Screenshots in the dark and light themes.",
 	"status": "ready",
 	"timeout_ms": 300000,
 	"session": {
@@ -277,7 +277,7 @@
 					"act": {
 						"action": "click",
 						"target": {
-							"name": "Selection 1"
+							"name": "Item 1"
 						}
 					}
 				},
@@ -392,7 +392,7 @@
 					"act": {
 						"action": "click",
 						"target": {
-							"name": "Selection 2"
+							"name": "Item 2"
 						}
 					}
 				},

@@ -60,7 +60,9 @@
 					},
 					"expect": [
 						{
-							"absent": true
+							"count": {
+								"eq": 1
+							}
 						}
 					]
 				}

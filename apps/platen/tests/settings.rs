@@ -407,6 +407,86 @@ fn the_column_of_each_device_in_basic_and_advanced() {
 	}
 }
 
+/// WP-PLT-30 (P10): the Output section with Quality as a slider row, both labels of the counter on one line, and the
+/// recent folders and the reset as icon buttons at the end of the path row, the reset only once the folder is not the default.
+#[test]
+fn goldens_of_the_output_section() {
+	let _locale = common::locale_turn();
+	for (theme, name) in [
+		(ThemeId::AfterglowDark, "dark"),
+		(ThemeId::AfterglowLight, "light"),
+	] {
+		for (state, label) in [
+			("default", "default-folder"),
+			("changed", "other-folder"),
+			("recent", "recent-open"),
+		] {
+			let mut ui = shown_at(
+				app_with(MOCK_FLATBED, Detail::Advanced, 1000.0),
+				theme,
+				"en-CA",
+				1120.0,
+				1000.0,
+			);
+			for section in [
+				platen_app::msg::Section::Scan,
+				platen_app::msg::Section::Area,
+				platen_app::msg::Section::Device,
+			] {
+				ui.dispatch(Msg::Section(section));
+			}
+			if state != "default" {
+				ui.dispatch(Msg::Folder("/home/someone/Documents/Taxes".to_string()));
+				ui.dispatch(Msg::FolderDone);
+			}
+			if state == "recent" {
+				ui.dispatch(Msg::Open(Pick::Recent, true));
+			}
+			ui.pump();
+			common::assert_shown(&mut ui, &format!("column/output-{label}-{name}"), &[1.0]);
+		}
+	}
+}
+
+#[test]
+fn the_folder_reset_shows_only_for_a_folder_that_is_not_the_default() {
+	let mut ui = shown_at(
+		app_with(MOCK_FLATBED, Detail::Advanced, 1000.0),
+		ThemeId::AfterglowDark,
+		"en-CA",
+		1120.0,
+		1000.0,
+	);
+	// Fold Scan and Area so the Output section is in view.
+	for section in [
+		platen_app::msg::Section::Scan,
+		platen_app::msg::Section::Area,
+	] {
+		ui.dispatch(Msg::Section(section));
+	}
+	ui.pump();
+	assert!(
+		!ui.names()
+			.iter()
+			.any(|name| name == "Reset to the default folder")
+	);
+	assert!(ui.names().iter().any(|name| name == "Recent folders"));
+	ui.dispatch(Msg::Folder("/home/someone/Documents/Taxes".to_string()));
+	ui.pump();
+	assert!(
+		ui.names()
+			.iter()
+			.any(|name| name == "Reset to the default folder")
+	);
+	ui.click_named("Reset to the default folder");
+	ui.pump();
+	assert!(
+		!ui.names()
+			.iter()
+			.any(|name| name == "Reset to the default folder")
+	);
+}
+
 /// Writes the whole column of each device, tall enough that nothing scrolls, to `PLATEN_EVIDENCE_DIR`. Not a gate:
 /// `PLATEN_EVIDENCE_DIR=... cargo test --test settings -- --ignored evidence`.
 #[test]

@@ -53,6 +53,8 @@ pub struct Platen {
 	pub(crate) view: View,
 	pub(crate) pane: Pane,
 	pub(crate) sections: [bool; 5],
+	/// Whether the Corrections fold is open when the person has chosen; `None` follows the window's height.
+	pub(crate) corrections: Option<bool>,
 	pub(crate) picks: [usize; Pick::COUNT],
 	pub(crate) open_pick: Option<Pick>,
 	pub(crate) open_option: Option<OptionId>,
@@ -131,6 +133,7 @@ impl Platen {
 			view: View::Glass,
 			pane: Pane::Settings,
 			sections: [true, true, false, true, true],
+			corrections: None,
 			picks,
 			open_pick: None,
 			open_option: None,
@@ -505,6 +508,13 @@ impl Platen {
 		self.sections[section as usize]
 	}
 
+	/// Whether the Corrections fold of the Adjustments section is open: the person's choice, else open in a window at least
+	/// 800 px high and folded under that (PLT-355).
+	pub fn corrections_open(&self) -> bool {
+		self.corrections
+			.unwrap_or(self.height / self.text_scale() >= layout::CORRECTIONS_OPEN_FROM)
+	}
+
 	/// What the desktop last said about its appearance.
 	pub fn appearance(&self) -> &Appearance {
 		&self.appearance
@@ -534,6 +544,15 @@ impl Platen {
 	/// The whole glass in pixels at the chosen resolution.
 	pub(crate) fn glass_px(&self) -> (u32, u32) {
 		self.form.glass_px()
+	}
+
+	/// The name of this window's instance: the open scanner. Platen has no documents, and one window per scanner is how a
+	/// second window would be told apart. `None` before a scanner is open, and then the window's title falls back to the
+	/// app's name (owner decision 42).
+	pub fn instance_name(&self) -> Option<String> {
+		self.device
+			.and_then(|index| self.devices.get(index))
+			.map(backend::display_name)
 	}
 
 	/// The scanner's name as shown, when one is open or was and is missed.
@@ -1169,6 +1188,10 @@ impl App for Platen {
 				*open = !*open;
 				Task::none()
 			}
+			Msg::Corrections => {
+				self.corrections = Some(!self.corrections_open());
+				Task::none()
+			}
 			Msg::OpenSection(section) => {
 				self.sections[section as usize] = true;
 				Task::none()
@@ -1330,8 +1353,10 @@ impl App for Platen {
 		crate::view::window(self)
 	}
 
+	/// The window's title for the task bar and Alt+Tab: the instance name when there is one, else the app's name.
 	fn title(&self) -> UiText {
-		ui(keys::PLATEN_APP_TITLE)
+		self.instance_name()
+			.map_or_else(|| ui(keys::PLATEN_APP_TITLE), UiText::data)
 	}
 
 	/// How many times what the previews draw has changed (a picture installed or let go): the end-to-end runs and the latency

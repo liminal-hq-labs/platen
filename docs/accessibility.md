@@ -41,20 +41,20 @@ Landmarks, in order: the title bar, the navigation "Settings" (scanner, preset, 
 3. Tab into the scroll area "Settings". Each section starts with a heading button named for the section ("Scan", "Area", "Adjustments", "Output", "Scanner options") that is announced as expanded or collapsed. Space or Enter toggles it.
 4. In "Scan": tab list "Kind" (tabs "Photo", "Document"), tab list "Colour" (tabs "Colour", "Greyscale", "B&W"), combo box "Bit depth", combo box "Resolution". The line under Resolution ("Whole glass: 2551 × 3508 px") is a label read in browse mode only.
 5. In "Area": combo box "Size", text inputs "X", "Y", "Width", "Height", combo box "Units", check box "Lock proportions", tab list "Rotate", switch "Straighten".
-6. In "Output": combo box "Format", text input "Quality", switch "Embed colour profile", text input "File name" with button "Insert token", text input "Next number", combo box "Digits", text input "Save to", button "Browse…", combo box "Recent folders", button "Reset to the default folder", switch "Open folder after scanning".
+6. In "Output": combo box "Format", slider "Quality" and spin button "Quality", switch "Embed colour profile", text input "File name" with button "Insert token", text input "Next number", combo box "Digits", text input "Save to", button "Browse…", button "Recent folders", and, once the folder is not the default, button "Reset to the default folder", switch "Open folder after scanning".
 7. Every control that is unavailable is announced as dimmed or unavailable (a disabled node): with no scanner every section control is.
 8. The buttons "Preview" and "Scan" close the column. The hint under them ("Scan 2 items to Scans") is a label.
 
 ### The Adjustments section (Advanced, a preview and a selection)
 
-1. Heading button "Adjustments" (a number badge before it shows how many selections have changes), then switch "Show" (on).
-2. Scope row: combo box "Editing" with the value "Selection 2" (the scope: a selection or "Default"); button "Hold to compare with the unadjusted picture" (this is Before: hold Space, or press `\`, and release; it lets go when focus leaves); combo box "More".
-3. Levels strip: the group "Levels" holds three sliders named "Black point", "Midtone" and "White point", each announcing its value and range. The strip's markers are not Tab stops; the same three values are the spin buttons "Black point value", "Midtone value" and "White point value", each followed by the word "auto" when the value is measured.
-4. Switch "Auto · 34 · 1.06 · 236" (the name carries the measured values); toggled on means the picture is levelled automatically.
+1. Heading button "Adjustments" (a number badge before it shows how many selections have changes), then the toggle button "Show adjustments in the preview" (pressed).
+2. Scope row: combo box "Editing" with the value "Item 2" (the scope: an item or "Default"); button "Hold to compare with the unadjusted picture" (this is Before: hold Space, or press `\`, and release; it lets go when focus leaves); button "More" (it opens a list of buttons under the row: Reset to auto and the rest).
+3. Switch "Auto" (in Basic the name carries the measured values); toggled on means the picture is levelled automatically.
+4. Levels strip: the group "Levels" holds three sliders named "Black point", "Midtone" and "White point", each announcing its value and range. The strip's markers are not Tab stops; the same three values are the spin buttons "Black point value", "Midtone value" and "White point value".
 5. Sliders "Brightness", "Contrast", "Saturation", "Gamma", each followed by a spin button ("Brightness value" and so on). A slider whose value was changed by hand has a bullet in its name ("• Contrast") and a button "Reset Contrast to Auto" after its spin button.
-6. Combo boxes "Sharpen", "Reduce print pattern", "Remove dust", "Fix backlighting", "Remove background", switch "Restore faded colour", button "Reset all".
+6. Heading button "Corrections" (expanded in a tall window, collapsed in a short one), then combo boxes "Sharpen", "Reduce print pattern", "Remove dust", "Fix backlighting", "Remove background" and switch "Restore faded colour". There is no "Reset all": the reset is in "More".
 7. The arrow keys change a slider or spin button. Should be announced: the new value each time.
-8. In Basic detail the section is shorter (no levels strip, no saturation or gamma): check that the list above loses exactly those names and that "Auto · per selection" replaces the Auto switch when the scope is "Default".
+8. In Basic detail the section is shorter (no levels strip, no saturation or gamma): check that the list above loses exactly those names and that "Auto · per item" replaces the Auto switch when the scope is "Default".
 
 ### The canvas and selections
 
@@ -62,7 +62,7 @@ Landmarks, in order: the title bar, the navigation "Settings" (scanner, preset, 
 2. Tab inside the canvas moves to the next selection and announces its option; after the last, Tab leaves for "Units". Shift+Tab from the first leaves backwards (it takes two presses from the canvas when the second selection is active: the first activates the previous selection).
 3. Arrow keys move the active selection by a small step, Shift by a large step, Ctrl by a fine one, Alt with an arrow resizes. The readout under the canvas is a label: "Selection 2 of 2", "X 120.0  Y 120.0", "59.4 × 67.9 mm", "175 × 200 px", "about 184 KB". A live region named "Editing Selection 2" announces the change of the active selection.
 4. Space ticks and unticks the active selection; Delete or Backspace removes it and a toast offers Undo.
-5. The tool strip: tab list "View" (tabs "Glass", "Items"), button "Detect items", combo box "Sensitivity", buttons "Add selection", "Duplicate selection", "Remove selection", "Remove all selections", "Rotate left", "Rotate right", "Zoom out", combo box "Zoom level", buttons "Zoom in", "Zoom to selection".
+5. The tool strip: tab list "View" (tabs "Glass", "Items"), button "Detect items", combo box "Sensitivity", buttons "Add selection", "Duplicate selection", "Remove selection", "Remove all selections", "Rotate left", "Rotate right", "Zoom out", combo box "Zoom level", buttons "Zoom in", "Zoom to item".
 
 ### The Items view
 

@@ -26,6 +26,8 @@ pub const MEDIUM_FROM: f32 = 640.0;
 pub const LABELS_ABOVE: f32 = 1200.0;
 /// The window's height below which the column's header loses the preset row and the footer its summary line.
 pub const COMPACT_BELOW: f32 = 560.0;
+/// The window height from which the Corrections fold starts open (shorter windows start it folded).
+pub const CORRECTIONS_OPEN_FROM: f32 = 800.0;
 
 /// How the window is laid out for its width.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]

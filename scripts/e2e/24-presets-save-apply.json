@@ -1,6 +1,6 @@
 {
 	"scenario": "24-presets-save-apply",
-	"description": "Real clicks set Photo, 600 dpi, Remove background Strong and Remove dust Low (default scope); the Save\u2026 button opens the Save preset window, a name is typed and saved; settings are changed (the dropdown reads '(changed)'); the preset is chosen in the Preset dropdown and the settings return. Then the Save dialog's duplicate and empty-name states, and the Manage dialog's duplicate, delete and Undo. Dark and light.",
+	"description": "Real clicks set Photo, 600 dpi, Remove background Strong and Remove dust Low (default scope); the Save… button opens the Save preset window, a name is typed and saved; settings are changed (the dropdown reads '(changed)'); the preset is chosen in the Preset dropdown and the settings return. Then the Save dialog's duplicate and empty-name states, and the Manage dialog's duplicate, delete and Undo. Dark and light.",
 	"status": "ready",
 	"session": {
 		"size": [
@@ -119,6 +119,24 @@
 							"name": "Resolution"
 						},
 						"dy": 900
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Corrections"
+						}
 					}
 				},
 				{

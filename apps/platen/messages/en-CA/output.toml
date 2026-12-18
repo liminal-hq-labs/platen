@@ -11,8 +11,6 @@
 "platen.output.format.tiff" = "TIFF"
 "platen.output.format.pdf" = "PDF"
 "platen.output.quality.label" = "Quality"
-# translator: the value shown in a number field that stands in for a slider with a number beside it.
-"platen.output.quality.value" = "{quality}"
 "platen.output.compression.label" = "Compression"
 "platen.output.compression.lzw" = "LZW"
 "platen.output.compression.none" = "None"
@@ -28,7 +26,6 @@
 "platen.output.folder.label" = "Save to"
 "platen.output.folder.browse" = "Browse…"
 "platen.output.folder.recent" = "Recent folders"
-"platen.output.folder.reset" = "Reset"
 "platen.output.folder.reset.a11y" = "Reset to the default folder"
 "platen.output.open-after.label" = "Open folder after scanning"
 "platen.output.compression.balanced" = "Balanced"
