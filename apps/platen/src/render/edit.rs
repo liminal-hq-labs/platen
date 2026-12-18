@@ -118,7 +118,8 @@ impl AdjustField {
 /// A change to a selection's adjustments, or to how they are shown.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AdjustMsg {
-	/// A step of a drag in progress: sets the value like [`AdjustMsg::Set`] but leaves Undo to the commit that ends the drag.
+	/// A step of a drag in progress: sets the value like [`AdjustMsg::Set`] but leaves the history to the commit that ends the
+	/// drag, so the whole drag is one step.
 	Draft {
 		/// The selection.
 		target: AdjustTarget,
@@ -161,7 +162,7 @@ pub enum AdjustMsg {
 	KeepValues(AdjustTarget),
 	/// Switches the selection's Auto the other way (Ctrl+U).
 	ToggleAuto(AdjustTarget),
-	/// Copies the selection's adjustments to every other selection (one Undo).
+	/// Copies the selection's adjustments to every other selection (one step of the history).
 	CopyToAll,
 	/// Puts the selection's adjustments on the clipboard of adjustments.
 	Copy,
@@ -169,26 +170,10 @@ pub enum AdjustMsg {
 	Paste,
 	/// In the Default scope: every selection drops its manual values and follows the default.
 	ApplyToAll,
-	/// Takes back the last change.
-	Undo,
 	/// "Show adjustments": off draws the preview as scanned, with no tile.
 	Show(bool),
 	/// "Before" is held: the same, while it is.
 	Before(bool),
-}
-
-/// How many changes Undo can take back.
-const UNDO_DEPTH: usize = 64;
-
-/// One change Undo can take back.
-#[derive(Clone, Debug)]
-pub(crate) enum Undo {
-	/// One selection's adjustments as they were.
-	Selection(u64, SelectionAdjust),
-	/// Several selections' adjustments as they were (Copy to all, Apply to all).
-	Many(Vec<(u64, SelectionAdjust)>),
-	/// The document defaults as they were.
-	Default(AdjustDefaults),
 }
 
 /// The levels a selection holds when only one of its three numbers has been set.
@@ -293,7 +278,7 @@ fn clear(patch: &mut AdjustmentPatch, field: AdjustField) {
 	}
 }
 
-/// The toast an adjustments command shows, with its Undo.
+/// The toast an adjustments command shows, with its Undo (the history's).
 struct Said {
 	text: Key,
 	count: Option<usize>,
@@ -388,72 +373,19 @@ impl Platen {
 		}
 	}
 
-	fn push_undo(&mut self, entry: Undo) {
-		let undo = &mut self.render.undo;
-		if undo.len() >= UNDO_DEPTH {
-			undo.remove(0);
-		}
-		undo.push(entry);
-	}
-
-	/// Applies `change` to a selection's adjustments, keeping what it was for Undo when it changes anything.
+	/// Applies `change` to a selection's adjustments. The history sees the change from `update` (`crate::history`).
 	fn change_adjust(&mut self, target: AdjustTarget, change: impl FnOnce(&mut SelectionAdjust)) {
-		self.change_adjust_as(target, false, change);
-	}
-
-	/// [`Self::change_adjust`]; a `draft` is a step of a drag, and the one Undo entry is made when the drag is committed.
-	fn change_adjust_as(
-		&mut self,
-		target: AdjustTarget,
-		draft: bool,
-		change: impl FnOnce(&mut SelectionAdjust),
-	) {
 		let Some(id) = self.adjust_id(target) else {
 			return;
 		};
-		let Some(item) = self.preview.selections_mut().get_mut(id) else {
-			return;
-		};
-		let before = item.sel.adjust;
-		change(&mut item.sel.adjust);
-		let after = item.sel.adjust;
-		if draft {
-			if after != before && self.render.draft.is_none() {
-				self.render.draft = Some(Undo::Selection(id, before));
-			}
-			return;
-		}
-		let base = match self.render.draft.take() {
-			Some(Undo::Selection(started, kept)) if started == id => kept,
-			_ => before,
-		};
-		if after != base {
-			self.push_undo(Undo::Selection(id, base));
+		if let Some(item) = self.preview.selections_mut().get_mut(id) {
+			change(&mut item.sel.adjust);
 		}
 	}
 
-	/// Applies `change` to the document defaults, keeping what they were for Undo when they change.
+	/// Applies `change` to the document defaults.
 	fn change_defaults(&mut self, change: impl FnOnce(&mut AdjustDefaults)) {
-		self.change_defaults_as(false, change);
-	}
-
-	fn change_defaults_as(&mut self, draft: bool, change: impl FnOnce(&mut AdjustDefaults)) {
-		let before = self.form.settings.adjust_defaults;
 		change(&mut self.form.settings.adjust_defaults);
-		let after = self.form.settings.adjust_defaults;
-		if draft {
-			if after != before && self.render.draft.is_none() {
-				self.render.draft = Some(Undo::Default(before));
-			}
-			return;
-		}
-		let base = match self.render.draft.take() {
-			Some(Undo::Default(kept)) => kept,
-			_ => before,
-		};
-		if after != base {
-			self.push_undo(Undo::Default(base));
-		}
 	}
 
 	/// The levels a first edit of one of the three numbers starts from: what the strip shows now.
@@ -481,7 +413,7 @@ impl Platen {
 		};
 		let toast = Toast::new(ToastTone::Info, text).action(
 			ui(keys::PLATEN_ADJUST_TOAST_UNDO),
-			Msg::Adjust(AdjustMsg::Undo),
+			Msg::History(crate::history::HistoryMsg::Undo),
 		);
 		let (id, announce) = self.toasts.push(toast);
 		self.undo_toast = Some(id);
@@ -495,12 +427,12 @@ impl Platen {
 				target,
 				field,
 				value,
-			} => self.adjust_set(target, field, value, true),
+			} => self.adjust_set(target, field, value),
 			AdjustMsg::Set {
 				target,
 				field,
 				value,
-			} => self.adjust_set(target, field, value, false),
+			} => self.adjust_set(target, field, value),
 			AdjustMsg::Clear { target, field } => {
 				if self.adjust_is_default(target) {
 					if matches!(
@@ -603,34 +535,25 @@ impl Platen {
 					return Task::none();
 				};
 				let active = self.preview.selections().active_id();
-				let mut before = Vec::new();
 				for item in self.preview.selections_mut().items_mut() {
 					if Some(item.id) != active && item.sel.adjust != source {
-						before.push((item.id, item.sel.adjust));
 						item.sel.adjust.auto.enabled = source.auto.enabled;
 						item.sel.adjust.manual = source.manual;
 					}
 				}
 				let count = self.preview.selections().len().saturating_sub(1);
-				if !before.is_empty() {
-					self.push_undo(Undo::Many(before));
-				}
 				return self.said(Said {
 					text: keys::PLATEN_ADJUST_TOAST_COPIED_ALL,
 					count: Some(count),
 				});
 			}
 			AdjustMsg::ApplyToAll => {
-				let mut before = Vec::new();
+				let mut count = 0;
 				for item in self.preview.selections_mut().items_mut() {
 					if !item.sel.adjust.manual.is_empty() {
-						before.push((item.id, item.sel.adjust));
 						item.sel.adjust.revert_manual();
+						count += 1;
 					}
-				}
-				let count = before.len();
-				if !before.is_empty() {
-					self.push_undo(Undo::Many(before));
 				}
 				return self.said(Said {
 					text: keys::PLATEN_ADJUST_TOAST_APPLIED_ALL,
@@ -657,35 +580,6 @@ impl Platen {
 					count: None,
 				});
 			}
-			AdjustMsg::Undo => {
-				while let Some(entry) = self.render.undo.pop() {
-					match entry {
-						Undo::Selection(id, before) => {
-							if let Some(item) = self.preview.selections_mut().get_mut(id) {
-								item.sel.adjust = before;
-								break;
-							}
-						}
-						Undo::Many(list) => {
-							let mut any = false;
-							for (id, before) in list {
-								if let Some(item) = self.preview.selections_mut().get_mut(id) {
-									item.sel.adjust = before;
-									any = true;
-								}
-							}
-							if any {
-								break;
-							}
-						}
-						Undo::Default(before) => {
-							self.form.settings.adjust_defaults = before;
-							break;
-						}
-					}
-				}
-				self.clear_undo_toast();
-			}
 			AdjustMsg::Show(on) => self.render.show = on,
 			AdjustMsg::Before(held) => self.render.before = held,
 		}
@@ -693,7 +587,7 @@ impl Platen {
 	}
 
 	/// Sets one value by hand: on the selection, or on the default.
-	fn adjust_set(&mut self, target: AdjustTarget, field: AdjustField, value: f64, draft: bool) {
+	fn adjust_set(&mut self, target: AdjustTarget, field: AdjustField, value: f64) {
 		if self.adjust_is_default(target) {
 			if matches!(
 				field,
@@ -702,7 +596,7 @@ impl Platen {
 				// Levels are Auto's to measure; a default has none to set.
 				return;
 			}
-			self.change_defaults_as(draft, |defaults| {
+			self.change_defaults(|defaults| {
 				let mut patch = AdjustmentPatch::default();
 				set(&mut patch, field, value);
 				exclusive(&mut patch, field, &defaults.values);
@@ -715,7 +609,7 @@ impl Platen {
 		};
 		let shown = self.shown_levels(id);
 		let defaults = self.form.settings.adjust_defaults;
-		self.change_adjust_as(target, draft, |adjust| {
+		self.change_adjust(target, |adjust| {
 			set_over(&mut adjust.manual, field, value, shown);
 			let effective = adjust.effective(&defaults);
 			exclusive(&mut adjust.manual, field, &effective);

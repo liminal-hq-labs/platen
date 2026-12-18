@@ -17,6 +17,7 @@
 
 use lintel_widgets::shortcuts::{NamedKey, Shortcut, ShortcutKey, Shortcuts};
 
+use crate::history::HistoryMsg;
 use crate::i18n::{Key, keys, ui};
 use crate::msg::{Msg, Section};
 use crate::presets::PresetMsg;
@@ -220,7 +221,13 @@ pub fn rows() -> Vec<Row> {
 			Selection,
 			keys::PLATEN_SHORTCUTS_UNDO,
 			&[ctrl('z')],
-			Act::Press(pane(CanvasMsg::Undo)),
+			Act::Press(Msg::History(HistoryMsg::Undo)),
+		),
+		row(
+			Selection,
+			keys::PLATEN_SHORTCUTS_REDO,
+			&[ctrl('z').with_shift(), ctrl('y')],
+			Act::Press(Msg::History(HistoryMsg::Redo)),
 		),
 		row(
 			Selection,

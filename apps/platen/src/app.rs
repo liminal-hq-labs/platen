@@ -1147,6 +1147,10 @@ impl App for Platen {
 		let scope_before = self.scope();
 		let edits = is_edit(&message);
 		let defaults_before = self.form.settings.adjust_defaults;
+		// What the history keeps is compared before and after, so every route that edits it is covered (`crate::history`).
+		let track = crate::history::track_of(&message);
+		let tracked = (track != crate::history::Track::No).then(|| self.history_snapshot());
+		let toast_before = self.undo_toast;
 		if edits {
 			self.form.notice = None;
 			self.presets.note = None;
@@ -1301,6 +1305,7 @@ impl App for Platen {
 			Msg::Detect(message) => self.detect_update(message),
 			Msg::Items(message) => self.items_update(message),
 			Msg::Adjust(message) => self.adjust_update(message),
+			Msg::History(message) => self.history_update(message),
 			Msg::Render(event) => {
 				self.render_event(event);
 				Task::none()
@@ -1321,6 +1326,9 @@ impl App for Platen {
 				task
 			}
 		};
+		if let Some(before) = tracked {
+			self.history_after(track, before, toast_before);
+		}
 		if edits || self.form.settings.adjust_defaults != defaults_before {
 			self.save();
 		}

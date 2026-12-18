@@ -21,6 +21,7 @@ use lintel_widgets::image_view::{MarqueeEvent, View, ViewGeometry};
 use lintel_widgets::marquee::{MarqueeId, MarqueeRect};
 use platen_app::Platen;
 use platen_app::backend::Handoff;
+use platen_app::history::HistoryMsg;
 use platen_app::msg::{Detail, Msg, NumberField, Pick};
 use platen_app::preview::{CanvasMsg, Phase};
 use platen_app::settings::{AreaField, SizeChoice};
@@ -517,7 +518,7 @@ fn tab_walks_the_selections_space_ticks_and_delete_removes() {
 	ui.pump();
 	assert_eq!(state(&ui).selections().len(), 2);
 	// One level of undo.
-	send(&mut ui, Msg::Canvas(CanvasMsg::Undo));
+	send(&mut ui, Msg::History(HistoryMsg::Undo));
 	assert_eq!(state(&ui).selections().len(), 3);
 }
 
@@ -628,7 +629,7 @@ fn tool_strip_duplicate_remove_rotate_and_remove_all() {
 	assert_eq!(state(&ui).selections().len(), 1);
 	send(&mut ui, Msg::Canvas(CanvasMsg::RemoveAll));
 	assert!(state(&ui).selections().is_empty());
-	send(&mut ui, Msg::Canvas(CanvasMsg::Undo));
+	send(&mut ui, Msg::History(HistoryMsg::Undo));
 	assert_eq!(state(&ui).selections().len(), 1);
 }
 

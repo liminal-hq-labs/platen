@@ -15,6 +15,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::app::Platen;
+use crate::history::HistoryMsg;
 use crate::msg::{Detail, Kind, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::CanvasMsg;
 use crate::preview::detect::DetectMsg;
@@ -425,6 +426,7 @@ pub fn state(app: &Platen) -> Value {
 				"can_detect": app.can_detect(),
 				"sensitivity": format!("{:?}", app.sensitivity()).to_lowercase(),
 				"can_undo": preview.can_undo(),
+				"can_redo": preview.can_redo(),
 			},
 			"active": selections.active_id(),
 			// The viewer's zoom (`fit`, `fill` or a `scale` in logical pixels per millimetre) and the glass point at its middle.
@@ -821,10 +823,22 @@ pub fn actions() -> DriveActions<Platen> {
 			|params: Index| Ok(Msg::Adjust(AdjustMsg::Revert(AdjustTarget::Position(params.index)))),
 		)
 		.command(
-			"adjust.undo",
-			"Take back the last change to any selection's adjustments.",
+			"history.undo",
+			"Undo the last step of the one history (what Ctrl+Z does).",
 			Schema::empty_object(),
-			|_: Value| Ok(Msg::Adjust(AdjustMsg::Undo)),
+			|_: Value| Ok(Msg::History(HistoryMsg::Undo)),
+		)
+		.command(
+			"adjust.undo",
+			"Undo the last step (the same as history.undo; kept for the scenarios that name it).",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::History(HistoryMsg::Undo)),
+		)
+		.command(
+			"history.redo",
+			"Redo the step that was undone (what Ctrl+Shift+Z and Ctrl+Y do).",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::History(HistoryMsg::Redo)),
 		)
 		.command(
 			"adjust.show",
@@ -840,9 +854,9 @@ pub fn actions() -> DriveActions<Platen> {
 		)
 		.command(
 			"selection.undo",
-			"Undo the last removal or detection, as the toast's Undo button does.",
+			"Undo the last step, as the toast's Undo button does (the same as history.undo).",
 			Schema::empty_object(),
-			|_: Value| Ok(Msg::Canvas(CanvasMsg::Undo)),
+			|_: Value| Ok(Msg::History(HistoryMsg::Undo)),
 		)
 		.command(
 			"selection.tick",

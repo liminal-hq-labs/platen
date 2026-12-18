@@ -32,7 +32,9 @@
 "platen.shortcuts.duplicate" = "Duplicate the selection"
 "platen.shortcuts.remove" = "Remove the selection"
 "platen.shortcuts.select-all" = "Select the whole glass"
-"platen.shortcuts.undo" = "Undo the last change to the selections"
+# translator: Undo and Redo take back and do again anything done to the items or their adjustments.
+"platen.shortcuts.undo" = "Undo"
+"platen.shortcuts.redo" = "Redo"
 "platen.shortcuts.rotate-left" = "Rotate left"
 "platen.shortcuts.rotate-right" = "Rotate right"
 "platen.shortcuts.walk" = "Next and previous selection, then out of the preview"

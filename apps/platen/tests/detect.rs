@@ -15,6 +15,7 @@ use common::{app_with, assert_shown, shown_at};
 use lintel_core::app::App;
 use lintel_tokens::ThemeId;
 use platen_app::Platen;
+use platen_app::history::HistoryMsg;
 use platen_app::msg::{Detail, Msg, Pick};
 use platen_app::preview::detect::DetectMsg;
 use platen_app::preview::{CanvasMsg, Phase};
@@ -204,7 +205,7 @@ fn size_other_than_automatic_waits_for_the_button() {
 #[test]
 fn undo_takes_the_proposals_away_and_the_toast_offers_it() {
 	let mut rig = rig();
-	rig.send(Msg::Canvas(CanvasMsg::Undo));
+	rig.send(Msg::History(HistoryMsg::Undo));
 	assert!(rig.rects().is_empty());
 	assert_eq!(rig.app().toast_count(), 0);
 }

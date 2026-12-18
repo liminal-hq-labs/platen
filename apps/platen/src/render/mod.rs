@@ -324,11 +324,8 @@ pub struct RenderState {
 	pub(crate) show: bool,
 	/// "Before" is held: the selection being edited (every selection, in the Default scope) draws no tile while it is.
 	pub(crate) before: bool,
-	undo: Vec<edit::Undo>,
 	/// The Adjustments section has been opened for the first finished preview.
 	pub(crate) opened_once: bool,
-	/// What a drag in progress started from, until its release is committed.
-	draft: Option<edit::Undo>,
 	/// The adjustments Copy took (Paste lays them on a selection).
 	pub(crate) clipboard: Option<SelectionAdjust>,
 	/// What the newest histogram request was made for, and its number.
@@ -357,8 +354,6 @@ impl Default for RenderState {
 			dropped: 0,
 			show: true,
 			before: false,
-			undo: Vec::new(),
-			draft: None,
 			opened_once: false,
 			clipboard: None,
 			hist_wanted: None,

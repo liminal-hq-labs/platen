@@ -1,0 +1,750 @@
+{
+	"scenario": "28-undo-redo",
+	"description": "Preview and let detection find three items, then draw a fourth by pointer, switch its Auto with Ctrl+U and turn it with Ctrl+]. Ctrl+Z takes back the turn, the switch, the drawing and the detection one step at a time (the app menu shows Undo and Redo enabled and disabled as the history allows), Ctrl+Shift+Z and Ctrl+Y bring them back to the same item, and Undo and Redo from the app menu do the same with real clicks. Pictures: the menu with Redo off, the three undone states and everything redone.",
+	"status": "ready",
+	"timeout_ms": 240000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Ready",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "detail.set",
+				"params": {
+					"value": "advanced"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "kind",
+					"value": "photo"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "3 items found",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "items found",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "found"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "01-three-items-found"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Menu",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "02-menu-undo-enabled-redo-disabled"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "Escape"
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Dismiss"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Dismiss",
+						"match": "exact",
+						"role": "Button"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 820,
+					"y": 130
+				},
+				"to": {
+					"x": 890,
+					"y": 220
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "drawn"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "u",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "]",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "edited"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03-drawn-switched-turned"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "z",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "undo1"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "z",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "undo2"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "z",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "undo3"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "04-three-undos-the-drawing-is-gone"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "z",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "undo4"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "05-everything-undone-redo-ready"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "z",
+				"modifiers": [
+					"ctrl",
+					"shift"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "redo1"
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "y",
+				"modifiers": [
+					"ctrl"
+				],
+				"repeat": 2
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "y",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 600
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "redo4"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "06-everything-redone"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Menu",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "MenuItem",
+					"name": "Undo",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "menu_undo"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "07-undo-from-the-menu"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Menu",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "08-menu-both-enabled"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "MenuItem",
+					"name": "Redo",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 600
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "menu_redo"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "09-redo-from-the-menu"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "found",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.3",
+			"equals": null
+		},
+		{
+			"as": "found",
+			"path": "preview.detect.can_undo",
+			"equals": true
+		},
+		{
+			"as": "found",
+			"path": "preview.detect.can_redo",
+			"equals": false
+		},
+		{
+			"as": "drawn",
+			"path": "preview.selections.3.id",
+			"min": 1
+		},
+		{
+			"as": "drawn",
+			"path": "preview.detect.can_redo",
+			"equals": false
+		},
+		{
+			"as": "drawn",
+			"path": "preview.selections.3.auto",
+			"equals": true
+		},
+		{
+			"as": "drawn",
+			"path": "preview.selections.3.rotation",
+			"equals": 0
+		},
+		{
+			"as": "edited",
+			"path": "preview.selections.3.auto",
+			"equals": false
+		},
+		{
+			"as": "edited",
+			"path": "preview.selections.3.rotation",
+			"equals": 1
+		},
+		{
+			"as": "undo1",
+			"path": "preview.selections.3.rotation",
+			"equals": 0
+		},
+		{
+			"as": "undo1",
+			"path": "preview.selections.3.auto",
+			"equals": false
+		},
+		{
+			"as": "undo1",
+			"path": "preview.detect.can_redo",
+			"equals": true
+		},
+		{
+			"as": "undo2",
+			"path": "preview.selections.3.auto",
+			"equals": true
+		},
+		{
+			"as": "undo3",
+			"path": "preview.selections.3",
+			"equals": null
+		},
+		{
+			"as": "undo3",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "undo4",
+			"path": "preview.selections.0",
+			"equals": null
+		},
+		{
+			"as": "undo4",
+			"path": "preview.detect.can_undo",
+			"equals": false
+		},
+		{
+			"as": "undo4",
+			"path": "preview.detect.can_redo",
+			"equals": true
+		},
+		{
+			"as": "redo1",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "redo1",
+			"path": "preview.selections.3",
+			"equals": null
+		},
+		{
+			"as": "redo4",
+			"path": "preview.selections.3.rotation",
+			"equals": 1
+		},
+		{
+			"as": "redo4",
+			"path": "preview.selections.3.auto",
+			"equals": false
+		},
+		{
+			"as": "redo4",
+			"path": "preview.selections.3.id",
+			"same_as": {
+				"as": "edited",
+				"path": "preview.selections.3.id"
+			}
+		},
+		{
+			"as": "redo4",
+			"path": "preview.selections.3.tile.checksum",
+			"same_as": {
+				"as": "edited",
+				"path": "preview.selections.3.tile.checksum"
+			}
+		},
+		{
+			"as": "redo4",
+			"path": "preview.detect.can_redo",
+			"equals": false
+		},
+		{
+			"as": "menu_undo",
+			"path": "preview.selections.3.rotation",
+			"equals": 0
+		},
+		{
+			"as": "menu_undo",
+			"path": "preview.detect.can_redo",
+			"equals": true
+		},
+		{
+			"as": "menu_redo",
+			"path": "preview.selections.3.rotation",
+			"equals": 1
+		},
+		{
+			"as": "menu_redo",
+			"path": "preview.detect.can_redo",
+			"equals": false
+		},
+		{
+			"as": "menu_redo",
+			"path": "preview.selections.3.tile.checksum",
+			"same_as": {
+				"as": "edited",
+				"path": "preview.selections.3.tile.checksum"
+			}
+		}
+	]
+}

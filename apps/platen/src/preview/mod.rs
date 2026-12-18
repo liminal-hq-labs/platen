@@ -94,8 +94,6 @@ pub enum CanvasMsg {
 	Remove,
 	/// Remove every selection.
 	RemoveAll,
-	/// Bring back what the last removal took.
-	Undo,
 	/// One selection over the whole glass.
 	SelectAll,
 	/// Tick or untick the selection at this position in the list.
@@ -160,12 +158,13 @@ pub struct PreviewState {
 	/// What a drag in progress proposes, for the readout and the Area numbers.
 	live: Vec<(MarqueeId, MarqueeRect)>,
 	changes: Vec<GeometryChange>,
-	undo: Option<Selections>,
-	/// Set when a removal has just saved something to undo, until the toast that offers it is queued.
+	/// The one undo and redo history (`crate::history`).
+	history: crate::history::History,
+	/// Set when a removal or a detection has just changed the list, until the toast that offers its Undo is queued.
 	undo_offered: Option<Offer>,
 	/// Detection: the shared pixels, what it proposed and what Auto measured for it.
 	detect: detect::DetectState,
-	limit_hit: bool,
+	pub(crate) limit_hit: bool,
 	error: Option<String>,
 	/// The plain-words reason a failed preview shows (P24), from the error.
 	reason: Option<crate::i18n::Key>,
@@ -190,7 +189,7 @@ impl Default for PreviewState {
 			pointer: None,
 			live: Vec::new(),
 			changes: Vec::new(),
-			undo: None,
+			history: crate::history::History::default(),
 			undo_offered: None,
 			detect: detect::DetectState::default(),
 			limit_hit: false,
@@ -282,9 +281,23 @@ impl PreviewState {
 		self.details
 	}
 
-	/// Whether a removal can be undone.
+	/// Whether there is a step to undo.
 	pub fn can_undo(&self) -> bool {
-		self.undo.is_some()
+		self.history.can_undo()
+	}
+
+	/// Whether there is a step to redo.
+	pub fn can_redo(&self) -> bool {
+		self.history.can_redo()
+	}
+
+	/// The undo and redo history.
+	pub fn history(&self) -> &crate::history::History {
+		&self.history
+	}
+
+	pub(crate) fn history_mut(&mut self) -> &mut crate::history::History {
+		&mut self.history
 	}
 
 	/// The picture's pixels per millimetre (75 dpi until a picture says otherwise).
@@ -342,6 +355,7 @@ impl Platen {
 		self.preview.details = false;
 		self.preview.live.clear();
 		self.preview.detect.new_preview();
+		self.preview.history.clear();
 		self.send(vec![platen_backend::BackendCommand::Preview(request)]);
 	}
 
@@ -366,6 +380,7 @@ impl Platen {
 				params,
 				..
 			} => {
+				self.preview.history.clear();
 				self.preview.picture = Picture::new(*params, glass);
 				self.preview.phase = Phase::Previewing;
 				self.preview.error = None;
@@ -519,9 +534,8 @@ impl Platen {
 		self.preview.view = View::fit_rect(rect, &transform::geometry(self));
 	}
 
-	/// Saves the selections so a removal can be undone.
+	/// A removal is about to happen: its toast will offer Undo (the step itself is the history's, from `update`).
 	pub(crate) fn remember(&mut self) {
-		self.preview.undo = Some(self.preview.selections.clone());
 		self.preview.undo_offered = Some(Offer::Removed);
 	}
 
@@ -566,14 +580,6 @@ impl Platen {
 					self.preview.limit_hit = false;
 					self.sync_form_from_active();
 				}
-			}
-			CanvasMsg::Undo => {
-				if let Some(saved) = self.preview.undo.take() {
-					self.preview.selections.restore(saved);
-					self.preview.detect.keep_only(&self.preview.selections);
-					self.sync_form_from_active();
-				}
-				self.clear_undo_toast();
 			}
 			CanvasMsg::SelectAll => {
 				if !self.preview.busy() {
@@ -657,7 +663,7 @@ impl Platen {
 		)
 		.action(
 			ui(crate::i18n::keys::PLATEN_PREVIEW_TOAST_UNDO),
-			Msg::Canvas(CanvasMsg::Undo),
+			Msg::History(crate::history::HistoryMsg::Undo),
 		)
 		.lasts(None);
 		let (id, announce) = self.toasts.push(toast);
