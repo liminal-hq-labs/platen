@@ -171,13 +171,13 @@ fn a_preview_with_size_automatic_proposes_one_selection_per_item() {
 		})
 		.collect();
 	assert_ne!(measured[0].white, measured[1].white);
-	// Each starts from the default adjustments: Auto follows the default, which is off until the Adjustments section (WP-PLT-24).
+	// Each starts from the default adjustments: Auto follows the default, which is on for the Photo kind (WP-PLT-24).
 	assert!(
 		state
 			.selections()
 			.items()
 			.iter()
-			.all(|i| !i.sel.adjust.auto.enabled)
+			.all(|i| i.sel.adjust.auto.enabled)
 	);
 }
 

@@ -698,6 +698,8 @@ impl Form {
 	/// Applies the defaults of `kind` to every setting that was not set by hand (`docs/ui.md`, S1 and "Kinds").
 	pub fn apply_kind(&mut self, kind: Kind) -> Vec<BackendCommand> {
 		self.kind = kind;
+		// A photograph has Auto on and Sharpen Low, a document neither (J1, J7); edits made in the Default scope start over.
+		self.settings.adjust_defaults = super::adjust::kind_defaults(kind);
 		let target = match kind {
 			Kind::Photo => 300,
 			Kind::Document => 200,

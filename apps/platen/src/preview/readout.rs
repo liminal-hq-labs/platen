@@ -55,14 +55,18 @@ pub fn describe(app: &Platen, sel: &Selection) -> UiText {
 	} else {
 		keys::PLATEN_PREVIEW_SELECTION_EXCLUDED
 	});
-	t(keys::PLATEN_PREVIEW_SELECTION_DESCRIPTION)
+	let described = t(keys::PLATEN_PREVIEW_SELECTION_DESCRIPTION)
 		.arg("x", length(app, sel.rect.x))
 		.arg("y", length(app, sel.rect.y))
 		.arg("width", length(app, sel.rect.w))
 		.arg("height", length(app, sel.rect.h))
 		.arg("unit", unit_long(app).resolve())
 		.arg("state", state.resolve())
-		.ui()
+		.ui();
+	match super::badge::describe(&sel.adjust) {
+		Some(adjust) => UiText::data(format!("{}, {}", described.resolve(), adjust.resolve())),
+		None => described,
+	}
 }
 
 /// One piece of the readout: its text, and whether it is secondary.

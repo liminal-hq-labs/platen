@@ -43,3 +43,4 @@
 "platen.area.paper.4x6in" = "4 × 6 in"
 "platen.area.paper.5x7in" = "5 × 7 in"
 "platen.area.paper.business-card" = "Business card"
+"platen.area.summary" = "{width} × {height} {unit}"

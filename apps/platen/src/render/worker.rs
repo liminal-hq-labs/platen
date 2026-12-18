@@ -12,12 +12,14 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 
-use platen_core::{Measured, Raster, resolve};
-use platen_imaging::adjust::{Cancel, Geometry, RenderError, measure, render, render_in_place};
+use platen_core::{Measured, Raster, ResolvedAdjustments, resolve};
+use platen_imaging::adjust::{
+	Cancel, Geometry, RenderError, histogram, measure, render, render_in_place,
+};
 use platen_imaging::geometry::Edge;
 
 use super::draft;
-use super::slot::{Job, Measure, Shared, Work};
+use super::slot::{HistRequest, Job, Measure, Shared, Work};
 use super::{RenderEvent, Stage, TileData, TileKind};
 
 /// Where the worker's events go.
@@ -72,6 +74,11 @@ fn run(shared: &Shared, out: &Outbox) {
 		match shared.next() {
 			Work::Quit => return,
 			Work::Settle { id, ticket } => out.send(RenderEvent::Settle { id, ticket }),
+			Work::Histogram(job) => {
+				let (request, raster) = *job;
+				histogram_job(shared, out, &request, &raster);
+				shared.counters.hist_busy.store(false, Ordering::SeqCst);
+			}
 			Work::Render(job) => {
 				let key = Arc::as_ptr(&job.raster) as usize;
 				if half.as_ref().is_none_or(|(k, _)| *k != key) {
@@ -197,4 +204,51 @@ fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
 		}
 	}
 	counters.finished.fetch_add(1, Ordering::Relaxed);
+}
+
+/// The counts of the selection's own pixels, and of the same pixels through its adjustments.
+fn histogram_job(shared: &Shared, out: &Outbox, request: &HistRequest, raster: &Raster) {
+	let pixels = |resolved: &ResolvedAdjustments| -> Option<Raster> {
+		let sel = request.selection;
+		render(
+			raster,
+			&Geometry::Selection {
+				selection: &sel,
+				origin_mm: (0.0, 0.0),
+				edge: Edge::WHITE,
+			},
+			resolved,
+			&Cancel::Never,
+		)
+		.ok()
+	};
+	let (before, after) = match request.id {
+		None => (Some(histogram(raster)), None),
+		Some(_) => {
+			let before = pixels(&ResolvedAdjustments::NEUTRAL).map(|r| histogram(&r));
+			let after = request
+				.after
+				.then(|| {
+					let resolved = resolve(
+						&request.defaults,
+						&request.selection.adjust,
+						request.measured.as_ref(),
+						&request.mode,
+					);
+					pixels(&resolved).map(|r| histogram(&r))
+				})
+				.flatten();
+			(before, after)
+		}
+	};
+	shared.counters.histograms.fetch_add(1, Ordering::Relaxed);
+	if let Some(before) = before {
+		out.send(RenderEvent::Histogram {
+			id: request.id,
+			epoch: request.epoch,
+			key: request.key,
+			before: Arc::new(before),
+			after: after.map(Arc::new),
+		});
+	}
 }

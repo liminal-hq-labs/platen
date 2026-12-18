@@ -58,3 +58,4 @@
 "platen.output.folder.full" = "There is not enough room in {folder}."
 # translator: {detail} is the system's own message, data.
 "platen.output.folder.other" = "The folder could not be used: {detail}"
+"platen.output.summary" = "{format} · {folder}"

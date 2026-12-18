@@ -51,6 +51,27 @@ pub struct Request {
 	pub item: bool,
 }
 
+/// A histogram of one selection's own pixels before and after its adjustments (the levels strip).
+#[derive(Clone, Debug)]
+pub struct HistRequest {
+	/// The selection, or `None` for the whole preview (the Default scope).
+	pub id: Option<u64>,
+	/// Which preview raster this is for.
+	pub epoch: u64,
+	/// What the answer is stored under, handed back untouched.
+	pub key: u64,
+	/// The selection (its adjustments are what the "after" counts are made through).
+	pub selection: Selection,
+	/// The document defaults.
+	pub defaults: AdjustDefaults,
+	/// The colour mode.
+	pub mode: ColourMode,
+	/// Auto's measurement for the selection, when there is one.
+	pub measured: Option<Measured>,
+	/// Whether to count the "after" pixels: off in the Default scope.
+	pub after: bool,
+}
+
 /// How urgent a selection is: its place in the order the worker picks.
 pub type Rank = (u8, usize);
 
@@ -65,6 +86,8 @@ pub enum Work {
 		/// Which arming it was.
 		ticket: u64,
 	},
+	/// Count the pixels of this selection (only when nothing else is waiting).
+	Histogram(Box<(HistRequest, Arc<Raster>)>),
 	/// Stop the thread.
 	Quit,
 }
@@ -86,6 +109,7 @@ struct Inner {
 	ranks: HashMap<u64, Rank>,
 	newest: HashMap<u64, Arc<AtomicU64>>,
 	timers: HashMap<u64, (Instant, u64)>,
+	hist: Option<HistRequest>,
 }
 
 /// What the worker has done, for the tests and `platen.state`.
@@ -101,6 +125,10 @@ pub struct Counters {
 	pub measures: AtomicU64,
 	/// The worker is running a request now.
 	pub busy: AtomicBool,
+	/// The worker is counting a histogram now.
+	pub hist_busy: AtomicBool,
+	/// Histograms made.
+	pub histograms: AtomicU64,
 }
 
 impl Counters {
@@ -138,6 +166,7 @@ impl Shared {
 		inner.raster = raster;
 		inner.slots.clear();
 		inner.timers.clear();
+		inner.hist = None;
 		for newest in inner.newest.values() {
 			newest.store(u64::MAX, Ordering::SeqCst);
 		}
@@ -154,6 +183,13 @@ impl Shared {
 			.or_default()
 			.store(request.generation, Ordering::SeqCst);
 		inner.slots.insert(request.id, request);
+		self.wake.notify_all();
+	}
+
+	/// Asks for a histogram; a newer ask replaces a waiting one, and renders always go first.
+	pub fn submit_histogram(&self, request: HistRequest) {
+		let mut inner = self.lock();
+		inner.hist = Some(request);
 		self.wake.notify_all();
 	}
 
@@ -190,6 +226,11 @@ impl Shared {
 	pub fn idle(&self) -> bool {
 		let inner = self.lock();
 		inner.slots.is_empty() && !self.counters.busy.load(Ordering::SeqCst)
+	}
+
+	/// Whether a histogram is waiting or being made.
+	pub fn histogram_pending(&self) -> bool {
+		self.lock().hist.is_some() || self.counters.hist_busy.load(Ordering::SeqCst)
 	}
 
 	/// Stops the thread.
@@ -231,6 +272,10 @@ impl Shared {
 					raster,
 					newest,
 				}));
+			}
+			if let (Some(request), Some(raster)) = (inner.hist.take(), inner.raster.clone()) {
+				self.counters.hist_busy.store(true, Ordering::SeqCst);
+				return Work::Histogram(Box::new((request, raster)));
 			}
 			let due = inner.timers.values().map(|(at, _)| *at).min();
 			inner = match due {

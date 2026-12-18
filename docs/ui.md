@@ -541,7 +541,7 @@ Selection 1 is inactive (dashed, muted); selection 2 is active (accent line, eig
 +--------------------------------------------------------------------------------------------------+
 ```
 
-Selection 2 is active, so the Area and Adjustments headings carry its chip `[2]` and the scope row reads "Selection 2". The three level values are Auto's, measured from selection 2's pixels and marked "auto". Contrast was changed by hand: a dot before the label, a reset glyph `↺` after the number, and `A+` on the marquee chip. Selection 1 keeps its own Auto values (`A`). Scan, Area and Output are folded to their summaries, so the whole section fits without scrolling.
+Selection 2 is active, so the Area and Adjustments headings carry its chip `[2]` and the scope row reads "Selection 2". The three level values are Auto's, measured from selection 2's pixels and marked "auto". Contrast was changed by hand: a dot before the label, a reset glyph `↺` after the number, and `A+` on the marquee chip. Selection 1 keeps its own Auto values (`A`). Scan, Area and Output are folded to their summaries; the section then needs about 760 px, so at 720 px high the column scrolls (PLT-269). The wireframe is drawn at the height the section needs.
 
 ### Nothing selected: editing the default
 

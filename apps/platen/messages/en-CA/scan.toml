@@ -43,3 +43,4 @@
 "platen.scan.size.kb" = "{value} KB"
 "platen.scan.size.mb" = "{value} MB"
 "platen.scan.size.gb" = "{value} GB"
+"platen.scan.summary" = "{mode} · {dpi} dpi"

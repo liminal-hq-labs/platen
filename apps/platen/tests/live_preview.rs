@@ -329,7 +329,12 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 	let item = bare.app.preview_state().selections().get(a).unwrap();
 	assert_eq!(item.sel.adjust.manual.brightness, Some(24));
 	let defaults = bare.app.form().settings.adjust_defaults;
-	let resolved = resolve(&defaults, &item.sel.adjust, None, &ColourMode::Colour);
+	let resolved = resolve(
+		&defaults,
+		&item.sel.adjust,
+		bare.app.measured_for(a).as_ref(),
+		&ColourMode::Colour,
+	);
 	let (params, data) = mock_scan(&bare.app);
 	let raster = Raster::from_data(params, params.height.unwrap(), data).unwrap();
 	let wanted =
@@ -358,9 +363,9 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 		cancelled - cancelled0
 	);
 	// A burst of 50 may start a handful of renders, never one per message. How many depends on how busy the machine is (9 were
-	// started once under a full test run), so the bound is generous: 50 queued renders would be four times it.
+	// started once under a full test run), so the bound is generous (a loaded machine, with Auto on, started 15): 50 queued renders would be more than twice it.
 	assert!(
-		started - started0 <= 12,
+		started - started0 <= 20,
 		"superseded renders were replaced, not queued"
 	);
 }
@@ -652,7 +657,7 @@ fn the_items_view_shows_each_selection_through_the_one_render_the_scan_calls() {
 		let resolved = resolve(
 			&live.app().form().settings.adjust_defaults,
 			&item.sel.adjust,
-			None,
+			live.app().measured_for(id).as_ref(),
 			&ColourMode::Colour,
 		);
 		let wanted = render(

@@ -225,6 +225,12 @@ fn manual_values(patch: &platen_core::AdjustmentPatch) -> Value {
 			.map(|v| json!(format!("{v:?}").to_lowercase())),
 	);
 	put("restore_colour", patch.restore_colour.map(|v| json!(v)));
+	let word = |v: &dyn std::fmt::Debug| json!(format!("{v:?}").to_lowercase());
+	put("backlight", patch.backlight.map(|v| word(&v)));
+	put("dust", patch.dust.map(|v| word(&v)));
+	put("print_pattern", patch.print_pattern.map(|v| word(&v)));
+	put("background", patch.background.map(|v| word(&v)));
+	put("text", patch.text.map(|v| word(&v)));
 	put(
 		"levels",
 		patch
@@ -247,6 +253,55 @@ fn tile_state(app: &Platen, id: u64, kind: TileKind) -> Value {
 				"checksum": format!("{:016x}", tile.checksum),
 			})
 		})
+}
+
+/// The levels the strip shows for a selection, and where they come from.
+fn levels_state(app: &Platen, id: u64, adjust: &platen_core::SelectionAdjust) -> Value {
+	let (levels, source) = crate::settings::adjust::levels_shown(
+		adjust,
+		&app.form().settings.adjust_defaults,
+		app.measured_for(id).as_ref(),
+	);
+	json!({"black": levels.black, "mid": levels.mid, "white": levels.white,
+		"source": format!("{source:?}").to_lowercase()})
+}
+
+/// The Adjustments section: what it is editing, the defaults, Before and the levels strip's counts.
+fn adjust_state(app: &Platen) -> Value {
+	use crate::settings::Scope;
+	let form = app.form();
+	let defaults = &form.settings.adjust_defaults;
+	let render = app.render_state();
+	let active = app.preview_state().selections().active_id();
+	let histogram = render.histogram(active).map(|h| {
+		let total = |counts: &crate::render::Counts| -> u64 {
+			counts[0].iter().map(|c| u64::from(*c)).sum()
+		};
+		json!({
+			"before_pixels": total(&h.before),
+			"after_pixels": h.after.as_deref().map(total),
+			"before_peak": h.before[1].iter().max(),
+			"after_peak": h.after.as_deref().and_then(|a| a[1].iter().max()),
+		})
+	});
+	json!({
+		"scope": match app.scope() { Scope::Default => "default".to_string(), Scope::Selection(i) => format!("selection-{}", i + 1) },
+		"scope_index": match app.scope() { Scope::Default => Value::Null, Scope::Selection(i) => json!(i) },
+		"open": app.is_open(Section::Adjustments),
+		"show": render.shown(),
+		"before": render.before_held(),
+		"clipboard": app.adjust_clipboard().is_some(),
+		"defaults": {
+			"auto": defaults.auto,
+			"brightness": defaults.values.brightness,
+			"contrast": defaults.values.contrast,
+			"saturation": defaults.values.saturation,
+			"gamma": defaults.values.gamma,
+			"sharpen": format!("{:?}", defaults.values.sharpen).to_lowercase(),
+		},
+		"histogram": histogram,
+		"histograms_made": render.histograms_made(),
+	})
 }
 
 /// The render worker: the frame stamp, what it has done and what is shown.
@@ -333,7 +388,11 @@ pub fn state(app: &Platen) -> Value {
 						"contrast": item.sel.adjust.effective(&form.settings.adjust_defaults).contrast,
 						"saturation": item.sel.adjust.effective(&form.settings.adjust_defaults).saturation,
 						"gamma": item.sel.adjust.effective(&form.settings.adjust_defaults).gamma,
+						"sharpen": format!("{:?}", item.sel.adjust.effective(&form.settings.adjust_defaults).sharpen).to_lowercase(),
 					},
+					"badge": crate::settings::adjust::Badge::of(&item.sel.adjust).text(),
+					"changed": crate::settings::adjust::manual_count(&item.sel.adjust.manual),
+					"levels": levels_state(app, item.id, &item.sel.adjust),
 					"generation": app.render_state().generation(item.id),
 				},
 				"tile": tile_state(app, item.id, TileKind::Glass),
@@ -354,6 +413,7 @@ pub fn state(app: &Platen) -> Value {
 			"canvas": canvas_view(preview.view()),
 		},
 		"render": render_state(app),
+		"adjust": adjust_state(app),
 		"settings": {
 			"kind": format!("{:?}", form.kind).to_lowercase(),
 			"mode": format!("{:?}", form.settings.mode).to_lowercase(),
@@ -586,7 +646,7 @@ pub fn actions() -> DriveActions<Platen> {
 		)
 		.command(
 			"adjust.set",
-			"Set one selection's manual adjustment, as its slider will (WP-PLT-24 puts the controls on the same message). Only that selection's picture is made again. `selection` is its position in the list from 0; `field` is brightness, contrast, saturation, gamma, threshold (negative: automatic), sharpen (0 to 3), restore_colour (0 or 1), levels_black, levels_mid or levels_white.",
+			"Set one selection's manual adjustment, as the section's controls do (they send the same message). Only that selection's picture is made again. `selection` is its position in the list from 0; `field` is brightness, contrast, saturation, gamma, threshold (negative: automatic), sharpen, backlight and dust (0 to 3), print_pattern (0 to 3), background and text (0 to 2), restore_colour (0 or 1), levels_black, levels_mid or levels_white.",
 			schema(json!({
 				"type": "object",
 				"required": ["selection", "field", "value"],

@@ -149,6 +149,20 @@ pub fn options(app: &Platen, pick: Pick) -> Vec<UiText> {
 			ui(keys::PLATEN_PREVIEW_SENSITIVITY_NORMAL),
 			ui(keys::PLATEN_PREVIEW_SENSITIVITY_HIGH),
 		],
+		Pick::Scope => scope_options(app),
+		Pick::More => more_options(app),
+		Pick::Sharpen | Pick::Dust | Pick::Backlight => levels(),
+		Pick::PrintPattern => vec![
+			ui(keys::PLATEN_ADJUST_PATTERN_OFF),
+			ui(keys::PLATEN_ADJUST_PATTERN_NEWSPAPER),
+			ui(keys::PLATEN_ADJUST_PATTERN_MAGAZINE),
+			ui(keys::PLATEN_ADJUST_PATTERN_FINE),
+		],
+		Pick::Background | Pick::Text => vec![
+			ui(keys::PLATEN_ADJUST_EMPHASIS_OFF),
+			ui(keys::PLATEN_ADJUST_EMPHASIS_STANDARD),
+			ui(keys::PLATEN_ADJUST_EMPHASIS_STRONG),
+		],
 		Pick::Zoom => vec![
 			ui(keys::PLATEN_PREVIEW_ZOOM_FIT),
 			ui(keys::PLATEN_PREVIEW_ZOOM_FILL),
@@ -167,5 +181,45 @@ pub fn disabled(app: &Platen, pick: Pick, index: usize) -> bool {
 			.get(index)
 			.is_some_and(|format| !app.form.format_enabled(*format)),
 		_ => false,
+	}
+}
+
+/// Off, Low, Medium and High.
+fn levels() -> Vec<UiText> {
+	vec![
+		ui(keys::PLATEN_ADJUST_LEVEL_OFF),
+		ui(keys::PLATEN_ADJUST_LEVEL_LOW),
+		ui(keys::PLATEN_ADJUST_LEVEL_MEDIUM),
+		ui(keys::PLATEN_ADJUST_LEVEL_HIGH),
+	]
+}
+
+/// "Default", then "Selection 1" to "Selection n" (the scope row's list).
+fn scope_options(app: &Platen) -> Vec<UiText> {
+	let mut list = vec![ui(keys::PLATEN_ADJUST_SCOPE_DEFAULT)];
+	list.extend((1..=app.preview.selections().len()).map(|index| {
+		t(keys::PLATEN_ADJUST_SCOPE_SELECTION)
+			.arg("index", index)
+			.ui()
+	}));
+	list
+}
+
+/// The scope row's commands: for a selection, then for the default.
+fn more_options(app: &Platen) -> Vec<UiText> {
+	if app.preview.selections().active().is_some() {
+		vec![
+			ui(keys::PLATEN_ADJUST_COMMAND_RESET_AUTO),
+			ui(keys::PLATEN_ADJUST_COMMAND_KEEP),
+			ui(keys::PLATEN_ADJUST_COMMAND_COPY_TO_ALL),
+			ui(keys::PLATEN_ADJUST_COMMAND_COPY),
+			ui(keys::PLATEN_ADJUST_COMMAND_PASTE),
+			ui(keys::PLATEN_ADJUST_COMMAND_RESET_DEFAULT),
+		]
+	} else {
+		vec![
+			ui(keys::PLATEN_ADJUST_COMMAND_RESET_KIND),
+			ui(keys::PLATEN_ADJUST_COMMAND_APPLY_TO_ALL),
+		]
 	}
 }

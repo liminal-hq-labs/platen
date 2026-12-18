@@ -12,6 +12,20 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** WP-PLT-24 fills the badge slot.
 
+## WP-PLT-24: the Adjustments section (2026-12-18)
+
+**Done.** The section end to end, Advanced first then Basic: the scope row tied to the canvas selection, the Auto switch with its measured values, a Levels strip counted by the render worker with black, midtone and white markers, sliders that send drafts and commit on release, the corrections as dropdowns in two columns (Enhance text for Document only), changed-control dots, reset glyphs and Reset all, the A, A+ and M badges on chips and Items tiles, hold-to-compare Before (button and `\`), the commands each with a toast and Undo, Scanner options after Output, and summaries on folded sections. Every string is in `messages/en-CA/adjust.toml` and its neighbours. Decisions PLT-250 to PLT-271.
+
+**Budgets (release).** A slider drag through real pointer events on a 10 by 15 cm selection: median 9.6 ms, 95th percentile 9.9 ms from the pointer event to the frame, against 33 and 50. A slider step on the UI thread (event, update, view, layout) 0.6 ms at the 95th percentile against 8; the whole-window paint of a frame 0.08 ms at the 95th percentile (an upper bound for the strip) against 4. `cargo test --release --test adjust budget -- --nocapture`.
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-24/` (README there). Scenarios 18-adjustments-advanced and 19-adjustments-basic-and-scope; `tests/adjust.rs` and goldens under `tests/golden/adjust/`.
+
+**Found.** Making Photo start with Auto on changed every earlier golden and let a golden catch a selection before its adjusted picture arrived (PLT-271). Earlier goldens were regenerated after looking at them.
+
+**Not verified.** A real scanner's histogram; the strip with a screen reader; Basic at kinds other than Photo and Document; the section on the narrow Stacked layout beyond the goldens.
+
+**Next.** WP-PLT-8 replaces the Items grid; the controls for the scanner options.
+
 ## WP-PLT-23: area corrections, crate side (2026-12-18)
 
 **Done.** Sharpen, reduce print pattern, remove dust, fix backlighting, remove background and enhance text are pure functions in `crates/platen-imaging/src/adjust/{sharpen,descreen,dust,backlight,background,text}.rs` with a private shared `area.rs`, run inside `render` at their places in the order (backlight inside the point stage, which splits into two tables only when it is on; the other five after saturation), sizes in millimetres converted with the raster's dpi, Off byte-exact at 8 and 16 bits, in colour and grey, cancelled every 32 rows (PLT-220 to PLT-230). `platen-core` gained the values (`Emphasis`, `PrintPattern`, five fields on `Adjustments`, `AdjustmentPatch` and `ResolvedAdjustments`, additive with `serde(default)`); WP-PLT-24 only has to bind controls to them. `CHAIN` marks all twelve steps on.

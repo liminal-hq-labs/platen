@@ -7,6 +7,7 @@
 //! the status bar under it; the regions are the settings column, the preview and the status bar, and F6 walks them.
 //! Advanced shows the full set of controls (PLT-31); Basic is the filtered view of the same set.
 
+pub mod adjust;
 pub mod banner;
 pub mod column;
 pub mod footer;

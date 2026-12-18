@@ -476,11 +476,15 @@ fn the_keyboard_walks_the_tiles_and_the_active_selection_follows() {
 }
 
 #[test]
-fn the_badge_slot_is_empty_until_the_adjustments_package_fills_it() {
+fn the_badge_slot_says_a_for_an_auto_adjusted_photo() {
 	let _turn = locale_turn();
 	let mut rig = Rig::dark();
 	let ids = rig.with_items(1);
-	assert!(platen_app::preview::items::adjustment_badge(rig.app(), ids[0]).is_none());
+	// A Photo starts with Auto on (PLT-251), so its tile carries the "A" badge.
+	let badge = platen_app::preview::items::adjustment_badge(rig.app(), ids[0])
+		.expect("an auto adjusted photo has a badge")
+		.resolve();
+	assert_eq!(badge, "A");
 }
 
 #[test]

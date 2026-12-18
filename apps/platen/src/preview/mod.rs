@@ -15,6 +15,7 @@
 //! still in progress (a drag) or settled (a release, a typed value, a key step), for the adjustments to follow.
 
 pub mod adjusted;
+pub mod badge;
 pub mod detect;
 pub mod items;
 pub mod keys;
@@ -753,7 +754,12 @@ impl Platen {
 				Marquee {
 					id: MarqueeId(item.id),
 					rect: live.unwrap_or_else(|| selections::marquee_rect(sel)),
-					chip: Some(UiText::data(position.to_string())),
+					chip: Some(UiText::data(badge::chip_text(
+						self,
+						position,
+						item.id,
+						&sel.adjust,
+					))),
 					checked: Some(sel.included),
 					turn: selections::quarter(sel.rotation),
 					name,

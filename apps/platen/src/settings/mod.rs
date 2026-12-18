@@ -8,6 +8,7 @@
 //! values per scanner, [`prefs`] keeps the app's own preferences; [`naming`] is the stub for the live file name. The view
 //! in `view/column.rs` only draws what these say.
 
+pub mod adjust;
 pub mod controls;
 pub mod form;
 pub mod naming;
@@ -20,8 +21,8 @@ pub use form::{
 	AreaField, Form, Format, Notice, SizeChoice, SourceEntry, SourceLabel, Touched, Units,
 };
 
-/// What the Area and Adjustments sections edit. Today there are no selections, so the sections edit the scan area and the
-/// default; WP-PLT-7 and WP-PLT-24 bind them to the active selection through this (`docs/ui.md`, "What a section edits").
+/// What the Area and Adjustments sections edit: the active selection, or the default when none is active (`docs/ui.md`,
+/// "What a section edits"). The scope row and the canvas selection are this one piece of state (PLT-66).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Scope {
 	/// The default every selection follows: nothing is selected.
