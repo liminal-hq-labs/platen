@@ -217,6 +217,8 @@ pub enum Msg {
 	Section(Section),
 	/// Opens a section (and leaves it open when it already is): Ctrl+J for Adjustments.
 	OpenSection(Section),
+	/// The Corrections fold of the Adjustments section was toggled.
+	Corrections,
 	/// A dropdown's list opened or closed.
 	Open(Pick, bool),
 	/// A dropdown's option was chosen.

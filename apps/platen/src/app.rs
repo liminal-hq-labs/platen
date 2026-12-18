@@ -53,6 +53,8 @@ pub struct Platen {
 	pub(crate) view: View,
 	pub(crate) pane: Pane,
 	pub(crate) sections: [bool; 5],
+	/// Whether the Corrections fold is open when the person has chosen; `None` follows the window's height.
+	pub(crate) corrections: Option<bool>,
 	pub(crate) picks: [usize; Pick::COUNT],
 	pub(crate) open_pick: Option<Pick>,
 	pub(crate) open_option: Option<OptionId>,
@@ -131,6 +133,7 @@ impl Platen {
 			view: View::Glass,
 			pane: Pane::Settings,
 			sections: [true, true, false, true, true],
+			corrections: None,
 			picks,
 			open_pick: None,
 			open_option: None,
@@ -503,6 +506,13 @@ impl Platen {
 	/// Whether `section` is open.
 	pub fn is_open(&self, section: Section) -> bool {
 		self.sections[section as usize]
+	}
+
+	/// Whether the Corrections fold of the Adjustments section is open: the person's choice, else open in a window at least
+	/// 800 px high and folded under that (PLT-355).
+	pub fn corrections_open(&self) -> bool {
+		self.corrections
+			.unwrap_or(self.height / self.text_scale() >= layout::CORRECTIONS_OPEN_FROM)
 	}
 
 	/// What the desktop last said about its appearance.
@@ -1167,6 +1177,10 @@ impl App for Platen {
 			Msg::Section(section) => {
 				let open = &mut self.sections[section as usize];
 				*open = !*open;
+				Task::none()
+			}
+			Msg::Corrections => {
+				self.corrections = Some(!self.corrections_open());
 				Task::none()
 			}
 			Msg::OpenSection(section) => {
