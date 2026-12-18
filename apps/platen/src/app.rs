@@ -757,7 +757,12 @@ impl App for Platen {
 			}
 			Msg::Refresh => {
 				self.send(vec![BackendCommand::Discover]);
-				Task::none()
+				// A runner with no appearance event (the headless one) never reached `appearance_changed`, where the
+				// backend normally starts: the first Refresh starts it, and its handoff then searches.
+				match self.factory.take() {
+					Some(factory) => Task::spawn(move |proxy| backend::start(factory, proxy)),
+					None => Task::none(),
+				}
 			}
 			other => {
 				let follows = FormEdit::of(&other);
