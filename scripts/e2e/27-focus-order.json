@@ -666,7 +666,6 @@
 				"sidebar/Button \"Scan\"",
 				"content/TabList \"View\"",
 				"content/Button \"Detect items\"",
-				"content/ComboBox \"Sensitivity\"",
 				"content/Button \"Add item\"",
 				"content/Button \"Duplicate item\"",
 				"content/Button \"Remove item\"",
@@ -677,6 +676,7 @@
 				"content/ComboBox \"Zoom level\"",
 				"content/Button \"Zoom in\"",
 				"content/Button \"Zoom to item\"",
+				"content/Button \"More tools\"",
 				"content/Group \"Preview\"",
 				"content/ComboBox \"Units\"",
 				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
@@ -697,6 +697,7 @@
 				"content/ComboBox \"Units\"",
 				"content/Group \"Preview\"",
 				"content/Group \"Preview\"",
+				"content/Button \"More tools\"",
 				"content/Button \"Zoom to item\"",
 				"content/Button \"Zoom in\"",
 				"content/ComboBox \"Zoom level\"",
@@ -707,7 +708,6 @@
 				"content/Button \"Remove item\"",
 				"content/Button \"Duplicate item\"",
 				"content/Button \"Add item\"",
-				"content/ComboBox \"Sensitivity\"",
 				"content/Button \"Detect items\"",
 				"content/TabList \"View\"",
 				"sidebar/Button \"Scan\"",
@@ -770,7 +770,7 @@
 				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
 				"content/ComboBox \"Units\"",
 				"content/Group \"Preview\"",
-				"content/Button \"Zoom to item\""
+				"content/Button \"More tools\""
 			]
 		},
 		{
