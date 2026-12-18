@@ -363,21 +363,19 @@ impl Platen {
 		self.preview.detect.running = true;
 		let generation = self.preview.detect.generation;
 		let (sensitivity, kind, glass) = (self.sensitivity(), self.form.kind, self.glass_mm());
-		let work = move || {
-			DetectMsg::Done(Box::new(Outcome {
+		if self.detect_held {
+			return Task::none();
+		}
+		// Latest wins: a run still going is dropped, and its answer never arrives (PLT-401). `find` cannot be stopped part
+		// way, so a superseded run finishes on its pool thread and is thrown away.
+		Task::blocking(move |_| {
+			Msg::Detect(DetectMsg::Done(Box::new(Outcome {
 				generation,
 				found: find(&raster, sensitivity, kind, glass),
-			}))
-		};
-		match self.detect_sink.clone() {
-			Some(sink) => {
-				std::thread::spawn(move || sink(work()));
-				Task::none()
-			}
-			None => Task::spawn(move |proxy| {
-				proxy.send(Msg::Detect(work()));
-			}),
-		}
+			})))
+		})
+		.keyed("detect")
+		.label("detect")
 	}
 
 	/// A detection message.
@@ -390,6 +388,8 @@ impl Platen {
 
 	/// The worker's answer: merged into the selections, with the toast and its Undo.
 	fn detected(&mut self, outcome: Outcome) -> Task<Msg> {
+		// A run superseded by another is never delivered (the task is keyed). One whose preview was replaced or reset
+		// meanwhile still arrives, and the generation drops it; that check goes when the preview owns a task group (PLT-401).
 		if outcome.generation != self.preview.detect.generation
 			|| self.preview.phase() != Phase::Done
 		{

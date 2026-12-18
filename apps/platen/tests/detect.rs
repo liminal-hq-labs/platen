@@ -2,31 +2,31 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Detection runs on a worker thread; the test collects its answer from a channel and dispatches it, as the shell's proxy
-//! would. Goldens are in `tests/golden/detect/`. The mock's glass has a tilted blue-and-sand photo (7 degrees), a tilted green
-//! photo (-12 degrees) and a red card.
+//! Detection is a keyed blocking task: the harness runs it to idle after each message, so the answer has been through `update`
+//! when a test looks (PLT-401). Goldens are in `tests/golden/detect/`. The mock's glass has a tilted blue-and-sand photo (7
+//! degrees), a tilted green photo (-12 degrees) and a red card.
 
 mod common;
 
-use std::sync::{Arc, mpsc};
-use std::time::Duration;
-
-use common::{app_with, assert_shown, shown_at};
-use lintel_core::app::App;
+use common::{app_with, assert_shown, send, shown_at};
+use lintel_core::geometry::{Point, Size};
+use lintel_test::Harness;
 use lintel_tokens::ThemeId;
+use lintel_widgets::image_view::MarqueeEvent;
+use lintel_widgets::marquee::{MarqueeId, MarqueeRect};
 use platen_app::Platen;
 use platen_app::history::HistoryMsg;
 use platen_app::msg::{Detail, Msg, Pick};
 use platen_app::preview::detect::DetectMsg;
 use platen_app::preview::{CanvasMsg, Phase};
+use platen_app::render::{AdjustField, AdjustMsg, AdjustTarget};
 use platen_backend::{Backend, BackendEvent, JobKind, MOCK_FLATBED, MockBackend};
 use platen_core::{PageParams, Rect};
 use platen_imaging::detect::tilted_iou;
 
-/// The app on its own (no window), so a test can reach into its model, with the channel its detection answers on.
+/// The app in the headless window, with the harness that runs its tasks.
 struct Rig {
-	app: Platen,
-	answers: mpsc::Receiver<DetectMsg>,
+	ui: Harness<Platen>,
 }
 
 fn mock_scan(app: &Platen) -> (PageParams, Vec<u8>) {
@@ -47,34 +47,33 @@ fn mock_scan(app: &Platen) -> (PageParams, Vec<u8>) {
 	(params, data)
 }
 
+fn window(app: Platen) -> Rig {
+	let ui = shown_at(app, ThemeId::AfterglowDark, "en-CA", 1120.0, 720.0);
+	Rig { ui }
+}
+
 fn bare() -> (Rig, PageParams, Vec<u8>) {
-	let (tx, answers) = mpsc::channel();
-	let app =
-		app_with(MOCK_FLATBED, Detail::Advanced, 720.0).with_detect_sink(Arc::new(move |m| {
-			let _ = tx.send(m);
-		}));
+	let app = app_with(MOCK_FLATBED, Detail::Advanced, 720.0);
 	let (params, data) = mock_scan(&app);
-	(Rig { app, answers }, params, data)
+	(window(app), params, data)
 }
 
 /// The mock's glass previewed, with the detection it starts finished.
 fn rig() -> Rig {
 	let (mut rig, params, data) = bare();
 	rig.play(params, &data);
-	rig.answer();
 	rig
 }
 
-/// The same app in the headless window, for a golden.
-fn shown(rig: Rig) -> lintel_test::Harness<Platen> {
-	let mut ui = shown_at(rig.app, ThemeId::AfterglowDark, "en-CA", 1120.0, 720.0);
-	ui.pump();
-	ui
+/// The same window, for a golden.
+fn shown(rig: Rig) -> Harness<Platen> {
+	rig.ui
 }
 
 impl Rig {
+	/// Sends a message and runs the app's tasks to idle.
 	fn send(&mut self, message: Msg) {
-		let _ = self.app.update(message);
+		send(&mut self.ui, message);
 	}
 
 	/// Plays a whole preview into the app.
@@ -98,22 +97,12 @@ impl Rig {
 		self.send(Msg::Backend(BackendEvent::JobDone { pages: 1 }));
 	}
 
-	/// Delivers the worker's answer.
-	fn answer(&mut self) {
-		let message = self
-			.answers
-			.recv_timeout(Duration::from_secs(20))
-			.expect("detection answered");
-		self.send(Msg::Detect(message));
-	}
-
 	fn run(&mut self) {
 		self.send(Msg::Detect(DetectMsg::Run));
-		self.answer();
 	}
 
 	fn app(&self) -> &Platen {
-		&self.app
+		self.ui.app()
 	}
 
 	fn rects(&self) -> Vec<(Rect, f64)> {
@@ -188,9 +177,8 @@ fn size_other_than_automatic_waits_for_the_button() {
 	// The whole glass (a selection of its own) instead of Automatic.
 	rig.send(Msg::Pick(Pick::Size, 1));
 	rig.play(params, &data);
-	std::thread::sleep(Duration::from_millis(300));
 	assert!(
-		rig.answers.try_recv().is_err(),
+		!rig.app().preview_state().detect_state().running(),
 		"nothing detected by itself"
 	);
 	assert_eq!(rig.rects().len(), 1);
@@ -229,16 +217,13 @@ fn a_hand_made_selection_survives_a_re_detect() {
 fn manual_adjustments_survive_a_re_detect_of_the_same_item() {
 	let mut rig = rig();
 	let id = rig.app().preview_state().selections().items()[1].id;
-	{
-		let item = rig
-			.app
-			.preview_state_mut()
-			.selections_mut()
-			.get_mut(id)
-			.unwrap();
-		item.sel.adjust.manual.brightness = Some(25);
-		item.sel.adjust.auto.enabled = false;
-	}
+	let target = AdjustTarget::Id(id);
+	rig.send(Msg::Adjust(AdjustMsg::Auto { target, on: false }));
+	rig.send(Msg::Adjust(AdjustMsg::Set {
+		target,
+		field: AdjustField::Brightness,
+		value: 25.0,
+	}));
 	rig.run();
 	let state = rig.app().preview_state();
 	assert_eq!(state.selections().len(), 3);
@@ -253,10 +238,50 @@ fn manual_adjustments_survive_a_re_detect_of_the_same_item() {
 }
 
 #[test]
+fn a_stale_detection_answer_never_reaches_the_selections() {
+	let mut rig = rig();
+	let ids = |rig: &Rig| -> Vec<u64> {
+		rig.app()
+			.preview_state()
+			.selections()
+			.items()
+			.iter()
+			.map(|i| i.id)
+			.collect()
+	};
+	let before = ids(&rig);
+	assert_eq!(before.len(), 3);
+	// Detection starts, and before it answers a new preview begins.
+	rig.ui.dispatch(Msg::Detect(DetectMsg::Run));
+	let (page, _) = mock_scan(&app_with(MOCK_FLATBED, Detail::Advanced, 720.0));
+	rig.ui.dispatch(Msg::Backend(BackendEvent::PageStarted {
+		job: JobKind::Preview,
+		page: 0,
+		params: page,
+	}));
+	rig.ui.run_until_idle();
+	assert_eq!(rig.app().preview_state().phase(), Phase::Previewing);
+	assert_eq!(
+		ids(&rig),
+		before,
+		"the old answer was merged into the new preview"
+	);
+}
+
+#[test]
+fn two_runs_in_a_row_leave_one_set_of_selections() {
+	let mut rig = rig();
+	rig.ui.dispatch(Msg::Detect(DetectMsg::Run));
+	rig.ui.dispatch(Msg::Detect(DetectMsg::Run));
+	rig.ui.run_until_idle();
+	assert_eq!(rig.rects().len(), 3);
+	assert!(!rig.app().preview_state().detect_state().running());
+}
+
+#[test]
 fn the_sensitivity_looks_again() {
 	let mut rig = rig();
 	rig.send(Msg::Pick(Pick::Sensitivity, 0));
-	rig.answer();
 	assert_eq!(rig.rects().len(), 3);
 	assert_eq!(
 		rig.app().sensitivity(),
@@ -283,14 +308,16 @@ fn straighten_off_makes_upright_boxes_and_on_brings_the_tilt_back() {
 fn a_moved_proposal_is_the_persons_and_is_not_measured_stale() {
 	let mut rig = rig();
 	let id = rig.app().preview_state().selections().items()[0].id;
-	rig.app
-		.preview_state_mut()
-		.selections_mut()
-		.get_mut(id)
-		.unwrap()
-		.sel
-		.rect
-		.x += 4.0;
+	let sel = rig.app().preview_state().selections().get(id).unwrap().sel;
+	let (cx, cy) = sel.rect.centre();
+	let moved = MarqueeRect {
+		centre: Point::new(cx + 4.0, cy),
+		size: Size::new(sel.rect.w, sel.rect.h),
+		angle: sel.angle_deg,
+	};
+	rig.send(Msg::Canvas(CanvasMsg::Marquee(MarqueeEvent::Changed(
+		vec![(MarqueeId(id), moved)],
+	))));
 	let state = rig.app().preview_state();
 	let sel = state.selections().get(id).unwrap().sel;
 	assert!(state.detect_state().proposal(id, &sel).is_none());
@@ -308,11 +335,7 @@ fn the_glass_with_three_detected_items() {
 /// A glass of two photos that touch edge to edge (PLT-114): detection cannot tell them apart and proposes one rectangle.
 #[test]
 fn touching_photos_come_out_as_one_rectangle() {
-	let (tx, answers) = mpsc::channel();
-	let app =
-		app_with(MOCK_FLATBED, Detail::Advanced, 720.0).with_detect_sink(Arc::new(move |m| {
-			let _ = tx.send(m);
-		}));
+	let app = app_with(MOCK_FLATBED, Detail::Advanced, 720.0);
 	let (params, mut data) = mock_scan(&app);
 	// Wipe the glass to the lid, then lay two photos side by side with no gap.
 	let (w, h) = (params.width as usize, params.height.unwrap() as usize);
@@ -329,9 +352,8 @@ fn touching_photos_come_out_as_one_rectangle() {
 	};
 	paint(100, 250, [60, 90, 150]);
 	paint(250, 400, [150, 100, 60]);
-	let mut rig = Rig { app, answers };
+	let mut rig = window(app);
 	rig.play(params, &data);
-	rig.answer();
 	let found = rig.rects();
 	assert_eq!(
 		found.len(),

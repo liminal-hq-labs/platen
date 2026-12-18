@@ -87,8 +87,7 @@ fn finish(ui: &mut Harness<Platen>, params: PageParams) {
 /// A window whose preview is done, with the mock's photos on the glass.
 fn done(detail: Detail, theme: ThemeId, locale: &str, size: (f64, f64)) -> Harness<Platen> {
 	// Detection is WP-PLT-14's (tests/detect.rs): these pictures keep to the selections the test makes, so its answer is dropped.
-	let source =
-		app_with(MOCK_FLATBED, detail, size.1).with_detect_sink(std::sync::Arc::new(|_| {}));
+	let source = app_with(MOCK_FLATBED, detail, size.1).with_detection_held(true);
 	let (params, data) = mock_scan(&source);
 	let mut ui = shown_at(source, theme, locale, size.0, size.1);
 	page_started(&mut ui, params);
@@ -160,7 +159,8 @@ fn near(a: f64, b: f64, within: f64) {
 
 #[test]
 fn the_picture_fills_in_row_by_row_with_the_scan_line() {
-	let source = app(Detail::Advanced, 720.0);
+	// The finished frame is the one with a detection under way, as before the harness ran tasks to idle.
+	let source = app(Detail::Advanced, 720.0).with_detection_held(true);
 	let (params, data) = mock_scan(&source);
 	let height = params.height.unwrap();
 	let mut ui = shown_at(source, ThemeId::AfterglowDark, "en-CA", 1120.0, 720.0);

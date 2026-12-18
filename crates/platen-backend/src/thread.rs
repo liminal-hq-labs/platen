@@ -114,9 +114,17 @@ pub enum BackendEvent {
 
 /// Where events go. The app implements it over Lintel's `Proxy`; tests use a channel. This crate
 /// does not depend on the UI toolkit.
-pub trait EventSink: Send + 'static {
+pub trait EventSink: Send + Sync + 'static {
 	/// Delivers one event. Must not block for long.
 	fn send(&self, event: BackendEvent);
+
+	/// A command was queued for the worker. A sink that tells a runtime when work is outstanding takes a guard here; the
+	/// default does nothing. Called on the thread that sent the command.
+	fn busy(&self) {}
+
+	/// A command that was counted by [`EventSink::busy`] is finished (every event it made has been sent), or could not be
+	/// queued. Called on the worker's thread.
+	fn idle(&self) {}
 }
 
 impl EventSink for Sender<BackendEvent> {
@@ -129,6 +137,7 @@ impl EventSink for Sender<BackendEvent> {
 pub struct BackendThread {
 	commands: Sender<BackendCommand>,
 	cancel: Arc<AtomicBool>,
+	sink: Arc<dyn EventSink>,
 	handle: Option<JoinHandle<()>>,
 }
 
@@ -138,20 +147,30 @@ impl BackendThread {
 		let (commands, rx) = mpsc::channel();
 		let cancel = Arc::new(AtomicBool::new(false));
 		let flag = Arc::clone(&cancel);
+		let sink: Arc<dyn EventSink> = Arc::new(sink);
+		let worker = Arc::clone(&sink);
 		let handle = std::thread::Builder::new()
 			.name("platen-backend".into())
-			.spawn(move || run(backend, rx, &sink, &flag))
+			.spawn(move || run(backend, rx, worker.as_ref(), &flag))
 			.ok();
 		Self {
 			commands,
 			cancel,
+			sink,
 			handle,
 		}
 	}
 
 	/// Queues a command.
 	pub fn send(&self, command: BackendCommand) {
-		let _ = self.commands.send(command);
+		if matches!(command, BackendCommand::Shutdown) {
+			let _ = self.commands.send(command);
+			return;
+		}
+		self.sink.busy();
+		if self.commands.send(command).is_err() {
+			self.sink.idle();
+		}
 	}
 
 	/// Asks the running (or next) job to stop. It does not wait in the queue behind the job: the
@@ -240,6 +259,7 @@ fn run(
 				}
 			},
 		}
+		sink.idle();
 	}
 }
 

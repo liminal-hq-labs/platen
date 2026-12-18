@@ -73,8 +73,7 @@ struct Live {
 impl Live {
 	fn new(render_frames: bool) -> Live {
 		// Detection is WP-PLT-14's: its answer is dropped, so the selections are the ones the test makes.
-		let source =
-			app_with(MOCK_FLATBED, Detail::Advanced, 720.0).with_detect_sink(Arc::new(|_| {}));
+		let source = app_with(MOCK_FLATBED, Detail::Advanced, 720.0).with_detection_held(true);
 		let (params, data) = mock_scan(&source);
 		let mut ui = Harness::builder()
 			.size(1120.0, 720.0)
@@ -203,7 +202,7 @@ impl Bare {
 	fn new() -> Bare {
 		let (tx, answers) = std::sync::mpsc::channel();
 		let source = app_with(MOCK_FLATBED, Detail::Advanced, 720.0)
-			.with_detect_sink(Arc::new(|_| {}))
+			.with_detection_held(true)
 			.with_render_sink(Arc::new(move |event| {
 				let _ = tx.send(event);
 			}));
@@ -1164,7 +1163,7 @@ fn the_saved_file_equals_the_items_picture_after_one_selections_values_changed()
 	let mut app = Platen::new()
 		.with_date("2026-12-12".to_string())
 		.with_fs(Arc::new(RealFs))
-		.with_detect_sink(Arc::new(|_| {}))
+		.with_detection_held(true)
 		.with_job_sink(Arc::new(move |m| {
 			let _ = jtx.send(m);
 		}))

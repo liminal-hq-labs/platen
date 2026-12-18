@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-34: start-up, the backend stream and detection on tasks (2026-12-18)
+
+**Done.** `Platen::started` starts the backend as a stream of its events plus a blocking start job (PLT-400); the nudge-free start in `appearance_changed` and the start in Refresh are gone. The backend keeps its one thread; its events are a Lintel channel read as a stream, and `EventSink::busy` and `idle` make `run_until_idle` and the drive interface's `settled` exact while it works (PLT-401). A second Refresh while a search runs does nothing (PLT-402). Detection is a keyed blocking task and `with_detect_sink` is replaced by `with_detection_held` (PLT-403). The chooser and Preferences windows use `Task::with_proxy` (PLT-404). `tests/{first_search,detect}.rs` and `tests/common` run through the harness with no sleeps in the code this package owns (PLT-405).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-34/` (README there): the gates, the `thread::sleep` count before and after, and the two moved goldens.
+
+**Not verified.** A real window on a desktop with no settings portal (headless harness and the e2e runner only); a SANE `open` that takes tens of seconds (the Still connecting tick is WP-PLT-35).
+
+**Next.** WP-PLT-35 turns the render worker into keyed jobs and removes the polling in `common::send` and `Rig::settle`; `open_path` in `src/job/mod.rs` goes to `Task::blocking` in WP-PLT-36.
+
 ## WP-PLT-37: the new Lintel title bar and quick actions (2026-12-18)
 
 **Done.** The window follows Lintel's names rule (`instance_title`), the title bar has a strip of New scan, Save, Undo and Redo beside the app menu button, each made from the app menu's row by one table in `src/quick_actions.rs` (PLT-390 to PLT-393). Ctrl+S saves held feeder pages. Workaround PLT-360 (the start-up appearance nudge) is removed and PLT-340 narrowed (PLT-396, PLT-397). The marquee chip is dark, lifted when small, with a muted unticked outline; toasts clear the readout and status bar; the state panel's centring and the footer's key names use Lintel's `Label::align` and `UiText::data_ltr` (PLT-394, PLT-395, PLT-398). Gaps G-PLT-31a to e, G-PLT-S7 and S8 are marked in [lintel-gaps.md](lintel-gaps.md).

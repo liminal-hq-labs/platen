@@ -10,7 +10,7 @@
 
 mod common;
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use common::{app_with, assert_shown};
@@ -73,8 +73,7 @@ impl Live {
 	/// [`Live::new`] in a window `height` high.
 	fn sized(render_frames: bool, height: f64) -> Live {
 		// Detection is WP-PLT-14's: its answer is dropped, so the selections are the ones the test makes.
-		let source =
-			app_with(MOCK_FLATBED, Detail::Advanced, height).with_detect_sink(Arc::new(|_| {}));
+		let source = app_with(MOCK_FLATBED, Detail::Advanced, height).with_detection_held(true);
 		let (params, data) = mock_scan(&source);
 		let mut ui = Harness::builder()
 			.size(1120.0, height)
