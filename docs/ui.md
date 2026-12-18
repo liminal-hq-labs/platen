@@ -759,7 +759,7 @@ Parts: `.label`, `.hint`, `.tooltip`, `.title`, `.body`, `.action`, `.a11y` (a n
 
 ## Preferences
 
-A custom dialog ("Preferences", 560 × 800). Built so far (WP-PLT-25, WP-PLT-27, PLT-151, PLT-156 and PLT-200 to PLT-206): one page with theme (Follow the system, Light, Charcoal, Dark, Afterglow, Classic), the active theme, the colour override (applied or why not, and Reset), default destination folder (`FilePicker`), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
+A custom dialog ("Preferences", 560 × 880). Built so far (WP-PLT-25, WP-PLT-27, PLT-151, PLT-156 and PLT-200 to PLT-206): one page with theme (Follow the system, Light, Charcoal, Dark, Afterglow, Classic), the active theme, the colour override (applied or why not, and Reset), default destination folder (`FilePicker`), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
 
 - **Presets** (built, WP-PLT-20): the first four saved names, read-only, and Manage presets….
 - **General**: theme (System · the ladder · Classic); units (mm · in); start in (Basic · Advanced); ask before quitting during a scan.

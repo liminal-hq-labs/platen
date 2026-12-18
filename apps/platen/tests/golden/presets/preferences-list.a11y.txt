@@ -1,5 +1,5 @@
-Window name="Preferences" focused bounds=(0,0 560x800)
-  Dialog name="Preferences" bounds=(0,0 560x800)
+Window name="Preferences" focused bounds=(0,0 560x880)
+  Dialog name="Preferences" bounds=(0,0 560x880)
     TitleBar bounds=(0,0 560x40)
       Label value="Preferences" bounds=(242,10 75x20)
       Group name="Window controls" bounds=(524,0 28x40)

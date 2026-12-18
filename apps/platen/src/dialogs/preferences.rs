@@ -31,7 +31,7 @@ use crate::settings::{Format, Units};
 use crate::theme::{self, OverrideState, Report, Reset, ThemeChoice};
 
 /// The window's logical size.
-pub const SIZE: (f64, f64) = (560.0, 800.0);
+pub const SIZE: (f64, f64) = (560.0, 880.0);
 
 /// Where the dialog tells the main window what the preferences are now.
 pub type Sink = Arc<dyn Fn(Preferences) + Send + Sync>;
