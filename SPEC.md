@@ -118,7 +118,7 @@ A feeder job scans until the feeder is empty, both sides when asked. Pages can b
 
 ### Searchable PDF, presets (P8)
 
-When Tesseract is installed, PDF can carry an invisible text layer. Named presets hold a set of settings and apply to any scanner as far as it supports them.
+When Tesseract is installed, PDF can carry an invisible text layer. Named presets hold a set of settings and apply to any scanner as far as it supports them: what the scanner lacks is skipped and listed, a number it has only near is moved to the nearest and listed (built, WP-PLT-20). Each scanner remembers its own last settings, and a scanner never used starts from the last settings used on any scanner.
 
 ### Errors
 
@@ -130,7 +130,7 @@ Every failure is shown in plain words with what to do next, never as a raw code;
 - **App id:** `hq.liminal.Platen` (desktop entry, Wayland app id, X11 class).
 - **Backend traits:** `Backend`, `Device`, `ScanStream` in `platen-backend`.
 - **Naming template tokens:** `{date}`, `{time}`, `{n}`, `{i}`, `{scanner}`, `{kind}`, `{dpi}`. The extension is added from the format.
-- **Files:** `$XDG_CONFIG_HOME/platen/settings.toml`, `scanners/<slug>.toml`, `presets/<name>.toml`; `$XDG_CACHE_HOME/platen/` (last previews); `$XDG_STATE_HOME/platen/` (log).
+- **Files:** `$XDG_CONFIG_HOME/platen/settings.toml`, `scanners/<slug>.toml`, `presets/<name>.toml`, `last-used.toml`; `$XDG_CACHE_HOME/platen/` (last previews); `$XDG_STATE_HOME/platen/` (log).
 - **Drive interface (debug builds only):** `cargo build --features drive` registers `platen.state` and commands such as `setting.set`, `preview.start`, `selection.all` and `theme.set` with Lintel's drive protocol; it starts only with `LINTEL_DRIVE=1` and never ships in a release. `.mcp.json` names Lintel's `lintel-mcp`; `docs/e2e.md` lists the replayable scenarios in `scripts/e2e/` and `make e2e` runs them headless on the mock backend, and scenario 11 on SANE's `test` device.
 - **Environment:** `PLATEN_BACKEND`; for tests only, `PLATEN_SANE_TEST=1`, `PLATEN_HW_TEST=1` and `PLATEN_HW_DEVICE`. Lintel's own variables apply (`LINTEL_RENDERER` and others).
 

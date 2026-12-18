@@ -36,7 +36,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 
 | Action | Does |
 |---|---|
-| `platen.state` | Read-only JSON: detail, view, pane, theme, `active_theme` (the theme id showing), `theme_override` (`status`: `none`, `applied`, `rejected`, `reset` or `reset-failed`, and `detail`), layout, the scanner list and state, the preview phase, percent and every selection, and the form's main settings. |
+| `platen.state` | Read-only JSON: `presets` (saved `names`, `selected` position, `applied` name or `photo`, `document`, `last-used`, `changed`, `note`, `deleted`), detail, view, pane, theme, `active_theme` (the theme id showing), `theme_override` (`status`: `none`, `applied`, `rejected`, `reset` or `reset-failed`, and `detail`), layout, the scanner list and state, the preview phase, percent and every selection, and the form's main settings. |
 | `scanner.refresh` | Search again. The first call also starts the backend in a runner with no appearance event (PLT-164), so every scenario begins with it. |
 | `scanner.choose` `{index}` | The Scanner dropdown. |
 | `scanner.retry`, `scanner.chooser`, `scanner.use` `{value}` | Try again; Choose scanner… (opens a window, so nothing in a headless session); the dialog's Use scanner by device id. |
@@ -63,7 +63,8 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 - `session.env` values may contain `{tmp}`, a fresh folder for the run (PLT-178); the scenarios that change settings point `PLATEN_CONFIG_DIR` at it. `{here}` is `scripts/e2e` (PLT-195). Every session starts with `PLATEN_BACKEND=mock` unless `session.env` sets it.
 - `lintel-mcp` only starts programs under `LINTEL_MCP_ROOTS` (`.mcp.json` sets `/home/scott/source`); a binary copied elsewhere needs that variable widened.
 - Wait for the scanner with a `wait_for` on the status line (`Status`, name contains `Ready`), not on the Scanner dropdown's value: the name appears while the scanner is still opening.
-- A batch cannot wait for work that needs the app's event loop, so opening a window (Preferences) and closing it are separate phases.
+- A batch cannot wait for work that needs the app's event loop, so opening a window (Preferences) and closing it are separate phases. Each dialog window opened in a session takes the next number (`window: 2`, then 3, 4…, PLT-309), the runner does not wait for a window that is not there yet, so end the phase that opens one with a settle of a second, and typing into a window is a `keys` step with `window`.
+- A phase with `"restart": true` stops the app and starts it again over the same environment, so a scenario can show what survives a quit (PLT-308).
 
 ## The scenarios
 
@@ -78,7 +79,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `14-theme-override-contrast` | ready | An override that breaks contrast is rejected at start and reported in Preferences, the file untouched. |
 | `15-theme-override-unknown-role` | ready | An unknown role is reported by name; Reset sets the file aside. |
 | `05-detail-and-view` | ready | Basic hides Preset and Bit depth, Advanced shows them; Glass and Items. |
-| `08-choose-each-scanner` | ready | Each of the three scanners chosen: name, state, enabled controls and the scanner's own options in the tree; a setting kept per scanner; the Auto box accepted (`SetAuto`). |
+| `08-choose-each-scanner` | ready | Each of the three scanners chosen: name, state, enabled controls and the scanner's own options in the tree; a setting kept per scanner (a scanner never used starts from the last settings used, PLT-305: the Office takes the Flatbed's 75 dpi as the nearest it has, 100); the Auto box accepted (`SetAuto`). |
 | `09-unplug-and-replug` | ready | Lost mid-use, not responding, replugged; gone from the list, found again; busy then free. The controls that need a scanner are off in each state. |
 | `10-status-bar-spans-480`, `-720`, `-1120` | ready | The status bar's box is the window's full width and 28 px, dark and light. |
 | `11-sane-test-device` | ready | The real libsane, with only SANE's software `test` device enabled (`scripts/e2e/sane-test-config/dll.conf`, `SANE_CONFIG_DIR`, `PLATEN_BACKEND=sane`): both `test:` devices in the list; the column generated from its real options (Source, depth, 1 to 1200 dpi, the test picture list, a switch, a button, a read-only and an inactive option); a preview of the Grid and the Colour pattern; the test options switched on (every option kind, the odd `-42.17 to 32768` range); the feeder; a preview cancelled part-way with slow reads and previewed again; an I/O error from the device shown as Lost and Try again. **Pending for the scan job (WP-PLT-12):** scan the Grid to `{tmp}` and check the file's size, a three-pass colour scan and a hand-scanner page of unknown height (the `pending` note in the file). |
@@ -88,6 +89,9 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `17-scan-equals-preview` | ready | Scan two selections plain, adjust one, scan again: the untouched selection's PNG is byte for byte the same, the other differs and is brighter (decoded here). |
 | `20-items-view` | ready | Three selections drawn; the Items view by a real click on its toggle; clicks on tiles make the selection active (`preview.active`, the form's area); a tick clicked off and Scan writes two files; Rotate on a tile; Enter then Glass zoomed (`preview.canvas.zoom` is `scale`); a double-click does the same; Remove then Undo; Delete. `platen.state` gained `preview.canvas` and each selection's `rotation`. |
 | `18-adjustments-advanced` | ready | Window 1120 by 1300. Two selections; the Brightness slider thumb is dragged by pointer, a Contrast number is typed, the reset glyph, the Auto switch, Before (pressed and released) and Reset all are clicked. Only the active selection's tile changes each time; each reset returns the earlier checksum. Dark and light screenshots. |
+| `24-presets-save-apply` | ready | Photo, 600 dpi, Remove background Strong and Remove dust Low set by clicks (default scope), saved from the Save… window under a name typed in it; settings changed (the dropdown reads "(changed)", Update appears); the preset chosen in the Preset dropdown and the settings return. Dark and light. Then the Save window's duplicate (Replace) and empty-name states and the Manage window's duplicate, delete and Undo. `files` checks the preset files. |
+| `25-presets-skipped-on-other-scanner` | ready | A preset made on Mock Office (feeder, both sides, 600 dpi) by clicks, applied from the dropdown on Mock Flatbed and on Mock Film: `platen.state` `presets.note` equals the exact sentence listing what was skipped, the column and the toast show it; back on the Office its own settings return. |
+| `26-presets-persist-restart` | ready | A preset saved through the window, the app stopped and started again over the same config folder (`restart`), the dropdown lists it, the scanner's own last settings came back, and choosing it applies it. |
 | `19-adjustments-basic-and-scope` | ready | The scope row picks Selection 1, Selection 2 and Default; a default contrast reaches only the selection without its own; Basic and back change no picture and lose no value. Dark and light screenshots. |
 
 Scenarios 02 and 06 remove the three proposals detection makes after their preview (`selection.none`) before they draw their own.

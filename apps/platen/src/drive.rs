@@ -414,6 +414,7 @@ pub fn state(app: &Platen) -> Value {
 		},
 		"render": render_state(app),
 		"adjust": adjust_state(app),
+		"presets": presets_state(app),
 		"settings": {
 			"kind": format!("{:?}", form.kind).to_lowercase(),
 			"mode": format!("{:?}", form.settings.mode).to_lowercase(),
@@ -435,6 +436,29 @@ pub fn state(app: &Platen) -> Value {
 			"template_valid": crate::settings::output::template_problem(form).is_none(),
 		},
 		"job": job_state(app),
+	})
+}
+
+/// The presets: the saved names, which entry is applied, whether the form has moved from it and the note about how it fitted.
+fn presets_state(app: &Platen) -> Value {
+	use crate::presets::Entry;
+	let presets = app.presets();
+	let applied = presets
+		.applied
+		.as_ref()
+		.map(|applied| match &applied.entry {
+			Entry::LastUsed | Entry::Manage => "last-used".to_string(),
+			Entry::Photo => "photo".to_string(),
+			Entry::Document => "document".to_string(),
+			Entry::Named(name) => name.clone(),
+		});
+	json!({
+		"names": presets.names(),
+		"selected": presets.selected(),
+		"applied": applied,
+		"changed": presets.changed(app.form()),
+		"note": presets.note,
+		"deleted": presets.deleted.as_ref().map(|preset| preset.name.clone()),
 	})
 }
 

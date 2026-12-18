@@ -30,6 +30,7 @@ use crate::backend::State;
 use crate::i18n::{Key, keys, t, ui};
 use crate::job::Problem;
 use crate::msg::{Detail, Kind, Msg, NumberField, Pick, Section};
+use crate::presets::PresetMsg;
 use crate::scanner::states;
 use crate::settings::controls::colour_as_dropdown;
 use crate::settings::form::{AreaField, SizeChoice, Units, number_text};
@@ -87,20 +88,47 @@ fn header(app: &Platen) -> Element<Msg> {
 	let mut rows = vec![field(keys::PLATEN_SCANNER_LABEL, scanner)];
 	// The preset row is Advanced only (Basic from P8), and a short window moves it into the app menu.
 	if app.detail == Detail::Advanced && !app.compact() {
-		let preset = row([
+		let mut parts = vec![
 			dropdown(app, Pick::Preset, keys::PLATEN_SCANNER_PRESET_LABEL)
 				.grow(1.0)
 				.min_width(Dim::Px(0.0)),
+		];
+		// Update rewrites the applied preset; it is offered only when there is something to write.
+		if let Some(name) = app.presets.updatable(&app.form) {
+			parts.push(
+				Element::from(
+					Button::new(ui(keys::PLATEN_PRESETS_UPDATE))
+						.accessible_name(t(keys::PLATEN_PRESETS_UPDATE_A11Y).arg("name", name).ui())
+						.on_press(Msg::Preset(PresetMsg::Update)),
+				)
+				.shrink(0.0),
+			);
+		}
+		parts.push(
 			Element::from(
 				Button::new(ui(keys::PLATEN_SCANNER_PRESET_SAVE))
 					.accessible_name(ui(keys::PLATEN_SCANNER_PRESET_SAVE_A11Y))
-					.on_press(Msg::Noop),
+					.on_press(Msg::Preset(PresetMsg::OpenSave)),
 			)
 			.shrink(0.0),
-		])
-		.gap(Space::S2)
-		.align(Align::Center);
+		);
+		let preset = row(parts).gap(Space::S2).align(Align::Center);
 		rows.push(field(keys::PLATEN_SCANNER_PRESET_LABEL, preset));
+		// What applying a preset skipped or changed stays until the next edit.
+		if let Some(note) = &app.presets.note {
+			rows.push(
+				Element::from(
+					Label::new(UiText::data(note.clone()))
+						.style("ui-sm")
+						.tone(LabelTone::Secondary),
+				)
+				.width(Dim::Percent(100.0))
+				.region(Region::new(
+					"preset-note",
+					ui(keys::PLATEN_PRESETS_NOTE_LABEL),
+				)),
+			);
+		}
 	}
 	rows.push(field(
 		keys::PLATEN_SCANNER_DETAIL_LABEL,

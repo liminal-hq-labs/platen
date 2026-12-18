@@ -49,3 +49,13 @@
 "platen.prefs.format.hint" = "The format a scanner starts with. A scanner that has been used keeps its own format."
 # translator: the button that closes the Preferences window; every change has already been applied. Not "Close", which names the title bar's own button.
 "platen.prefs.done" = "Done"
+# translator: the heading of the group listing the saved presets.
+"platen.prefs.section.presets" = "Presets"
+# translator: shown under the Presets heading when there are none.
+"platen.prefs.presets.empty" = "No saved presets yet. Use Save… beside the Preset list in the settings column."
+# translator: the line after the first few presets; {count} is how many more there are.
+"platen.prefs.presets.more" = "and {count} more"
+# translator: the button that opens the Manage presets window.
+"platen.prefs.presets.manage" = "Manage presets…"
+# translator: the accessible name of the list of saved presets.
+"platen.prefs.presets.list" = "Saved presets"

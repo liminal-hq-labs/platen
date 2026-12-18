@@ -63,6 +63,8 @@ pub struct Platen {
 	/// The colour override from `theme-override.toml` and what became of it (WP-PLT-27).
 	pub(crate) over: theme::OverrideState,
 	pub(crate) prefs: Preferences,
+	/// The saved presets, which one is applied and how it fitted (WP-PLT-20).
+	pub(crate) presets: crate::presets::PresetState,
 	pub(crate) shell: Arc<OnceLock<Arc<ShellProxy>>>,
 	pub(crate) appearance: Appearance,
 	pub(crate) preview: PreviewState,
@@ -77,7 +79,7 @@ pub struct Platen {
 	pub(crate) snapshot: chooser::Shared,
 	mock: Option<MockControl>,
 	factory: Option<Factory>,
-	config_dir: Option<PathBuf>,
+	pub(crate) config_dir: Option<PathBuf>,
 	/// `auto` found no libsane and the scanners are the mock's, so the status bar says so (PLT-190).
 	pub(crate) demo: bool,
 	/// How many more times a reload may send saved option values to the scanner (PLT-193).
@@ -134,6 +136,7 @@ impl Platen {
 			choice: ThemeChoice::System,
 			over: theme::OverrideState::default(),
 			prefs: Preferences::default(),
+			presets: crate::presets::PresetState::default(),
 			shell: Arc::new(OnceLock::new()),
 			appearance: Appearance::default(),
 			preview: PreviewState::default(),
@@ -197,6 +200,7 @@ impl Platen {
 		prefs.apply(&mut self.form);
 		self.prefs = prefs;
 		self.config_dir = Some(dir);
+		self.load_presets();
 		self
 	}
 
@@ -412,7 +416,8 @@ impl Platen {
 			Pick::Compression => form.compression,
 			Pick::Digits => form.digits - 2,
 			Pick::Recent => form.recent_index(),
-			Pick::Preset | Pick::Sensitivity | Pick::Zoom => self.picks[pick as usize],
+			Pick::Preset => self.presets.selected(),
+			Pick::Sensitivity | Pick::Zoom => self.picks[pick as usize],
 			Pick::More => 0,
 			Pick::Scope => match self.scope() {
 				Scope::Default => 0,
@@ -599,6 +604,7 @@ impl Platen {
 			return Task::none();
 		};
 		let prefs = self.prefs.clone();
+		let names = self.presets.names();
 		let (over, scheme) = (self.over.clone(), self.appearance.scheme);
 		Task::spawn(move |proxy| {
 			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
@@ -608,11 +614,16 @@ impl Platen {
 			// Every change goes to the main window as it happens; closing says nothing more.
 			let slot = AnswerSlot::new(|_: DialogAnswer| {});
 			let reset_proxy = proxy.clone();
+			let manage_proxy = proxy.clone();
 			let sink: crate::dialogs::preferences::Sink = Arc::new(move |prefs| {
 				proxy.send(Msg::Prefs(prefs));
 			});
 			let reset: crate::dialogs::preferences::ResetSink = Arc::new(move |outcome| {
 				reset_proxy.send(Msg::OverrideReset(outcome));
+			});
+			let manage_proxy = manage_proxy;
+			let manage: crate::dialogs::preferences::ManageSink = Arc::new(move || {
+				manage_proxy.send(Msg::Preset(crate::presets::PresetMsg::OpenManage));
 			});
 			open(
 				&shell,
@@ -624,13 +635,14 @@ impl Platen {
 				move |_slot| {
 					PreferencesDialog::new(prefs, crate::view::STYLE, sink)
 						.with_override(over, scheme, reset)
+						.with_presets(names, manage)
 				},
 			);
 		})
 	}
 
 	/// Writes the open scanner's settings. A failure is not fatal: the values stay in the window.
-	fn save(&mut self) {
+	pub(crate) fn save(&mut self) {
 		// The form belongs to the open scanner only while it is ready: between choosing another and its opening the form
 		// still holds the old one's values, which must not land in the new one's file.
 		if self.form.caps.is_none() || self.state != State::Ready {
@@ -641,6 +653,7 @@ impl Platen {
 		{
 			self.form.notice = Some(Notice::Problem);
 		}
+		self.save_last_used();
 	}
 
 	// ----- The scanner -------------------------------------------------------------------------------------------
@@ -753,6 +766,8 @@ impl Platen {
 			self.opened_id = id;
 		}
 		self.form.notice = None;
+		self.presets.applied = None;
+		self.presets.note = None;
 		self.form.open(caps);
 		if let Some(path) = self.settings_path() {
 			match persist::load(&path) {
@@ -761,7 +776,7 @@ impl Platen {
 						self.form.notice = Some(Notice::SavedAdjusted);
 					}
 				}
-				Err(Problem::Missing) => {}
+				Err(Problem::Missing) => self.start_from_last_used(),
 				Err(Problem::SetAside(_)) => self.form.notice = Some(Notice::SavedNotRead),
 				Err(Problem::Io(_)) => self.form.notice = Some(Notice::Problem),
 			}
@@ -962,7 +977,8 @@ impl Platen {
 				}
 			}
 			Pick::Zoom => self.zoom_pick(index),
-			Pick::Preset | Pick::Sensitivity => self.picks[pick as usize] = index,
+			Pick::Preset => return self.preset_pick(index),
+			Pick::Sensitivity => self.picks[pick as usize] = index,
 			Pick::Scope => self.activate_scope(index.checked_sub(1)),
 			Pick::More => return self.more_command(index),
 			Pick::Sharpen
@@ -1030,8 +1046,10 @@ impl App for Platen {
 		let before = (self.state, self.scanner_name());
 		let scope_before = self.scope();
 		let edits = is_edit(&message);
+		let defaults_before = self.form.settings.adjust_defaults;
 		if edits {
 			self.form.notice = None;
+			self.presets.note = None;
 		}
 		let task = match message {
 			Msg::Noop => Task::none(),
@@ -1091,6 +1109,7 @@ impl App for Platen {
 				self.theme_task()
 			}
 			Msg::Preferences => self.open_preferences(),
+			Msg::Preset(message) => self.preset_update(message),
 			Msg::Prefs(prefs) => {
 				let theme_changed = prefs.theme != self.choice;
 				self.choice = prefs.theme;
@@ -1193,7 +1212,7 @@ impl App for Platen {
 				task
 			}
 		};
-		if edits {
+		if edits || self.form.settings.adjust_defaults != defaults_before {
 			self.save();
 		}
 		self.open_adjustments_once();

@@ -1,0 +1,603 @@
+{
+	"scenario": "25-presets-skipped-on-other-scanner",
+	"description": "A preset made on the Office scanner (feeder, both sides, 600 dpi) by real clicks is applied, from the Preset dropdown, on the Flatbed and on Film: each says exactly which settings it lacks and what it applied, in the column and in a toast. Going back to the Office restores its own last settings (per-scanner profile). Dark and light.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			900
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "dark"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Scanner"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Platen Mock Office"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Platen Mock Office \u00b7 Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Source"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Document feeder"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Switch",
+							"name": "Scan both sides"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Resolution"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "600 dpi"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "office"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-01-office-feeder-both-sides-600"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Save preset"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Save preset",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 8000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Name",
+							"window": 2
+						}
+					}
+				},
+				{
+					"keys": {
+						"action": "type",
+						"text": "Office pages",
+						"window": 2
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Save",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "office-saved"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-02-saved-on-office"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Scanner"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Platen Mock Flatbed"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Platen Mock Flatbed \u00b7 Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "flatbed-before"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-03-flatbed-before"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Preset"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-04-dropdown-lists-office-pages"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Office pages"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "flatbed-after"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-05-skipped-note-on-flatbed"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "light"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "light-06-skipped-note-on-flatbed"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Scanner"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Platen Mock Film"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Platen Mock Film \u00b7 Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Preset"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Office pages"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "film-after"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "light-07-skipped-note-on-film"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Scanner"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Platen Mock Office"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Platen Mock Office \u00b7 Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "office-again"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "light-08-office-restores-its-own"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "office",
+			"path": "settings.duplex",
+			"equals": true
+		},
+		{
+			"as": "office",
+			"path": "settings.resolution",
+			"equals": 600
+		},
+		{
+			"as": "office-saved",
+			"path": "presets.applied",
+			"equals": "Office pages"
+		},
+		{
+			"as": "flatbed-before",
+			"path": "settings.duplex",
+			"equals": false
+		},
+		{
+			"as": "flatbed-after",
+			"path": "presets.note",
+			"equals": "Applied 'Office pages'. Skipped: Source: Document feeder (not available on this scanner); Scan both sides (not available on this scanner)."
+		},
+		{
+			"as": "flatbed-after",
+			"path": "settings.resolution",
+			"equals": 600
+		},
+		{
+			"as": "flatbed-after",
+			"path": "settings.duplex",
+			"equals": false
+		},
+		{
+			"as": "flatbed-after",
+			"path": "presets.applied",
+			"equals": "Office pages"
+		},
+		{
+			"as": "film-after",
+			"path": "presets.note",
+			"equals": "Applied 'Office pages'. Skipped: Source: Document feeder (not available on this scanner); Scan both sides (not available on this scanner)."
+		},
+		{
+			"as": "office-again",
+			"path": "settings.duplex",
+			"equals": true
+		},
+		{
+			"as": "office-again",
+			"path": "settings.resolution",
+			"equals": 600
+		}
+	]
+}

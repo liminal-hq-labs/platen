@@ -31,7 +31,7 @@ use crate::settings::{Format, Units};
 use crate::theme::{self, OverrideState, Report, Reset, ThemeChoice};
 
 /// The window's logical size.
-pub const SIZE: (f64, f64) = (560.0, 800.0);
+pub const SIZE: (f64, f64) = (560.0, 880.0);
 
 /// Where the dialog tells the main window what the preferences are now.
 pub type Sink = Arc<dyn Fn(Preferences) + Send + Sync>;
@@ -39,9 +39,14 @@ pub type Sink = Arc<dyn Fn(Preferences) + Send + Sync>;
 /// Where the dialog tells the main window that Reset renamed the override file (or could not).
 pub type ResetSink = Arc<dyn Fn(Reset) + Send + Sync>;
 
+/// Where the dialog asks the main window to open Manage presets.
+pub type ManageSink = Arc<dyn Fn() + Send + Sync>;
+
 /// A message to the dialog.
 #[derive(Clone, Debug)]
 pub enum Msg {
+	/// The Manage presets… button.
+	ManagePresets,
 	/// A theme, by position in [`ThemeChoice::ALL`].
 	Theme(usize),
 	/// A unit, by position.
@@ -71,6 +76,9 @@ pub struct PreferencesDialog {
 	over: OverrideState,
 	scheme: Option<lintel_tokens::Scheme>,
 	reset_sink: Option<ResetSink>,
+	/// The saved presets' names, read-only here (WP-PLT-20), and where Manage presets… goes.
+	presets: Vec<String>,
+	manage: Option<ManageSink>,
 }
 
 impl PreferencesDialog {
@@ -85,7 +93,17 @@ impl PreferencesDialog {
 			over: OverrideState::default(),
 			scheme: None,
 			reset_sink: None,
+			presets: Vec::new(),
+			manage: None,
 		}
+	}
+
+	/// The dialog also lists the saved presets and offers Manage presets…, which tells `manage`.
+	#[must_use]
+	pub fn with_presets(mut self, names: Vec<String>, manage: ManageSink) -> PreferencesDialog {
+		self.presets = names;
+		self.manage = Some(manage);
+		self
 	}
 
 	/// The dialog also shows the colour override (`state`, with the desktop's `scheme`) and tells `reset` when Reset renamed
@@ -185,6 +203,7 @@ impl PreferencesDialog {
 			units,
 			hint(keys::PLATEN_PREFS_UNITS_HINT),
 		]);
+		body.extend(self.presets_block());
 		column(body)
 			.gap(Space::S2)
 			.align(Align::Stretch)
@@ -194,6 +213,49 @@ impl PreferencesDialog {
 }
 
 impl PreferencesDialog {
+	/// The Presets group: the saved names (the first few) and the button that manages them.
+	fn presets_block(&self) -> Vec<Element<Msg>> {
+		const SHOWN: usize = 4;
+		let mut out = vec![heading(keys::PLATEN_PREFS_SECTION_PRESETS)];
+		if self.presets.is_empty() {
+			out.push(hint(keys::PLATEN_PREFS_PRESETS_EMPTY));
+		} else {
+			let mut lines: Vec<Element<Msg>> = self
+				.presets
+				.iter()
+				.take(SHOWN)
+				.map(|name| line(UiText::data(name.clone()), LabelTone::Secondary))
+				.collect();
+			if self.presets.len() > SHOWN {
+				lines.push(line(
+					t(keys::PLATEN_PREFS_PRESETS_MORE)
+						.arg("count", self.presets.len() - SHOWN)
+						.ui(),
+					LabelTone::Muted,
+				));
+			}
+			out.push(
+				column(lines)
+					.gap(Space::S1)
+					.align(Align::Stretch)
+					.width(Dim::Percent(100.0))
+					.region(
+						lintel_core::region::Region::new(
+							"presets",
+							ui(keys::PLATEN_PREFS_PRESETS_LIST),
+						)
+						.landmark(lintel_core::region::Landmark::Region),
+					),
+			);
+		}
+		if self.manage.is_some() {
+			out.push(Element::from(
+				Button::new(ui(keys::PLATEN_PREFS_PRESETS_MANAGE)).on_press(Msg::ManagePresets),
+			));
+		}
+		out
+	}
+
 	/// The colour override's heading, its status line and the Reset button.
 	fn override_block(&self, showing: lintel_tokens::ThemeId) -> Vec<Element<Msg>> {
 		let mut out = vec![heading(keys::PLATEN_PREFS_OVERRIDE_HEADING)];
@@ -315,6 +377,11 @@ impl App for PreferencesDialog {
 
 	fn update(&mut self, message: Msg) -> Task<Msg> {
 		match message {
+			Msg::ManagePresets => {
+				if let Some(manage) = &self.manage {
+					manage();
+				}
+			}
 			Msg::Theme(index) => {
 				self.prefs.theme = ThemeChoice::from_index(index);
 				self.changed();

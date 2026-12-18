@@ -285,9 +285,12 @@ fn values_persist_per_scanner_and_round_trip() {
 		form.option_value(&OptionId::from("film-type")),
 		Some(OptionValue::Text("Slide".into()))
 	);
-	// Another scanner is not touched by it.
+	// Another scanner has no file of its own, so it starts from the last settings used on any scanner (PLT-305) and takes
+	// none of the Film scanner's own device options.
 	let other = app_in(&dir, MOCK_FLATBED);
-	assert_eq!(other.form().template, "scan_{date}_{n}");
+	assert_eq!(other.form().template, "film_{n}");
+	assert_eq!(other.form().format, Format::Tiff);
+	assert_eq!(other.form().option_value(&id), None);
 	let _ = std::fs::remove_dir_all(&dir);
 }
 

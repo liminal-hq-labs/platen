@@ -484,7 +484,7 @@
 		{
 			"as": "office",
 			"path": "settings.resolution",
-			"min": 150
+			"equals": 100
 		},
 		{
 			"as": "film",

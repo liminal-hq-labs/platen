@@ -290,7 +290,8 @@ Files live under `$XDG_CONFIG_HOME/platen/` (else `~/.config/platen/`), written 
 |---|---|
 | `settings.toml` | Window size and split position, Basic or Advanced, theme choice, units, default destination, naming template, counter, format and format options, "open folder after scan", last device |
 | `scanners/<slug>.toml` | Per-scanner state: last source, mode, resolution, area, the default adjustments, device option values, and named presets. `<slug>` is the backend id plus a hash of the device's stable identity (model and serial or address), never the raw SANE device string, which can change between runs |
-| `presets/<name>.toml` | Device-independent presets (P8): mode, resolution, adjustments, output |
+| `presets/<name>.toml` | Device-independent presets (P8, built): `version`, `name`, a note of the scanner it was made on, kind, source, colour, depth, resolution, size, format, template, default adjustments, destination if asked (PLT-300 to PLT-302). The file name is made from the name; the name inside decides |
+| `last-used.toml` | The settings last used on any scanner, in the shape of a preset: what a scanner with no file of its own starts from (PLT-305) |
 
 A value saved for one scanner is applied to another only through the capability model: each setting is re-validated against what the new device reports and falls back to that device's default when it does not fit. Unknown keys are kept on rewrite so a newer build's file survives an older one. A file that fails to parse is renamed to `*.bad` and defaults are used, with a toast that says so.
 
