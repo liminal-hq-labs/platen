@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use platen_backend::{
 	BackendCommand, BackendEvent, BackendThread, Fault, JobKind, MOCK_FILM, MOCK_FLATBED,
-	MOCK_OFFICE, MockBackend, MockOptions, ROWS_PER_SECOND, ScanJob,
+	MOCK_OFFICE, MockBackend, MockControl, MockOptions, ROWS_PER_SECOND, ScanJob,
 };
 use platen_core::{
 	Capabilities, OptionId, OptionKind, OptionValue, ScanError, ScanRequest, ScanSettings,
@@ -618,4 +618,72 @@ fn set_auto_goes_through_the_thread_and_capabilities_are_read_again() {
 		OptionValue::Bool(true),
 	));
 	assert!(matches!(r.next(), BackendEvent::OptionSet { .. }));
+}
+
+fn pages_done(events: &[BackendEvent]) -> usize {
+	events
+		.iter()
+		.filter(|e| matches!(e, BackendEvent::PageDone { .. }))
+		.count()
+}
+
+#[test]
+fn a_jam_asked_of_the_control_stops_the_job_and_clears() {
+	let control = MockControl::new();
+	let r = rig(MockBackend::new().with_control(control.clone()));
+	let caps = r.open(MOCK_OFFICE);
+	let caps = r.select(&caps, SourceKind::Feeder);
+	let job = || {
+		BackendCommand::Scan(ScanJob {
+			passes: vec![request(&caps, SourceKind::Feeder, false, Some(100))],
+		})
+	};
+	control.load_feeder(MOCK_OFFICE, 6);
+	control.jam_after(MOCK_OFFICE, 2);
+	r.thread.send(job());
+	let events = r.finish();
+	assert_eq!(pages_done(&events), 2);
+	assert_eq!(
+		events.last(),
+		Some(&BackendEvent::Failed(ScanError::FeederJam))
+	);
+	// Still jammed on a second try, with no page read.
+	r.thread.send(job());
+	let again = r.finish();
+	assert_eq!(pages_done(&again), 0);
+	assert_eq!(
+		again.last(),
+		Some(&BackendEvent::Failed(ScanError::FeederJam))
+	);
+	// Cleared: the four sheets that are left come out.
+	control.clear_jam(MOCK_OFFICE);
+	r.thread.send(job());
+	let rest = r.finish();
+	assert_eq!(pages_done(&rest), 4);
+	assert!(matches!(
+		rest.last(),
+		Some(BackendEvent::JobDone { pages: 4 })
+	));
+}
+
+#[test]
+fn loading_the_feeder_through_the_control_sets_how_many_sheets_come_out() {
+	let control = MockControl::new();
+	let r = rig(MockBackend::new().with_control(control.clone()));
+	let caps = r.open(MOCK_OFFICE);
+	let caps = r.select(&caps, SourceKind::FeederDuplex);
+	let job = || {
+		BackendCommand::Scan(ScanJob {
+			passes: vec![request(&caps, SourceKind::FeederDuplex, false, Some(100))],
+		})
+	};
+	control.load_feeder(MOCK_OFFICE, 2);
+	r.thread.send(job());
+	assert_eq!(pages_done(&r.finish()), 4, "two sheets, both sides");
+	control.load_feeder(MOCK_OFFICE, 0);
+	r.thread.send(job());
+	assert_eq!(
+		r.finish().last(),
+		Some(&BackendEvent::Failed(ScanError::FeederEmpty))
+	);
 }

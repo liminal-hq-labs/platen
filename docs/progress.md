@@ -14,6 +14,18 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** Basic detail still hides the Preset row (ui.md H2 "B from P8"): the owner's call whether Basic shows it.
 
+## WP-PLT-17: feeder, duplex and the page strip (2026-12-18)
+
+**Done.** A feeder source scans until it is empty, both sides when asked, each page through the same `render` as a flatbed item. The settings show Source, Scan both sides, Skip blank pages (Advanced) and Pages (one file or one a page) only when the device reports them, and the Area section is hidden for a feeder. The page strip (`TileGrid` `Strip`) shows a thumbnail, page number, side, tick, Rotate, Remove and drag to reorder; the all-in-one file is written when the person chooses Save (PLT-280). The jam dialog offers Continue, Save what is scanned and Discard. The empty feeder is a warning toast.
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-17/` (README there). Scenarios 21-feeder-scan-until-empty, 22-feeder-duplex-and-reorder (a real drag; the PDF's pages decoded and compared) and 23-feeder-jam (the real dialog window); `tests/feeder.rs`, `tests/feeder_screens.rs` and goldens under `tests/golden/feeder/`.
+
+**Found.** A cancel on "Scanning page 2" dropped the page before it (rendering was cancelled with the job); the status bar kept saying "Scanning page 3" under a jam. Both fixed. The strip layout clips a detail line at its tile height (a gutter is added). A jam dialog already open keeps the theme it opened in. Dialog windows get a new id each time (2, 3, 4...).
+
+**Not verified.** A real feeder or a real jam; very long feeds (a hundred pages) in memory; the strip with a screen reader; the dialog on Wayland.
+
+**Next.** WP-PLT-20 (presets) records the feeder settings.
+
 ## WP-PLT-8: Items view on the tile grid (2026-12-18)
 
 **Done.** The Items view is Lintel's `TileGrid`: one tile per selection with the render worker's adjusted Items picture, caption "Item n", the output size in millimetres, a tick (the scan tick), Rotate and Remove buttons, and the adjustment badge slot (`adjustment_badge`, empty until WP-PLT-24). A click selects and activates, Space or a click on the tick flips the tick, Enter or a double-click opens Glass fitted to the selection, Delete and Remove take it away with the Undo toast. Not reorderable (PLT-263). `tests/items.rs` and scenario `20-items-view`.

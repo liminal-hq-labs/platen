@@ -155,7 +155,7 @@ The same behaviour with fewer controls: J0, the scope row (J16, J17, J18), Auto 
 | O1 | Format | `Dropdown` | Photo: JPEG. Document: PDF | B | JPEG · PNG · TIFF · PDF (P4) · "PDF, searchable" (P8, shown only when OCR is available). A format that cannot hold the current depth or mode is disabled with the reason |
 | O2 | Quality | `Slider` 1 to 100 with a `NumberField` | 90 | B, JPEG and PDF with JPEG pages | Hint with the estimated size |
 | O3 | Compression | `Dropdown` | TIFF: LZW. PNG: Balanced. PDF: Automatic | A | TIFF: None · LZW · Deflate · PackBits. PNG: Fast · Balanced · Smallest. PDF: Automatic (JPEG for colour and grey, lossless for black and white) · JPEG · Lossless |
-| O4 | Pages | `radio` group: One file per item · All in one file | PDF: all in one file. Others: one file per item | B, when the format can hold several pages (PDF, TIFF) and the job can have more than one output | P7 |
+| O4 | Pages | `radio` group: One file per item · All in one file | PDF: all in one file. Others: one file per item | B, when the format can hold several pages (PDF, TIFF) and the job can have more than one output (a feeder) | P7 (PLT-282) |
 | O5 | Embed colour profile | `switch` | Off | A | sRGB tag in P6; a device profile is a later phase |
 | O6 | Language of the text | `Dropdown` of installed OCR languages | The locale's, if installed | B, searchable PDF only | P8 |
 | O7 | File name | `TextField` holding the template, with an "Insert" `Button` that opens a `context_menu` of tokens | `scan_{date}_{n}` | B | See "Naming". An invalid template marks the field invalid and says why under it |
@@ -325,7 +325,7 @@ Scan applies, to each selection, the same pipeline with the same values that the
 3. **Progress** is in the action footer and, in short, in the status bar. For several items: the bar covers the whole job; the line names the item. Each finished output appears as a tile in a results strip that slides over the bottom of the preview: thumbnail, file name, and Open and Show in folder buttons.
 4. **Cancel** (the button or Escape) asks nothing when no file has been written yet. When some outputs are already saved, they are kept and the toast says "Scan cancelled. 1 of 3 files were saved." Cancel never deletes a finished file.
 5. **Done.** A success toast: "Saved 3 files to Scans" with the actions Open folder and (for one file) Open. The counter advances. If "Open folder after scanning" is on, the folder opens through the desktop's file manager. The preview and selections stay, so the next scan of the same layout is one press.
-6. **Feeder.** Scan runs until the feeder is empty. Each page appears in the results strip. At the end, with "All in one file", the file is written once; cancelling mid-job offers "Save the 4 pages scanned" or "Discard".
+6. **Feeder.** Scan runs until the feeder is empty. Each page appears in the results strip. With "All in one file" the pages gather in the page strip and the file is written when the person chooses Save (PLT-280); a cancel or the jam dialog's Save keeps the pages for the same choice. One file a page writes as it goes and has no strip. Straighten is not applied to feeder pages (PLT-286).
 
 Budgets: a click on Preview or Scan changes the footer within 100 ms; cancel returns to idle within 2 s on the mock backend; dragging a handle redraws within 16 ms at 1120 × 720 on the CPU renderer; an adjustment shows on a typical selection within 50 ms ("Live adjustments").
 

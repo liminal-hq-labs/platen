@@ -1,0 +1,476 @@
+{
+	"scenario": "21-feeder-scan-until-empty",
+	"description": "Choose the mock Office, pick the document feeder with real clicks, scan five sheets until the feeder is empty (one PNG a page), see the feeder-empty toast on an empty feeder, and cancel in the middle of a thirty-sheet feed (the pages already written stay).",
+	"status": "ready",
+	"timeout_ms": 300000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12",
+			"PLATEN_MOCK_SLOW_MS": "2"
+		}
+	},
+	"setup": {
+		"mkdir": [
+			"{tmp}/empty",
+			"{tmp}/five",
+			"{tmp}/cancelled"
+		]
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Ready",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.choose",
+				"params": {
+					"index": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Platen Mock Office",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "detail.set",
+				"params": {
+					"value": "advanced"
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "ComboBox",
+					"name": "Source",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "ListBoxOption",
+					"name": "Document feeder",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "colour",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "one_file",
+					"value": "false"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "chosen"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "01-feeder-settings-dark"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/empty"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "mock.load",
+				"params": {
+					"value": "office",
+					"count": 0
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Scan",
+					"match": "exact",
+					"nth": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "The feeder is empty.",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 15000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "empty"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "02-feeder-empty-toast"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/five"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "mock.load",
+				"params": {
+					"value": "office",
+					"count": 5
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Scan",
+					"match": "exact",
+					"nth": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 5 files",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 60000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "five"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03-five-pages-scanned"
+			}
+		},
+		{
+			"call": {
+				"name": "theme.set",
+				"params": {
+					"value": "light"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03b-five-pages-light"
+			}
+		},
+		{
+			"call": {
+				"name": "theme.set",
+				"params": {
+					"value": "dark"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/cancelled"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "mock.load",
+				"params": {
+					"value": "office",
+					"count": 30
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Scan",
+					"match": "exact",
+					"nth": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning page 2",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "04-scanning-page-n"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Cancel",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "cancelled"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "05-cancelled-keeps-pages"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "empty",
+			"path": "job.stage",
+			"equals": "idle"
+		},
+		{
+			"as": "five",
+			"path": "job.last.saved",
+			"equals": 5
+		},
+		{
+			"as": "cancelled",
+			"path": "job.stage",
+			"equals": "idle"
+		},
+		{
+			"as": "cancelled",
+			"path": "job.last.saved",
+			"min": 1,
+			"max": 29
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/empty/*",
+			"count": 0
+		},
+		{
+			"glob": "{tmp}/five/*.png",
+			"count": 5,
+			"magic": "PNG",
+			"min_size": [
+				800,
+				1000
+			]
+		},
+		{
+			"glob": "{tmp}/cancelled/*.png",
+			"min_count": 1,
+			"max_count": 29,
+			"magic": "PNG"
+		}
+	]
+}

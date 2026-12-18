@@ -37,12 +37,22 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 	let preview = tooltip(
 		Element::from(Button::new(ui(keys::PLATEN_JOB_PREVIEW)).on_press(Msg::Preview))
 			.width(Dim::Percent(100.0))
-			.disabled(!ready),
-		TooltipContent::new(ui(keys::PLATEN_JOB_PREVIEW))
-			.shortcut(UiText::data(preview_key().label())),
+			.disabled(!ready || app.form.feeder()),
+		{
+			let content = TooltipContent::new(ui(keys::PLATEN_JOB_PREVIEW))
+				.shortcut(UiText::data(preview_key().label()));
+			if app.form.feeder() {
+				content.reason(ui(keys::PLATEN_JOB_FEEDER_NO_PREVIEW))
+			} else {
+				content
+			}
+		},
 	);
 	// Scan is off while the template is invalid, and says why (ui.md, "Naming").
-	let why_not = super::column::template_error(app);
+	let mut why_not = super::column::template_error(app);
+	if why_not.is_none() && app.pages_waiting() {
+		why_not = Some(ui(keys::PLATEN_JOB_FEEDER_SAVE_FIRST));
+	}
 	let mut scan_tip =
 		TooltipContent::new(ui(keys::PLATEN_JOB_SCAN)).shortcut(UiText::data(scan_key().label()));
 	if let Some(why) = why_not.clone() {
@@ -145,7 +155,8 @@ fn scanning(app: &Platen) -> Element<Msg> {
 	let job = &app.job;
 	let cancelling = job.stage == crate::job::Stage::Cancelling;
 	let name = ui(keys::PLATEN_JOB_SCAN_PROGRESS_NAME);
-	let bar = if cancelling {
+	// A feeder does not know how many pages there are, so its bar has no end to fill towards.
+	let bar = if cancelling || job.feeder.is_some() {
 		ProgressBar::indeterminate(name).clocked()
 	} else {
 		ProgressBar::determinate(name, job.fraction())
@@ -185,6 +196,17 @@ fn scanning(app: &Platen) -> Element<Msg> {
 pub fn status_line(app: &Platen) -> UiText {
 	use crate::job::Stage;
 	let job = &app.job;
+	if let Some(feeder) = &job.feeder
+		&& matches!(job.stage, Stage::Scanning | Stage::Jammed)
+	{
+		return if job.stage == Stage::Jammed {
+			ui(keys::PLATEN_JOB_FEEDER_JAMMED)
+		} else {
+			t(keys::PLATEN_JOB_FEEDER_SCANNING)
+				.arg("page", feeder.started.max(1))
+				.ui()
+		};
+	}
 	match job.stage {
 		Stage::Cancelling => ui(keys::PLATEN_JOB_CANCELLING),
 		Stage::Saving => t(keys::PLATEN_JOB_SAVING_ITEM)

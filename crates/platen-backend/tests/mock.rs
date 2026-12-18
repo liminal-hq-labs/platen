@@ -200,3 +200,39 @@ fn an_unplugged_scanner_is_gone_from_discovery_and_fails_calls_until_plugged_in(
 	control.set_busy(MOCK_FILM, false);
 	assert!(backend.open(&MOCK_FILM.into()).is_ok());
 }
+
+#[test]
+fn the_backs_of_duplex_sheets_can_be_made_blank() {
+	use platen_backend::{MOCK_OFFICE, MockControl};
+	use platen_core::{OptionId, OptionValue, SourceKind, ids};
+	let control = MockControl::new();
+	control.set_blank_backs(MOCK_OFFICE, true);
+	let mut backend = MockBackend::new().with_control(control.clone());
+	let mut dev = backend.open(&MOCK_OFFICE.into()).unwrap();
+	dev.set(
+		&OptionId::from(ids::SOURCE),
+		OptionValue::Text("ADF Duplex".into()),
+	)
+	.unwrap();
+	let caps = dev.capabilities().unwrap().normalised();
+	assert_eq!(caps.current().kind, SourceKind::FeederDuplex);
+	let mut s = ScanSettings::defaults_for(&caps);
+	s.resolution = 100;
+	let (s, _) = s.validated(&caps);
+	let req = s.request(&caps, false).unwrap();
+	let mut ink = Vec::new();
+	for _ in 0..4 {
+		let mut stream = dev.start(&req).unwrap();
+		let params = stream.params();
+		let mut data = Vec::new();
+		while stream.read_rows(&mut data, 64).unwrap() > 0 {}
+		let h = (data.len() / params.bytes_per_row()) as u32;
+		let r = Raster::from_data(params, h, data).unwrap();
+		ink.push((0..r.height()).any(|y| r.row(y) != r.row(0)));
+	}
+	assert_eq!(
+		ink,
+		[true, false, true, false],
+		"fronts print, backs are empty"
+	);
+}

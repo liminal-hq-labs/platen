@@ -69,6 +69,11 @@ impl Format {
 		}
 	}
 
+	/// Whether one file can hold several pages (O4): PDF and TIFF.
+	pub fn holds_pages(self) -> bool {
+		matches!(self, Format::Tiff | Format::Pdf)
+	}
+
 	/// Whether the format has a quality setting (O2): JPEG, and PDF with JPEG pages.
 	pub fn has_quality(self) -> bool {
 		matches!(self, Format::Jpeg | Format::Pdf)
@@ -243,6 +248,10 @@ pub struct Form {
 	pub embed: bool,
 	/// Open the folder after scanning.
 	pub open_after: bool,
+	/// Feeder: leave out the pages that hold nothing (S7).
+	pub skip_blank: bool,
+	/// Feeder: PDF and TIFF hold every page in one file (O4); off writes one file a page.
+	pub one_file: bool,
 	/// The file format.
 	pub format: Format,
 	/// JPEG quality, 1 to 100.
@@ -310,6 +319,8 @@ impl Form {
 			custom_resolution: false,
 			embed: false,
 			open_after: false,
+			skip_blank: false,
+			one_file: true,
 			format: Format::Jpeg,
 			quality: 90,
 			compression: 0,

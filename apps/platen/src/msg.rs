@@ -191,6 +191,10 @@ pub enum Msg {
 	Colour(usize),
 	/// Scan both sides.
 	Duplex(bool),
+	/// Feeder: skip blank pages.
+	SkipBlank(bool),
+	/// Feeder: one file for every page (true) or one file a page.
+	OneFile(bool),
 	/// An orientation, by position.
 	Orientation(usize),
 	/// A rotation, by position.
@@ -247,6 +251,10 @@ pub enum Msg {
 	OpenPath(std::path::PathBuf),
 	/// Close the results strip.
 	DismissResults,
+	/// The page strip of a feeder scan: a tick, a turn, a removal, a drag, Save or Discard.
+	Pages(crate::job::feeder::PagesMsg),
+	/// The answer to "A page is stuck in the feeder", from the dialog or a driven scenario.
+	Jam(crate::job::feeder::JamAnswer),
 	/// The backend thread started; the model takes it.
 	BackendStarted(Handoff),
 	/// The backend thread said something.
@@ -298,4 +306,12 @@ pub enum MockAction {
 	Plug(String),
 	/// Mark it in use by another program, or free.
 	Busy(String, bool),
+	/// Make its feeder jam after this many more pages.
+	Jam(String, u32),
+	/// Clear the jam.
+	ClearJam(String),
+	/// Put this many sheets in its feeder.
+	Load(String, u32),
+	/// Make the backs of its duplex sheets blank, or print them again.
+	BlankBacks(String, bool),
 }

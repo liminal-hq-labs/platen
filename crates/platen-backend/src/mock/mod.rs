@@ -74,6 +74,18 @@ pub struct MockControl(Arc<Mutex<Plugs>>);
 struct Plugs {
 	unplugged: HashSet<DeviceId>,
 	busy: HashSet<DeviceId>,
+	jams: HashMap<DeviceId, Jam>,
+	loads: HashMap<DeviceId, u32>,
+	blank_backs: HashSet<DeviceId>,
+}
+
+/// A jam asked of a device through the control.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Jam {
+	/// Jam when this many more pages have been started; the device turns it into [`Jam::Live`] when it next starts a page.
+	Armed(u32),
+	/// Jammed once the device has started this many pages in all.
+	Live(u32),
 }
 
 impl MockControl {
@@ -106,6 +118,35 @@ impl MockControl {
 		}
 	}
 
+	/// Makes the feeder of `device` jam once `pages` more pages have been started (0: at the next page). The page that finds
+	/// the jam fails with `FeederJam`, and so does every one after it until [`MockControl::clear_jam`].
+	pub fn jam_after(&self, device: &str, pages: u32) {
+		self.plugs()
+			.jams
+			.insert(DeviceId::from(device), Jam::Armed(pages));
+	}
+
+	/// Clears the jam of `device`: the feeder takes pages again.
+	pub fn clear_jam(&self, device: &str) {
+		self.plugs().jams.remove(&DeviceId::from(device));
+	}
+
+	/// Puts `sheets` sheets in the feeder of `device`, replacing what is left in it (0 empties it). The open device takes the
+	/// new count at its next page.
+	pub fn load_feeder(&self, device: &str, sheets: u32) {
+		self.plugs().loads.insert(DeviceId::from(device), sheets);
+	}
+
+	/// Makes the back of every duplex sheet of `device` blank (an empty page), or puts the print back.
+	pub fn set_blank_backs(&self, device: &str, blank: bool) {
+		let mut plugs = self.plugs();
+		if blank {
+			plugs.blank_backs.insert(DeviceId::from(device));
+		} else {
+			plugs.blank_backs.remove(&DeviceId::from(device));
+		}
+	}
+
 	/// Whether `device` is unplugged.
 	pub fn is_unplugged(&self, device: &DeviceId) -> bool {
 		self.plugs().unplugged.contains(device)
@@ -113,6 +154,27 @@ impl MockControl {
 
 	fn is_busy(&self, device: &DeviceId) -> bool {
 		self.plugs().busy.contains(device)
+	}
+
+	/// What the device does with a jam asked of it: the page count at which it jams now, if any.
+	fn jam_at(&self, device: &DeviceId, started: u32) -> Option<u32> {
+		let mut plugs = self.plugs();
+		match plugs.jams.get(device).copied() {
+			None => None,
+			Some(Jam::Armed(n)) => {
+				plugs.jams.insert(device.clone(), Jam::Live(started + n));
+				Some(started + n)
+			}
+			Some(Jam::Live(at)) => Some(at),
+		}
+	}
+
+	fn take_load(&self, device: &DeviceId) -> Option<u32> {
+		self.plugs().loads.remove(device)
+	}
+
+	fn blank_backs(&self, device: &DeviceId) -> bool {
+		self.plugs().blank_backs.contains(device)
 	}
 }
 
@@ -200,7 +262,9 @@ impl Backend for MockBackend {
 			options: self.options.clone(),
 			faults,
 			sheets,
+			feed_limit: None,
 			pages_started: 0,
+			stack_from: 0,
 			control: self.control.clone(),
 			id: device.clone(),
 		}))
@@ -215,7 +279,11 @@ struct MockDevice {
 	options: MockOptions,
 	faults: Vec<Fault>,
 	sheets: u32,
+	/// Set when the control loaded the feeder: the page count at which it runs empty, replacing `sheets`.
+	feed_limit: Option<u32>,
 	pages_started: u32,
+	/// Where the stack in the feeder began: a fresh load gives the same pages again, whatever was scanned before.
+	stack_from: u32,
 	control: MockControl,
 	id: DeviceId,
 }
@@ -350,7 +418,12 @@ impl Device for MockDevice {
 			1
 		};
 		if kind.is_feeder() {
-			if self.pages_started >= self.sheets * sides {
+			if let Some(sheets) = self.control.take_load(&self.id) {
+				self.feed_limit = Some(self.pages_started + sheets * sides);
+				self.stack_from = self.pages_started;
+			}
+			let limit = self.feed_limit.unwrap_or(self.sheets * sides);
+			if self.pages_started >= limit {
 				return Err(ScanError::FeederEmpty);
 			}
 			for f in &self.faults {
@@ -359,6 +432,13 @@ impl Device for MockDevice {
 				{
 					return Err(ScanError::FeederJam);
 				}
+			}
+			if self
+				.control
+				.jam_at(&self.id, self.pages_started)
+				.is_some_and(|at| self.pages_started >= at)
+			{
+				return Err(ScanError::FeederJam);
 			}
 		}
 		if src.mode_value(&request.mode) != Some(request.mode_value.as_str()) {
@@ -403,13 +483,19 @@ impl Device for MockDevice {
 			depth,
 			dpi: request.resolution,
 		};
-		let seed = hash(self.options.seed ^ (u64::from(page) * 0x1_0001));
+		let in_stack = page - self.stack_from;
+		let seed = hash(self.options.seed ^ (u64::from(in_stack) * 0x1_0001));
+		// The back of a duplex sheet is the odd page of the pair.
+		let blank = kind == SourceKind::FeederDuplex
+			&& in_stack % 2 == 1
+			&& self.control.blank_backs(&self.id);
 		let scene = Scene::new(
 			kind,
 			src.area.width,
 			src.area.height,
 			seed,
 			self.options.document_on_glass,
+			blank,
 		);
 		let delay = self.faults.iter().find_map(|f| {
 			if let Fault::SlowRows(d) = f {

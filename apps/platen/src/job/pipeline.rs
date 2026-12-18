@@ -38,6 +38,10 @@ pub enum Work {
 	Finish,
 	/// The scan was cancelled or failed: stop, keeping what is written.
 	Abort,
+	/// A feeder job: write the pages of this plan as one file, in its order, and end.
+	Save(platen_output::PagePlan),
+	/// A feeder job: throw the pages away, writing nothing, and end.
+	Discard,
 }
 
 /// A small picture of a finished file, for the results strip.
@@ -62,6 +66,10 @@ pub struct Summary {
 	pub cancelled: bool,
 	/// The counter the next scan starts from.
 	pub next_counter: u32,
+	/// Whether the pages were thrown away at the person's word (a feeder job).
+	pub discarded: bool,
+	/// How many blank pages were left out (a feeder job).
+	pub blanks: u32,
 }
 
 /// What the worker tells the UI thread.
@@ -80,6 +88,15 @@ pub enum JobMsg {
 	},
 	/// The worker is finished; the last message.
 	Done(Summary),
+	/// A feeder job added a page to the file (the strip lists it).
+	Page(super::feeder::PageNote),
+	/// A feeder job left out a blank page; the number is how many so far.
+	Blank(u32),
+	/// A feeder job's scan is over (or was stopped) and its pages wait for Save or Discard.
+	Held {
+		/// Whether the scan was cancelled rather than ended.
+		cancelled: bool,
+	},
 }
 
 /// Where the worker's messages go.
@@ -107,6 +124,8 @@ pub struct Spec {
 	pub metadata: Metadata,
 	/// Set to stop the job: looked at between outputs and inside a render.
 	pub cancel: Arc<AtomicBool>,
+	/// What a feeder job adds: `Some` makes this a feeder job.
+	pub feeder: Option<super::feeder::Options>,
 }
 
 enum Stop {
@@ -116,6 +135,9 @@ enum Stop {
 
 /// Runs the worker until `Finish` or `Abort` (or the sender is dropped).
 pub fn run(spec: Spec, rx: Receiver<Work>, emit: Emit) {
+	if spec.feeder.is_some() {
+		return super::feeder::run(spec, rx, emit);
+	}
 	let mut allocator = NameAllocator::new(
 		spec.names.clone(),
 		spec.context.clone(),
@@ -167,8 +189,7 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: Emit) {
 				}
 				page += 1;
 			}
-			Work::Finish => break,
-			Work::Abort => break,
+			Work::Finish | Work::Abort | Work::Save(_) | Work::Discard => break,
 		}
 	}
 	let cancelled = matches!(stopped, Some(Stop::Cancelled)) || spec.cancel.load(Ordering::SeqCst);
@@ -180,6 +201,8 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: Emit) {
 		},
 		cancelled,
 		next_counter: allocator.next_counter(),
+		discarded: false,
+		blanks: 0,
 	}));
 }
 
@@ -257,9 +280,14 @@ fn process_pass(
 
 /// A picture no larger than [`THUMBNAIL`] on its long side, sampled from `raster`.
 pub fn thumbnail(raster: &Raster) -> Thumb {
+	thumbnail_to(raster, THUMBNAIL)
+}
+
+/// A picture no larger than `limit` on its long side, sampled from `raster`.
+pub fn thumbnail_to(raster: &Raster, limit: u32) -> Thumb {
 	let p = raster.params();
 	let (w, h) = (raster.width().max(1), raster.height().max(1));
-	let scale = (f64::from(THUMBNAIL) / f64::from(w.max(h))).min(1.0);
+	let scale = (f64::from(limit) / f64::from(w.max(h))).min(1.0);
 	let (tw, th) = (
 		((f64::from(w) * scale).round() as u32).max(1),
 		((f64::from(h) * scale).round() as u32).max(1),

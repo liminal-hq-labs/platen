@@ -152,6 +152,10 @@ pub struct Saved {
 	embed: bool,
 	/// Open the folder after scanning.
 	open_after: bool,
+	/// Feeder: skip blank pages.
+	skip_blank: bool,
+	/// Feeder: all pages in one file.
+	one_file: bool,
 	/// The format.
 	format: Format,
 	/// JPEG quality.
@@ -228,6 +232,8 @@ impl Saved {
 			straighten: form.straighten,
 			embed: form.embed,
 			open_after: form.open_after,
+			skip_blank: form.skip_blank,
+			one_file: form.one_file,
 			format: form.format,
 			quality: form.quality,
 			compression: form.compression,
@@ -290,6 +296,8 @@ impl Saved {
 		form.straighten = self.straighten;
 		form.embed = self.embed;
 		form.open_after = self.open_after;
+		form.skip_blank = self.skip_blank;
+		form.one_file = self.one_file;
 		form.format = self.format;
 		form.quality = self.quality.clamp(1, 100);
 		form.compression = self.compression;

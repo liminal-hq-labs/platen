@@ -104,6 +104,8 @@ pub struct Platen {
 	pub(crate) open_real: bool,
 	/// A page larger than this many bytes is confirmed first (1 GiB; tests lower it).
 	pub(crate) large_limit: u64,
+	/// Where a feeder job's encoded pages wait until the file is written (a file next to the destination).
+	pub(crate) spill: crate::job::feeder::SpillMaker,
 }
 
 impl Default for Platen {
@@ -163,7 +165,15 @@ impl Platen {
 			render: crate::render::RenderState::default(),
 			open_real: false,
 			large_limit: crate::job::LARGE_PAGE_BYTES,
+			spill: crate::job::feeder::file_spill(),
 		}
+	}
+
+	/// A feeder job's pages wait in memory: for a test whose disk is `MemFs`.
+	#[must_use]
+	pub fn with_memory_spill(mut self) -> Platen {
+		self.spill = crate::job::feeder::memory_spill();
+		self
 	}
 
 	/// The window opens in `detail`.
@@ -538,6 +548,10 @@ impl Platen {
 			MockAction::Unplug(id) => control.unplug(&id),
 			MockAction::Plug(id) => control.plug(&id),
 			MockAction::Busy(id, busy) => control.set_busy(&id, busy),
+			MockAction::Jam(id, pages) => control.jam_after(&id, pages),
+			MockAction::ClearJam(id) => control.clear_jam(&id),
+			MockAction::Load(id, sheets) => control.load_feeder(&id, sheets),
+			MockAction::BlankBacks(id, on) => control.set_blank_backs(&id, on),
 		}
 	}
 
@@ -912,6 +926,14 @@ impl Platen {
 				self.form.open_after = on;
 				Vec::new()
 			}
+			Msg::SkipBlank(on) => {
+				self.form.skip_blank = on;
+				Vec::new()
+			}
+			Msg::OneFile(on) => {
+				self.form.one_file = on;
+				Vec::new()
+			}
 			Msg::Template(text) => {
 				self.form.template = text;
 				Vec::new()
@@ -1029,6 +1051,8 @@ fn is_edit(message: &Msg) -> bool {
 		| Msg::Lock(_)
 		| Msg::Embed(_)
 		| Msg::OpenAfter(_)
+		| Msg::SkipBlank(_)
+		| Msg::OneFile(_)
 		| Msg::Template(_)
 		| Msg::Folder(_)
 		| Msg::FolderDone
@@ -1146,6 +1170,8 @@ impl App for Platen {
 			}
 			Msg::Scan => self.start_scan(),
 			Msg::Job(message) => self.job_message(message),
+			Msg::Pages(message) => self.pages_update(message),
+			Msg::Jam(answer) => self.jam_answer(answer),
 			Msg::ConfirmScan(yes) => self.confirm_scan(yes),
 			Msg::CreateFolder => self.create_folder_and_scan(),
 			Msg::OpenPath(path) => self.open_path(path),
@@ -1187,7 +1213,8 @@ impl App for Platen {
 			}
 			Msg::Backend(event) => {
 				self.backend_event(event);
-				self.detect_after_preview()
+				let jam = self.jam_dialog();
+				self.detect_after_preview().and(jam)
 			}
 			Msg::Detect(message) => self.detect_update(message),
 			Msg::Items(message) => self.items_update(message),

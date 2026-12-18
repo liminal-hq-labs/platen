@@ -1,0 +1,984 @@
+{
+	"scenario": "23-feeder-jam",
+	"description": "A page jams after three of eight sheets (the mock's control arms it): the real dialog window opens; Continue after clearing it finishes all eight pages in one PDF; Save what is scanned writes a three-page PDF; Discard writes nothing; closing the dialog keeps the pages in the strip. The feeder-empty toast shows at the start.",
+	"status": "ready",
+	"timeout_ms": 400000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"display": "xvfb",
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12",
+			"PLATEN_MOCK_SLOW_MS": "1"
+		}
+	},
+	"setup": {
+		"mkdir": [
+			"{tmp}/none",
+			"{tmp}/continue",
+			"{tmp}/save",
+			"{tmp}/discard",
+			"{tmp}/cancel"
+		]
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "scanner.choose",
+						"params": {
+							"index": 1
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Platen Mock Office",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Source",
+							"match": "contains"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Document feeder",
+							"match": "contains"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "colour",
+							"value": "0"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "resolution",
+							"value": "0"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "format",
+							"value": "3"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "compression",
+							"value": "2"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "one_file",
+							"value": "true"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.load",
+						"params": {
+							"value": "office",
+							"count": 0
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "folder",
+							"value": "{tmp}/none"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Scan",
+							"match": "exact",
+							"nth": 1
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "The feeder is empty.",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 15000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "00-feeder-empty-toast"
+					}
+				},
+				{
+					"call": {
+						"name": "results.dismiss",
+						"params": {}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "folder",
+							"value": "{tmp}/continue"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.load",
+						"params": {
+							"value": "office",
+							"count": 8
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.jam",
+						"params": {
+							"value": "office",
+							"count": 3
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Scan",
+							"match": "exact",
+							"nth": 1
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Paper jam",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 60000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Paper jam",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 20000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "01-jam-dialog-dark"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "01b-jam-dialog-window",
+						"window": 2
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "jammed"
+					}
+				},
+				{
+					"call": {
+						"name": "mock.unjam",
+						"params": {
+							"value": "office"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Continue",
+							"match": "contains",
+							"window": 2
+						}
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Save 8 pages",
+								"match": "contains",
+								"role": "Button"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 60000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Scanning",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "continued"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "02-continued-eight-pages"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Save 8 pages",
+							"match": "contains"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Saved",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "results.dismiss",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "light"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "folder",
+							"value": "{tmp}/save"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.load",
+						"params": {
+							"value": "office",
+							"count": 8
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.jam",
+						"params": {
+							"value": "office",
+							"count": 3
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Scan",
+							"match": "exact",
+							"nth": 1
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Paper jam",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 60000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Paper jam",
+								"window": 3
+							},
+							"state": "present"
+						},
+						"timeout_ms": 20000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "03-jam-light-main"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "03b-jam-dialog-light",
+						"window": 3
+					}
+				},
+				{
+					"call": {
+						"name": "mock.unjam",
+						"params": {
+							"value": "office"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Save what is scanned",
+							"match": "contains",
+							"window": 3
+						}
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "dark"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Saved",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "saved"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "04-jam-saved-three"
+					}
+				},
+				{
+					"call": {
+						"name": "results.dismiss",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "folder",
+							"value": "{tmp}/discard"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.load",
+						"params": {
+							"value": "office",
+							"count": 8
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.jam",
+						"params": {
+							"value": "office",
+							"count": 3
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Scan",
+							"match": "exact",
+							"nth": 1
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Paper jam",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 60000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Paper jam",
+								"window": 4
+							},
+							"state": "present"
+						},
+						"timeout_ms": 20000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "mock.unjam",
+						"params": {
+							"value": "office"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Discard",
+							"match": "contains",
+							"window": 4
+						}
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 800
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "discarded"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "05-jam-discarded"
+					}
+				},
+				{
+					"call": {
+						"name": "mock.load",
+						"params": {
+							"value": "office",
+							"count": 10
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "mock.jam",
+						"params": {
+							"value": "office",
+							"count": 2
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "folder",
+							"value": "{tmp}/cancel"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Scan",
+							"match": "exact",
+							"nth": 1
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Paper jam",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 60000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Paper jam",
+								"window": 5
+							},
+							"state": "present"
+						},
+						"timeout_ms": 20000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Close",
+							"match": "contains",
+							"window": 5
+						}
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 800
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "dismissed"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "06-jam-escaped-pages-kept"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "jammed",
+			"path": "job.stage",
+			"equals": "jammed"
+		},
+		{
+			"as": "jammed",
+			"path": "job.feeder.jam",
+			"equals": 3
+		},
+		{
+			"as": "continued",
+			"path": "job.feeder.pages.7.id",
+			"min": 1
+		},
+		{
+			"as": "saved",
+			"path": "job.last.saved",
+			"equals": 1
+		},
+		{
+			"as": "discarded",
+			"path": "job.last.discarded",
+			"equals": true
+		},
+		{
+			"as": "dismissed",
+			"path": "job.feeder.held",
+			"equals": true
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/none/*",
+			"count": 0
+		},
+		{
+			"glob": "{tmp}/continue/*.pdf",
+			"count": 1,
+			"magic": "PDF",
+			"pdf_pages": 8
+		},
+		{
+			"glob": "{tmp}/save/*.pdf",
+			"count": 1,
+			"magic": "PDF",
+			"pdf_pages": 3
+		},
+		{
+			"glob": "{tmp}/discard/*",
+			"count": 0
+		},
+		{
+			"glob": "{tmp}/cancel/*",
+			"count": 0
+		}
+	]
+}

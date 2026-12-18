@@ -39,6 +39,8 @@ const SETTINGS: &[(&str, &str)] = &[
 	("area.height", "the area's height"),
 	("units", "millimetres, inches or pixels, by position"),
 	("duplex", "true or false"),
+	("skip_blank", "true or false"),
+	("one_file", "true or false"),
 	("straighten", "true or false"),
 	("lock", "true or false"),
 	("embed", "true or false"),
@@ -61,6 +63,20 @@ const SETTINGS: &[(&str, &str)] = &[
 #[derive(Deserialize)]
 struct Index {
 	index: usize,
+}
+
+/// A mock scanner and a count: sheets, or pages until a jam.
+#[derive(Deserialize)]
+struct MockCount {
+	value: String,
+	count: u32,
+}
+
+/// A mock scanner and a switch.
+#[derive(Deserialize)]
+struct MockFlag {
+	value: String,
+	on: bool,
 }
 
 #[derive(Deserialize)]
@@ -185,6 +201,8 @@ pub fn setting(name: &str, value: &str) -> Result<Msg, String> {
 		"area.height" => number(NumberField::Area(AreaField::Height)),
 		"units" => Msg::Pick(Pick::Units, position(value)?),
 		"duplex" => Msg::Duplex(flag(value)?),
+		"skip_blank" => Msg::SkipBlank(flag(value)?),
+		"one_file" => Msg::OneFile(flag(value)?),
 		"straighten" => Msg::Straighten(flag(value)?),
 		"lock" => Msg::Lock(flag(value)?),
 		"embed" => Msg::Embed(flag(value)?),
@@ -490,8 +508,26 @@ fn job_state(app: &Platen) -> Value {
 			"cancelled": summary.cancelled,
 			"failed": summary.failure.is_some(),
 			"next_counter": summary.next_counter,
+			"discarded": summary.discarded,
 		})),
 		"toasts": app.toast_count(),
+		"feeder": app.feeder().map(|feeder| json!({
+			"one_file": feeder.one_file,
+			"duplex": feeder.duplex,
+			"started": feeder.started,
+			"done": feeder.done,
+			"blanks": feeder.blanks,
+			"jam": feeder.jam,
+			"empty": feeder.empty,
+			"held": feeder.held,
+			"pages": feeder.pages.iter().map(|page| json!({
+				"id": page.id.0,
+				"side": page.side.map(|side| format!("{side:?}").to_lowercase()),
+				"width": page.width, "height": page.height,
+				"turn": page.turn.degrees(),
+				"included": page.included,
+			})).collect::<Vec<_>>(),
+		})),
 	})
 }
 
@@ -590,6 +626,60 @@ pub fn actions() -> DriveActions<Platen> {
 			"Free a mock scanner that was busy.",
 			word_schema("The mock scanner.", &MOCKS),
 			|params: Word| mock(&params.value).map(|id| Msg::Mock(MockAction::Busy(id, false))),
+		)
+		.command(
+			"mock.jam",
+			"Make the feeder of a mock scanner jam once this many more pages have been started (0: at the next page).",
+			schema(json!({"type": "object", "required": ["value", "count"], "properties": {
+				"value": {"type": "string", "enum": MOCKS, "description": "The mock scanner."},
+				"count": {"type": "integer", "minimum": 0, "description": "Pages to scan before the jam."},
+			}})),
+			|params: MockCount| {
+				mock(&params.value).map(|id| Msg::Mock(MockAction::Jam(id, params.count)))
+			},
+		)
+		.command(
+			"mock.unjam",
+			"Clear the jam of a mock scanner's feeder, as the person does before pressing Continue.",
+			word_schema("The mock scanner.", &MOCKS),
+			|params: Word| mock(&params.value).map(|id| Msg::Mock(MockAction::ClearJam(id))),
+		)
+		.command(
+			"mock.load",
+			"Put this many sheets in a mock scanner's feeder, replacing what is left (0 empties it).",
+			schema(json!({"type": "object", "required": ["value", "count"], "properties": {
+				"value": {"type": "string", "enum": MOCKS, "description": "The mock scanner."},
+				"count": {"type": "integer", "minimum": 0, "description": "Sheets in the feeder."},
+			}})),
+			|params: MockCount| {
+				mock(&params.value).map(|id| Msg::Mock(MockAction::Load(id, params.count)))
+			},
+		)
+		.command(
+			"mock.blank_backs",
+			"Make the back of every duplex sheet of a mock scanner blank (on), or print it again (off).",
+			schema(json!({"type": "object", "required": ["value", "on"], "properties": {
+				"value": {"type": "string", "enum": MOCKS, "description": "The mock scanner."},
+				"on": {"type": "boolean"},
+			}})),
+			|params: MockFlag| {
+				mock(&params.value).map(|id| Msg::Mock(MockAction::BlankBacks(id, params.on)))
+			},
+		)
+		.command(
+			"scan.jam",
+			"Answer \"A page is stuck in the feeder\": continue, save, discard or dismiss (Escape). A headless session has no dialog window.",
+			word_schema("The answer.", &["continue", "save", "discard", "dismiss"]),
+			|params: Word| {
+				use crate::job::feeder::JamAnswer;
+				match params.value.as_str() {
+					"continue" => Ok(Msg::Jam(JamAnswer::Continue)),
+					"save" => Ok(Msg::Jam(JamAnswer::Save)),
+					"discard" => Ok(Msg::Jam(JamAnswer::Discard)),
+					"dismiss" => Ok(Msg::Jam(JamAnswer::Dismissed)),
+					other => Err(format!("{other:?} is not continue, save, discard or dismiss")),
+				}
+			},
 		)
 		.command(
 			"preview.start",

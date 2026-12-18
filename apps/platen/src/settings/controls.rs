@@ -24,6 +24,8 @@ pub enum Control {
 	Source,
 	/// S3: both sides of a sheet.
 	Duplex,
+	/// S7: leave out blank pages.
+	SkipBlank,
 	/// S4: the colour mode.
 	Colour,
 	/// S5: bits per channel.
@@ -50,6 +52,8 @@ pub enum Control {
 	Quality,
 	/// O3: compression.
 	Compression,
+	/// O4: one file for every page, or one file a page.
+	Pages,
 	/// O5: embed the colour profile.
 	Profile,
 	/// O7 and O8: the file name template and the name it makes.
@@ -71,6 +75,7 @@ impl Control {
 			Control::Kind => ("scan", "kind"),
 			Control::Source => ("scan", "source"),
 			Control::Duplex => ("scan", "duplex"),
+			Control::SkipBlank => ("scan", "skip-blank"),
 			Control::Colour => ("scan", "colour"),
 			Control::Depth => ("scan", "depth"),
 			Control::Resolution => ("scan", "resolution"),
@@ -84,6 +89,7 @@ impl Control {
 			Control::Format => ("output", "format"),
 			Control::Quality => ("output", "quality"),
 			Control::Compression => ("output", "compression"),
+			Control::Pages => ("output", "pages"),
 			Control::Profile => ("output", "profile"),
 			Control::FileName => ("output", "name"),
 			Control::Counter => ("output", "counter"),
@@ -100,6 +106,7 @@ impl Control {
 			Control::Kind
 			| Control::Source
 			| Control::Duplex
+			| Control::SkipBlank
 			| Control::Colour
 			| Control::Depth
 			| Control::Resolution
@@ -113,6 +120,7 @@ impl Control {
 			Control::Format
 			| Control::Quality
 			| Control::Compression
+			| Control::Pages
 			| Control::Profile
 			| Control::FileName
 			| Control::Counter
@@ -134,6 +142,9 @@ pub fn controls(form: &Form, detail: Detail) -> Vec<Control> {
 		}
 		if form.duplex_choice() {
 			out.push(Control::Duplex);
+		}
+		if advanced && form.feeder() {
+			out.push(Control::SkipBlank);
 		}
 		if form.modes().len() > 1 {
 			out.push(Control::Colour);
@@ -170,6 +181,9 @@ pub fn controls(form: &Form, detail: Detail) -> Vec<Control> {
 	}
 	if advanced && form.format.compressions() > 0 {
 		out.push(Control::Compression);
+	}
+	if form.feeder() && form.format.holds_pages() {
+		out.push(Control::Pages);
 	}
 	if advanced {
 		out.push(Control::Profile);

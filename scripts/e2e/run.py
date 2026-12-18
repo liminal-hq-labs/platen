@@ -219,6 +219,75 @@ def has_magic(data, name):
 	return data.startswith(MAGIC[name])
 
 
+def pdf_pages(data):
+	"""A written PDF's pages in page order, as `(width, height, digest of the page's picture)`, read without a PDF library: the
+	page tree's `/Kids`, each page's `/MediaBox` and the first image stream of its resources, undone from Flate if it is."""
+	import hashlib
+	objects = {int(m.group(1)): m.group(2) for m in re.finditer(rb"(?s)(\d+) 0 obj(.*?)endobj", data)}
+
+	def refs(text):
+		return [int(n) for n in re.findall(rb"(\d+) 0 R", text)]
+
+	def dictionary(body):
+		return body.split(b"stream", 1)[0]
+
+	def kids_of(number):
+		head = dictionary(objects[number])
+		if re.search(rb"/Type\s*/Pages", head):
+			listed = re.search(rb"(?s)/Kids\s*\[(.*?)\]", head).group(1)
+			return [page for kid in refs(listed) for page in kids_of(kid)]
+		return [number]
+
+	root = next(n for n, body in objects.items() if re.search(rb"/Type\s*/Pages", dictionary(body)) and not re.search(rb"/Parent", dictionary(body)))
+	pages = []
+	for number in kids_of(root):
+		head = dictionary(objects[number])
+		box = [float(v) for v in re.search(rb"/MediaBox\s*\[([^\]]*)\]", head).group(1).split()]
+		picture = None
+		reach = [number] + refs(head)
+		seen = set()
+		while reach and picture is None:
+			current = reach.pop(0)
+			if current in seen or current not in objects:
+				continue
+			seen.add(current)
+			body = objects[current]
+			if re.search(rb"/Subtype\s*/Image", dictionary(body)):
+				picture = body
+			else:
+				reach += refs(dictionary(body))
+		if picture is None:
+			pages.append((box[2] - box[0], box[3] - box[1], None))
+			continue
+		raw = picture.split(b"stream", 1)[1].lstrip(b"\r\n").rsplit(b"endstream", 1)[0]
+		if b"FlateDecode" in dictionary(picture):
+			try:
+				raw = zlib.decompress(raw)
+			except zlib.error:
+				raw = zlib.decompressobj().decompress(raw)
+		pages.append((box[2] - box[0], box[3] - box[1], hashlib.sha1(raw.rstrip(b"\r\n")).hexdigest()[:12]))
+	return pages
+
+
+def check_pdf(path, check, scratch, problems):
+	"""`pdf_pages`: how many pages; `pdf_order_of`: `{"glob", "pages": [index of the reference's page for each of ours]}`."""
+	with open(path, "rb") as handle:
+		pages = pdf_pages(handle.read())
+	print(f"           pdf {os.path.basename(path)}: {len(pages)} pages {[digest for _, _, digest in pages]}")
+	if "pdf_pages" in check and len(pages) != check["pdf_pages"]:
+		problems.append(f"{path} has {len(pages)} pages, not {check['pdf_pages']}")
+	if "pdf_order_of" in check:
+		spec = check["pdf_order_of"]
+		reference = sorted(glob.glob(spec["glob"].replace("{tmp}", scratch)))
+		with open(reference[0], "rb") as handle:
+			theirs = pdf_pages(handle.read())
+		expected = [theirs[i][2] for i in spec["pages"]]
+		if [digest for _, _, digest in pages] != expected:
+			problems.append(f"{path}: page order {[d for _, _, d in pages]} is not the reference's pages {spec['pages']} ({expected})")
+		if len(set(expected)) != len(expected):
+			problems.append(f"{reference[0]}: its pages are not all different, so the order proves nothing")
+
+
 def check_files(checks, scratch):
 	"""What the app wrote: how many files match, that each is the format it says and no smaller than it should be."""
 	problems = []
@@ -242,6 +311,8 @@ def check_files(checks, scratch):
 				size = image_size(data)
 				if size is None or size[0] < check["min_size"][0] or size[1] < check["min_size"][1]:
 					problems.append(f"{path} is {size}, under {check['min_size']}")
+			if "pdf_pages" in check or "pdf_order_of" in check:
+				check_pdf(path, check, scratch, problems)
 			if "mean_luma" in check:
 				luma = mean_luma(data)
 				if not (check["mean_luma"][0] <= luma <= check["mean_luma"][1]):
