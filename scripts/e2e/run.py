@@ -17,7 +17,8 @@ model is read through the `platen.state` action. `status: "pending"` marks a sce
 `{tmp}` anywhere in a scenario is the run's own temporary folder. `setup` may name folders to make (`mkdir`), files to write (`write`, path to text) and folders to
 make read-only (`readonly`) before the session starts. `files` checks what the app wrote after the steps ran, by glob:
 `{"glob", "count" or "min_count" and "max_count", "magic", "min_bytes", "min_size": [w, h]}` (`magic` is JPEG, PNG, TIFF or PDF; `min_size` is read from
-a PNG's header or a JPEG's frame header).
+a PNG's header or a JPEG's frame header). A PNG can also be decoded (8-bit grey, RGB or RGBA, not interlaced): `mean_luma` is `[min, max]` of its pixels' mean luma, `identical_to` and `different_from` name another file's path (bytes), and `brighter_than` names another PNG whose mean luma it must exceed by `brighter_by` (default 1).
+In a scenario with `phases`, a string `"@name.path"` or `"@name.path+N"` in a later phase's steps is replaced by the number found at that path in the result of the earlier `call` step named `name` (plus N): how a step waits for "the stamp after this one" (`wait_for` `stamp_at_least`). An `expect` check may also say `same_as`, `differs_from` or `greater_than` (with `by`), each naming `{"as", "path"}` of another result.
 
 Exit status: 0 when every ready scenario passed, 1 when one failed, 2 on a setup problem. Scenarios marked pending are
 listed and skipped.
@@ -27,7 +28,9 @@ import argparse
 import glob
 import json
 import os
+import re
 import shutil
+import zlib
 import subprocess
 import sys
 import tempfile
@@ -101,12 +104,39 @@ def dig(value, path):
 	return value
 
 
+def substitute(value, results):
+	"""Replaces `"@name.path+N"` strings with the number a earlier `call` step found there (plus N)."""
+	named = {r["as"]: r.get("result") for r in results if r.get("as")}
+	if isinstance(value, list):
+		return [substitute(v, results) for v in value]
+	if isinstance(value, dict):
+		return {k: substitute(v, results) for k, v in value.items()}
+	if isinstance(value, str) and value.startswith("@"):
+		match = re.fullmatch(r"@([\w-]+)\.([\w.]+?)(?:\+(\d+))?", value)
+		if match:
+			found = dig(named.get(match.group(1)), match.group(2))
+			if not isinstance(found, (int, float)):
+				raise ValueError(f"{value} found {found!r}, not a number")
+			return int(found) + int(match.group(3) or 0)
+	return value
+
+
 def check_expectations(expect, results):
 	"""Each check names a `call` step by its `as` and a dotted path into its result, and compares it."""
 	named = {r["as"]: r.get("result") for r in results if r.get("as")}
 	problems = []
 	for check in expect:
 		got = dig(named.get(check["as"]), check["path"])
+		for key in ("same_as", "differs_from", "greater_than"):
+			if key in check:
+				other = dig(named.get(check[key]["as"]), check[key]["path"])
+				label = f"{check['as']}.{check['path']} ({got!r}) {key} {check[key]['as']}.{check[key]['path']} ({other!r})"
+				if key == "same_as" and got != other:
+					problems.append(label)
+				if key == "differs_from" and got == other:
+					problems.append(label)
+				if key == "greater_than" and not (isinstance(got, (int, float)) and isinstance(other, (int, float)) and got >= other + check.get("by", 0)):
+					problems.append(label + f" by {check.get('by', 0)}")
 		if "equals" in check and got != check["equals"]:
 			problems.append(f"{check['as']}.{check['path']} == {check['equals']!r}, got {got!r}")
 		if "min" in check and not (isinstance(got, (int, float)) and got >= check["min"]):
@@ -134,6 +164,52 @@ def image_size(data):
 				return int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big")
 			at += 2 + size
 	return None
+
+
+def decode_png(data):
+	"""A PNG's pixels: (width, height, channels, bytes of the unfiltered rows). 8-bit, not interlaced."""
+	width, height, depth, kind, _, _, interlace = (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big"), data[24], data[25], data[26], data[27], data[28])
+	channels = {0: 1, 2: 3, 4: 2, 6: 4}.get(kind)
+	if depth != 8 or channels is None or interlace:
+		raise ValueError(f"PNG with depth {depth}, colour type {kind}, interlace {interlace} is not read here")
+	at, packed = 8, b""
+	while at < len(data):
+		size = int.from_bytes(data[at:at + 4], "big")
+		if data[at + 4:at + 8] == b"IDAT":
+			packed += data[at + 8:at + 8 + size]
+		at += 12 + size
+	raw = zlib.decompress(packed)
+	stride, out, previous = width * channels, bytearray(), bytearray(width * channels)
+	for y in range(height):
+		start = y * (stride + 1)
+		mode, row = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+		for x in range(stride):
+			left = row[x - channels] if x >= channels else 0
+			up = previous[x]
+			corner = previous[x - channels] if x >= channels else 0
+			if mode == 1:
+				row[x] = (row[x] + left) & 255
+			elif mode == 2:
+				row[x] = (row[x] + up) & 255
+			elif mode == 3:
+				row[x] = (row[x] + (left + up) // 2) & 255
+			elif mode == 4:
+				p = left + up - corner
+				pa, pb, pc = abs(p - left), abs(p - up), abs(p - corner)
+				row[x] = (row[x] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 255
+		out += row
+		previous = row
+	return width, height, channels, bytes(out)
+
+
+def mean_luma(data):
+	"""The mean of the red, green and blue (or the grey) of a PNG's pixels."""
+	width, height, channels, pixels = decode_png(data)
+	colour = channels >= 3
+	total = 0
+	for i in range(0, len(pixels), channels):
+		total += (pixels[i] * 54 + pixels[i + 1] * 183 + pixels[i + 2] * 19) >> 8 if colour else pixels[i]
+	return total / (width * height)
 
 
 def has_magic(data, name):
@@ -165,6 +241,22 @@ def check_files(checks, scratch):
 				size = image_size(data)
 				if size is None or size[0] < check["min_size"][0] or size[1] < check["min_size"][1]:
 					problems.append(f"{path} is {size}, under {check['min_size']}")
+			if "mean_luma" in check:
+				luma = mean_luma(data)
+				if not (check["mean_luma"][0] <= luma <= check["mean_luma"][1]):
+					problems.append(f"{path} has mean luma {luma:.2f}, outside {check['mean_luma']}")
+			for key in ("identical_to", "different_from", "brighter_than"):
+				if key in check:
+					with open(check[key].replace("{tmp}", scratch), "rb") as other:
+						theirs = other.read()
+					if key == "identical_to" and data != theirs:
+						problems.append(f"{path} is not byte for byte {check[key]}")
+					if key == "different_from" and data == theirs:
+						problems.append(f"{path} is byte for byte {check[key]}")
+					if key == "brighter_than":
+						ours, base = mean_luma(data), mean_luma(theirs)
+						if ours < base + check.get("brighter_by", 1):
+							problems.append(f"{path} (luma {ours:.2f}) is not brighter than {check[key]} ({base:.2f}) by {check.get('brighter_by', 1)}")
 			print(f"           file {os.path.basename(path)}: {len(data)} bytes, {image_size(data) or 'size not read'}")
 	return problems
 
@@ -220,7 +312,7 @@ def run_scenario(mcp, path, binary, out):
 	results, pictures, failed, data = [], 0, False, None
 	try:
 		for phase in phases:
-			failed, data, _ = mcp.tool("lintel_batch", {"steps": phase["steps"], "shots": "named", "shots_dir": shots, "timeout_ms": scenario.get("timeout_ms", 120000)})
+			failed, data, _ = mcp.tool("lintel_batch", {"steps": substitute(phase["steps"], results), "shots": "named", "shots_dir": shots, "timeout_ms": scenario.get("timeout_ms", 120000)})
 			if isinstance(data, dict):
 				results += data.get("results", [])
 				pictures += len(data.get("shots", []))
@@ -242,7 +334,8 @@ def run_scenario(mcp, path, binary, out):
 		print(f"           expected {problem}")
 	if not ok and not problems:
 		failed_at = data.get("failed_at") if isinstance(data, dict) else None
-		step = next((r for r in results if r.get("step") == failed_at), None)
+		last = data.get("results", []) if isinstance(data, dict) else []
+		step = next((r for r in last if r.get("step") == failed_at), None)
 		print("           failed step:", json.dumps(step if step else data)[:1500])
 	return "pass" if ok else "fail"
 

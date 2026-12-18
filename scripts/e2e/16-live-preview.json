@@ -1,0 +1,436 @@
+{
+	"scenario": "16-live-preview",
+	"description": "Preview, draw two selections on two different mock photos, change brightness and contrast on one only with adjust.set, check through platen.state that only its adjusted pixels changed (and that it was one render), look at the Glass and Items views, then undo and check the pixels return to the original.",
+	"status": "ready",
+	"timeout_ms": 240000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "kind",
+							"value": "photo"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "format",
+							"value": "1"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "resolution",
+							"value": "0"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "preview.start",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "items found",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "selection.none",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 575,
+							"y": 185
+						},
+						"to": {
+							"x": 722,
+							"y": 328
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 752,
+							"y": 345
+						},
+						"to": {
+							"x": 880,
+							"y": 548
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "before"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "01-two-selections-neutral"
+					}
+				},
+				{
+					"call": {
+						"name": "adjust.set",
+						"params": {
+							"selection": 1,
+							"field": "brightness",
+							"value": 45
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "adjust.set",
+						"params": {
+							"selection": 1,
+							"field": "contrast",
+							"value": 30
+						}
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"stamp_at_least": "@before.render.stamp+1"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "adjusted"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "02-second-selection-brighter"
+					}
+				},
+				{
+					"call": {
+						"name": "view.set",
+						"params": {
+							"value": "items"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "03-items-view-adjusted"
+					}
+				},
+				{
+					"call": {
+						"name": "view.set",
+						"params": {
+							"value": "glass"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "adjust.undo",
+						"params": {}
+					}
+				},
+				{
+					"call": {
+						"name": "adjust.undo",
+						"params": {}
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"stamp_at_least": "@adjusted.render.stamp+1"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "undone"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "04-after-undo"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "before",
+			"path": "preview.selections.0.w",
+			"min": 10
+		},
+		{
+			"as": "before",
+			"path": "preview.selections.1.w",
+			"min": 10
+		},
+		{
+			"as": "before",
+			"path": "render.idle",
+			"equals": true
+		},
+		{
+			"as": "before",
+			"path": "preview.selections.0.tile.stage",
+			"equals": "full"
+		},
+		{
+			"as": "before",
+			"path": "preview.selections.1.tile.stage",
+			"equals": "full"
+		},
+		{
+			"as": "adjusted",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"equals": 45
+		},
+		{
+			"as": "adjusted",
+			"path": "preview.selections.1.adjust.manual_values.contrast",
+			"equals": 30
+		},
+		{
+			"as": "adjusted",
+			"path": "preview.selections.1.tile.checksum",
+			"differs_from": {
+				"as": "before",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "adjusted",
+			"path": "preview.selections.1.tile.mean_luma",
+			"greater_than": {
+				"as": "before",
+				"path": "preview.selections.1.tile.mean_luma"
+			},
+			"by": 1
+		},
+		{
+			"as": "adjusted",
+			"path": "preview.selections.0.tile.checksum",
+			"same_as": {
+				"as": "before",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "adjusted",
+			"path": "preview.selections.0.tile.generation",
+			"same_as": {
+				"as": "before",
+				"path": "preview.selections.0.tile.generation"
+			}
+		},
+		{
+			"as": "adjusted",
+			"path": "render.idle",
+			"equals": true
+		},
+		{
+			"as": "undone",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "before",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "undone",
+			"path": "preview.selections.0.tile.checksum",
+			"same_as": {
+				"as": "before",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "undone",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"equals": null
+		}
+	]
+}
