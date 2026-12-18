@@ -167,7 +167,7 @@ fn page(dpi: u32) -> Raster {
 		if (0.0..6.0).contains(&line) && (2.0..23.0).contains(&x) {
 			let ly = (y - 6.0) - line * 2.2;
 			let col = ((x - 2.0) / 0.9).floor();
-			let on = hash((line as u64) * 97 + col as u64) % 5 != 0;
+			let on = !hash((line as u64) * 97 + col as u64).is_multiple_of(5);
 			let lx = (x - 2.0) - col * 0.9;
 			if on && ly < 1.5 && lx < 0.3 {
 				ink = 1.0;
