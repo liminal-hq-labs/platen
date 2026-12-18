@@ -140,7 +140,7 @@ J9 and J10 are mutually exclusive, as in the reference tool: choosing one sets t
 #### How it is made unmistakable
 
 - **The scope row** names the item: its chip (number, in the active selection's accent) and "Selection 2", or the hollow chip and "Default for every selection". It is announced as a polite live region when it changes.
-- **The marquee chip and the Items tile carry an adjustment badge**: `A` (Auto on, nothing changed by hand), `A+` (Auto on, with manual changes), `M` (Auto off, manual values), and no badge when the selection only follows a default that is itself neutral. The badge is text, never colour alone, and is in the selection's accessible description.
+- **The marquee chip carries an adjustment badge and the Items tile spells it out** (WP-PLT-31, PLT-362): `A` (Auto on, nothing changed by hand), `A+` (Auto on, with manual changes), `M` (Auto off, manual values), and no badge when the selection only follows a default that is itself neutral. The badge is text, never colour alone, and is in the selection's accessible description. A tile has no letters over its picture: its caption reads "Item 2 · Auto", "Item 2 · Auto, 1 change" or "Item 2 · Manual" (nothing after the number when the item only follows the defaults). The marquee chip is drawn by Lintel's viewer, so its tooltip, its always-dark look and its place outside a small selection wait for Lintel (`lintel-gaps.md`, G-PLT-31a).
 - **A changed control is marked.** A control this selection has changed by hand shows a dot before its label and a reset glyph; a value supplied by Auto is drawn muted with "auto". In the Default scope there are no dots.
 - **Only the selection changes on screen.** In Glass view a change redraws that selection's rectangle and nothing else; the glass outside every selection is always the unadjusted scan, dimmed.
 
@@ -190,7 +190,8 @@ An empty section says "This scanner reports no further options." A device's nati
 | Idle | `Button` "Preview" (default variant) and `Button` "Scan" (accent), side by side, each half the column. Under them, one muted line: what Scan will do — "Scan 2 items to ~/Pictures/Scans" |
 | Preview or scan running | A `ProgressBar` (determinate when the device reports its length), a status line ("Previewing… 62%" · "Scanning item 2 of 3 · 41%" · "Page 5"), and `Button` "Cancel" |
 | Cancelling | The bar goes indeterminate; "Cancelling…"; Cancel is disabled |
-| No scanner | Both buttons disabled, with the tooltip reason "Choose a scanner first" |
+| Scan off | Whenever Scan is disabled the muted line gives the reason (WP-PLT-31, PLT-364): "Choose a scanner first" (no scanner, searching, no scanning system), "The scanner is not responding" (offline, lost, failed, opening), "Another program is using the scanner", "Platen is not allowed to use the scanner", "Fix the file name first", "Save or discard the pages first". The tooltip on Scan says the same, or the exact file-name problem |
+| Feeder | The idle line reads "Scan the feeder to {folder}" |
 
 Scan is enabled with no preview: it scans the Size chosen (the whole glass when Size is Automatic, with detection run on the result).
 
@@ -770,3 +771,14 @@ A custom dialog ("Preferences", 560 × 880). Built so far (WP-PLT-25, WP-PLT-27,
 - **Saving**: default destination (`FilePicker`); default template; digits; open folder after scanning.
 - **Preview**: preview resolution (Automatic · 50 · 75 · 100 · 150 dpi); detect items after preview (on); keep the last preview between runs (on); show adjustments in the preview (on).
 - **Scanners**: show other connections and cameras (off); forget saved scanner settings (a danger button with a confirmation).
+
+## Built in WP-PLT-31: chips, panels, the footer and the icons
+
+- **The chip** (`preview::badge::chip`): radius 4, a number or short word in the mono face, accent fill when active, neutral when not. The headings adopt it with the settings column; the marquee's own chip is Lintel's.
+- **One state panel** (`view/panel.rs`, PLT-361): no scanner, denied, offline, busy, lost, failed, a preview that failed, the empty Items view and a feeder before its first page. Everything centred, 420 px at the widest, 8 px between lines, 16 px above the buttons. Panels for a state with no scanner, and the feeder's, draw no glass outline; a failed preview on a scanner that is there keeps the glass.
+- **A preview that failed** is the panel "The preview could not be finished." with the reason in plain words and the buttons Try again and Details; Details shows the scanner's own message under it and hides it again. Nothing is written in the settings column.
+- **A feeder source** has no glass: the centred instruction before a scan, and once pages exist the highlighted page drawn large in the pane with the page strip under it. The "n pages are waiting" toast is gone; the strip is the message.
+- **Unticked selections** are dimmed by a veil over them; the muted outline waits for Lintel.
+- **Tool strip icons** are Lintel's: rotate left and right, zoom in and out, zoom to item, the bin for Remove and two bins for Remove all. The detection dropdown's closed value reads "Sensitivity: Normal". The app menu button is the icon alone.
+- **Preset applied.** The toast says "Applied 'Office pages'. 2 settings were skipped." and the note under the Preset row says what the scanner lacks, made from the list.
+- **Toasts** still sit at the window's bottom end over the readout and the status bar: Lintel's `toast_layer` anchors to the window with a fixed 16 px margin and has no inset (G-PLT-31b).

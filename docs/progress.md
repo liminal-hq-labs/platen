@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-31: chips, badges, state panels, the honest footer and the icons (2026-12-18)
+
+**Done.** The first-search bug (PLT-360): the backend started in `appearance_changed`, which Lintel calls only for a non-default appearance, so on a desktop with no settings portal nothing started and the window said "No scanner was found." until Search again; the window now nudges the shell once and says "searching" from the start, tested in `tests/first_search.rs` with a deliberately slow backend start. One state panel for every empty or failed pane, with no glass outline for no scanner or a feeder (PLT-361); a failed preview is a panel with the reason, Try again and Details (PLT-363); the feeder pane shows the highlighted page large (PLT-367); the chip component and tile captions that spell the badge out, unticked selections dimmed (PLT-362); the footer line and readout tell the truth (PLT-364); presets say what was skipped once (PLT-365); Lintel's icons, "Sensitivity: Normal" and an icon-only app menu button (PLT-366); "Item" in the preview catalogue (PLT-368); the amber jam dot (PLT-369). The "n pages are waiting" toast is gone.
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-31/` (README there): before and after pictures of the chips, tile badges, a state panel, the footer reasons, the feeder pane, the tool strip and the preset note. Goldens: `tests/chips.rs` and about 120 re-recorded under `tests/golden/`.
+
+**Found.** Lintel gaps G-PLT-31a to e in [lintel-gaps.md](lintel-gaps.md): the marquee chip (colour, place, tooltip, muted outline) and the toast inset cannot be set from the app, so P13, P14, P17 and the marquee half of P12 are open; paragraph alignment; no Remove all icon or dropdown display text; no start-up hook.
+
+**Not verified.** The first-search fix in a real clean container (the shell's event path is reasoned from Lintel's source and tested through the harness, not through a real window); the amber jam dot and hidden bar in a picture (checked in code, no golden); Details on a real scanner error.
+
+**Next.** The orchestrator regenerates the goldens the settings column's layout moves after WP-PLT-30 and 31 merge; the headings adopt `badge::chip`; the Lintel gaps above.
+
 ## WP-PLT-22: hero, icon, desktop entry, AppStream data and packages (2026-12-18)
 
 **Done.** The hero, icon and wordmark were already Platen's own and pass their checks, so only the 22 px raster was added (PLT-320). New: `packaging/app/` (desktop entry, AppStream file, shared install layout, version check, AppImage script), `packaging/arch/` (`PKGBUILD.in` and its filler), `packaging/deb/` (`build-deb.sh`, `Dockerfile`, DEP-5 `copyright`, man page), `.github/workflows/appimage.yml` (dispatch only, an `appimage` and a `deb` job), `docs/packaging.md` and a small `make package` target. Sizes: AppImage about 25.5 MB (budget 30 MB), `.deb` 6.1 MB, hero 10,243 bytes (budget 61,440).
