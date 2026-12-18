@@ -14,8 +14,6 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** Real screenshots at `docs/screenshots/` and live addresses at the first release; the owner decisions 38 to 41 in [owner-decisions.md](owner-decisions.md).
 
-## WP-PLT-21: polish and the accessibility pass, first round (2026-12-18), unfinished
-
 ## WP-PLT-21: polish and the accessibility pass, first round (2026-12-18), finished
 
 **Done.** One shortcuts table (PLT-340) that the window dispatches from, the menu shows from and the Keyboard shortcuts window lists (PLT-341, menu, F1, Ctrl+/); the About window (PLT-342, icon start-aligned with its text, PLT-345); the text scale drives the layout and the dialog windows (PLT-343), with goldens of the main window and every dialog at 150% and 200%; pointer cursors on the tool strip (PLT-344); the shortcut keys read left to right in `ar-XB` (PLT-346); the scenarios clear their stale toast and no longer race the "Previewing" status (PLT-348); scenario `27-focus-order` asserts the whole Tab cycle, its reverse and Escape returning the focus for Save preset and Keyboard shortcuts (PLT-347); `docs/accessibility.md` is the Orca walk-through as a manual script (PLT-349).
