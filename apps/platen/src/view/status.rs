@@ -81,7 +81,9 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 			.arg("state", &state)
 			.arg("output", &output)
 			.ui(),
-		Element::from(bar).height(Dim::Px(STATUS_HEIGHT)),
+		Element::from(bar)
+			.width(Dim::Percent(100.0))
+			.height(Dim::Px(STATUS_HEIGHT)),
 	)])
 	.shrink(0.0)
 	.align(Align::Stretch)
