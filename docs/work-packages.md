@@ -258,7 +258,8 @@ The owner's requirement, which these four packages deliver and WP-PLT-7, 12 and 
 - **Files owned (Lintel).** `themes/*.json`, `crates/lintel-tokens/**`, the gallery theme picker, `docs/theming.md`, goldens, one decision per theme.
 - **Names.** OWNER DECISION: theme names and exact colours | Midnight Black, Charcoal (the lighter dark), Afterglow Blue (the VS Code-style blue) | the `name` fields in the three palette files and `ThemeId`.
 - **Tests.** Every role resolves in every theme; contrast ratios meet the thresholds the existing themes meet; goldens; the Theme menu in Platen shows them and switching repaints.
-- **Not in scope.** Translucency, user-made themes, following the desktop accent colour.
+- **App-level overrides.** A theme is a base plus an optional override: Lintel gets a `ThemeOverride` (a partial map of roles to colours, validated against the same role names, applied over any theme, and re-applied when the theme changes), settable by the app at start and at run time (`Command::set_theme_override`). Contrast checks run on the resolved result, and an override that breaks the minimum for text or the focus ring is reported (to the log and the caller) and not silently accepted. In Platen the override comes from an optional file in the app config folder (`theme-override.toml`, role names and hex values, with a short guide in the docs); Preferences shows which theme is active and whether an override is applied, and can reset it. No colour picker UI in this package. OWNER DECISION: override file format and location | TOML in the config folder, roles by their token names | `apps/platen/src/theme.rs` and the loader.
+- **Not in scope.** Translucency, a theme editor UI, following the desktop accent colour.
 
 ### WP-PLT-26 — Drive hook, MCP registration and end-to-end scenarios (added at the owner's request, 2026-12-18)
 
