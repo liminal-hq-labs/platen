@@ -158,6 +158,13 @@ impl PreferencesDialog {
 		PreferencesDialog::spec().default_label()
 	}
 
+	/// The control that has the focus when the window opens: none. The shell reaches a control by pressing Tab until it has
+	/// the name, and a scroll view keeps each focused child in view, so walking past every control to Done left the body
+	/// scrolled to its end. The first Tab then lands on the first control (PLT-421).
+	pub fn first_focus_label() -> Option<String> {
+		None
+	}
+
 	fn content(&self) -> Element<Msg> {
 		let theme = RadioGroup::new(
 			ui(keys::PLATEN_PREFS_THEME_LABEL),

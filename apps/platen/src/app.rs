@@ -681,7 +681,7 @@ impl Platen {
 				crate::dialogs::preferences::SIZE,
 				scale,
 			))
-			.focus_on(PreferencesDialog::default_label());
+			.focus_on(PreferencesDialog::first_focus_label());
 			// Every change goes to the main window as it happens; closing says nothing more.
 			let slot = AnswerSlot::new(|_: DialogAnswer| {});
 			let reset_proxy = proxy.clone();
