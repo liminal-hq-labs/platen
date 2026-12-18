@@ -11,6 +11,7 @@ Who is on the Platen build, how work is handed out and where each handoff is tra
 - **Everything lands on `main`, locally.** Builders work in `~/source/worktrees/<repo>/<topic>` on a topic branch and leave it for the orchestrator, who checks the gates and merges with a merge commit, then removes the worktree and the branch. Nothing is pushed, tagged or published, and no remote or GitHub repository is created.
 - **The goal is shared.** Each agent knows the whole product ([SPEC.md](../SPEC.md), [ui.md](ui.md)), so a package does not wait for a milestone sign-off. The orchestrator takes the default on any call that is the owner's, logs it in [decisions.md](decisions.md) and [owner-decisions.md](owner-decisions.md), and the owner reviews it all at the end.
 - **Advanced is the primary mode.** The owner works in Advanced, so every package is checked in Advanced first ([decisions.md](decisions.md), PLT-31).
+- **Keep shell commands simple.** Delete one plainly named path at a time (`rm file.log`, or `rm -r` on one worktree folder), and prefer the tool's own clean-up (`git worktree remove`). No `rm` chains, globs over many paths, `xargs`, `find -delete` or computed `rm -rf`, because each raises an approval popup for the owner. The same care applies to Docker: only commands that name containers the agent started.
 
 ## The people
 
