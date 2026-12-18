@@ -66,12 +66,17 @@ struct Live {
 
 impl Live {
 	fn new(render_frames: bool) -> Live {
+		Live::sized(render_frames, TALL)
+	}
+
+	/// [`Live::new`] in a window `height` high.
+	fn sized(render_frames: bool, height: f64) -> Live {
 		// Detection is WP-PLT-14's: its answer is dropped, so the selections are the ones the test makes.
 		let source =
-			app_with(MOCK_FLATBED, Detail::Advanced, TALL).with_detect_sink(Arc::new(|_| {}));
+			app_with(MOCK_FLATBED, Detail::Advanced, height).with_detect_sink(Arc::new(|_| {}));
 		let (params, data) = mock_scan(&source);
 		let mut ui = Harness::builder()
-			.size(1120.0, TALL)
+			.size(1120.0, height)
 			.theme(ThemeId::AfterglowDark)
 			.locale("en-CA")
 			.render_frames(render_frames)
@@ -269,13 +274,13 @@ fn the_scope_row_follows_the_canvas_selection_and_drives_it() {
 		platen_app::settings::Scope::Selection(1)
 	);
 	assert!(
-		live.ui.a11y_text().contains("Selection 2"),
-		"the row names the selection"
+		live.ui.a11y_text().contains("Item 2"),
+		"the row names the item"
 	);
-	// Choosing "Selection 1" in the row's list makes it the canvas's active selection.
+	// Choosing "Item 1" in the row's list makes it the canvas's active selection.
 	live.ui.click_named("Editing");
 	live.ui.pump();
-	live.ui.click_named("Selection 1");
+	live.ui.click_named("Item 1");
 	live.ui.pump();
 	assert_eq!(
 		live.app().preview_state().selections().active_id(),
@@ -379,7 +384,7 @@ fn a_typed_number_sets_the_manual_value_and_the_glyph_resets_it() {
 }
 
 #[test]
-fn reset_all_drops_every_manual_value_of_the_selection_only() {
+fn more_resets_the_selection_to_auto_and_only_that_selection() {
 	let _serial = serial();
 	let mut live = two_selections();
 	live.type_number("Contrast value", "35");
@@ -388,7 +393,10 @@ fn reset_all_drops_every_manual_value_of_the_selection_only() {
 	live.type_number("Gamma value", "1.4");
 	live.send(Msg::Pick(Pick::Scope, 2));
 	assert_eq!(live.adjust_of(1).manual.brightness, Some(-10));
-	live.ui.click_named("Reset all");
+	// "Reset all" left the section with P6; More has the command (the button opens its list under the scope row).
+	live.ui.click_named("More");
+	live.ui.pump();
+	live.ui.click_named("Reset to auto");
 	live.ui.pump();
 	live.settle();
 	assert!(live.adjust_of(1).manual.is_empty());
@@ -403,7 +411,7 @@ fn reset_all_drops_every_manual_value_of_the_selection_only() {
 fn the_auto_switch_is_per_selection_and_never_writes_manual_values() {
 	let _serial = serial();
 	let mut live = two_selections();
-	let rect = live.named_like("Auto \u{b7}");
+	let rect = live.named_like("Auto");
 	live.ui
 		.click((rect.x0 + rect.x1) / 2.0 - 40.0, (rect.y0 + rect.y1) / 2.0);
 	live.ui.pump();
@@ -773,7 +781,11 @@ fn shot(live: &mut Live, name: &str) {
 }
 
 fn staged(theme: ThemeId, locale: &str) -> Live {
-	let mut live = Live::new(false);
+	staged_at(theme, locale, TALL)
+}
+
+fn staged_at(theme: ThemeId, locale: &str, height: f64) -> Live {
+	let mut live = Live::sized(false, height);
 	live.ui.set_theme(theme);
 	live.ui.set_locale(locale);
 	platen_app::i18n::set_locale(locale);
@@ -868,6 +880,149 @@ fn golden_of_before_held() {
 	live.settle();
 	shot(&mut live, "adjust/before-held");
 	live.send(Msg::Adjust(AdjustMsg::Before(false)));
+}
+
+// ----- The settings column's layout (WP-PLT-30) ------------------------------------------------------------------------------
+
+/// The window heights of the layout goldens: the default height, where the tone controls must fit, and a tall window.
+const HEIGHTS: [(f64, &str); 2] = [(720.0, "1120x720"), (1300.0, "1120x1300")];
+
+/// The Corrections fold set to `open` (it starts open from 800 px high, folded under).
+fn corrections(live: &mut Live, open: bool) {
+	if live.app().corrections_open() != open {
+		live.send(Msg::Corrections);
+	}
+	live.settle();
+}
+
+#[test]
+fn the_tone_controls_fit_in_the_default_window_without_scrolling() {
+	let _serial = serial();
+	let _locale = common::locale_turn();
+	let mut live = staged_at(ThemeId::AfterglowDark, "en-CA", 720.0);
+	assert!(
+		!live.app().corrections_open(),
+		"Corrections starts folded under 800 px"
+	);
+	let column = live.ui.rect_named("Settings");
+	let heading = live.ui.rect_named("Adjustments");
+	let gamma = live.ui.rect_named("Gamma");
+	let corrections_heading = live.ui.rect_named("Corrections");
+	println!(
+		"column {:.0}..{:.0}, Adjustments heading {:.0}, Gamma slider bottom {:.0}, Corrections heading {:.0}..{:.0}",
+		column.y0, column.y1, heading.y0, gamma.y1, corrections_heading.y0, corrections_heading.y1
+	);
+	assert!(
+		heading.y0 >= column.y0,
+		"the heading is under the column's top"
+	);
+	assert!(
+		gamma.y1 <= column.y1,
+		"the last slider ends at {} inside the column's visible bottom {}",
+		gamma.y1,
+		column.y1
+	);
+	assert!(
+		corrections_heading.y1 <= column.y1,
+		"the Corrections heading is one click away, in view"
+	);
+}
+
+#[test]
+fn the_corrections_fold_opens_by_height_and_by_click() {
+	let _serial = serial();
+	let _locale = common::locale_turn();
+	let mut tall = staged_at(ThemeId::AfterglowDark, "en-CA", 1300.0);
+	assert!(tall.app().corrections_open());
+	assert!(tall.ui.names().iter().any(|name| name == "Sharpen"));
+	tall.ui.click_named("Corrections");
+	tall.ui.pump();
+	assert!(!tall.app().corrections_open());
+	assert!(!tall.ui.names().iter().any(|name| name == "Sharpen"));
+	let mut short = staged_at(ThemeId::AfterglowDark, "en-CA", 720.0);
+	assert!(!short.app().corrections_open());
+	short.ui.click_named("Corrections");
+	short.ui.pump();
+	assert!(short.app().corrections_open());
+	assert!(short.ui.names().iter().any(|name| name == "Sharpen"));
+}
+
+#[test]
+fn the_sections_line_up_with_the_header_and_the_corrections_share_two_equal_columns() {
+	let _serial = serial();
+	let _locale = common::locale_turn();
+	let mut live = staged_at(ThemeId::AfterglowDark, "en-CA", 1300.0);
+	let scanner = live.ui.rect_named("Scanner");
+	let scope = live.ui.rect_named("Editing");
+	assert!(
+		(scope.x0 - scanner.x0).abs() < 1.5 + 22.0,
+		"section controls start at the header's edge (scope {} scanner {})",
+		scope.x0,
+		scanner.x0
+	);
+	let sharpen = live.ui.rect_named("Sharpen");
+	let pattern = live.ui.rect_named("Reduce print pattern");
+	assert!(
+		(sharpen.width() - pattern.width()).abs() < 1.0,
+		"the two columns are equal: {} and {}",
+		sharpen.width(),
+		pattern.width()
+	);
+	let dust = live.ui.rect_named("Remove dust");
+	assert!(
+		(dust.x0 - sharpen.x0).abs() < 1.0,
+		"rows share the first column's edge"
+	);
+}
+
+#[test]
+fn goldens_of_the_column_layout() {
+	let _serial = serial();
+	let _locale = common::locale_turn();
+	for (theme, name) in [
+		(ThemeId::AfterglowDark, "dark"),
+		(ThemeId::AfterglowLight, "light"),
+	] {
+		for (height, size) in HEIGHTS {
+			for detail in [Detail::Advanced, Detail::Basic] {
+				for open in [true, false] {
+					let mut live = staged_at(theme, "en-CA", height);
+					live.send(Msg::Detail(detail));
+					corrections(&mut live, open);
+					let detail = if detail == Detail::Basic {
+						"basic"
+					} else {
+						"advanced"
+					};
+					let fold = if open { "open" } else { "folded" };
+					shot(
+						&mut live,
+						&format!("column/layout-{size}-{detail}-{name}-corrections-{fold}"),
+					);
+				}
+			}
+		}
+	}
+}
+
+#[test]
+fn goldens_of_the_column_layout_in_the_pseudo_locales() {
+	let _serial = serial();
+	let _locale = common::locale_turn();
+	for (locale, name) in [("en-XA", "en-xa"), ("ar-XB", "ar-xb")] {
+		for (height, size) in HEIGHTS {
+			for open in [true, false] {
+				let mut live = staged_at(ThemeId::AfterglowDark, locale, height);
+				corrections(&mut live, open);
+				let fold = if open { "open" } else { "folded" };
+				shot(
+					&mut live,
+					&format!("column/layout-{size}-advanced-{name}-corrections-{fold}"),
+				);
+			}
+		}
+	}
+	platen_app::i18n::set_locale("en-CA");
 }
 
 // ----- Budgets (WP-PLT-24) ---------------------------------------------------------------------------------------------------

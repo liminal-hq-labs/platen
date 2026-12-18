@@ -137,8 +137,8 @@ fn advanced_holds_every_control_basic_holds() {
 		lost.is_empty(),
 		"controls in Basic that Advanced lacks: {lost:?}"
 	);
+	// "Preset" is in both: Basic shows the Preset row too (owner decision 37).
 	for only in [
-		"Preset",
 		"Bit depth",
 		"Lock proportions",
 		"Embed colour profile",
