@@ -1,6 +1,6 @@
 # End-to-end scenarios
 
-How Platen is driven as a user would, with no window on the owner's desktop: an agent (or `make e2e`) starts the app headless through Lintel's MCP server, uses it by name and by pointer, and checks the tree, the model and screenshots. Decisions PLT-160 to PLT-166, PLT-177 and PLT-178.
+How Platen is driven as a user would, with no window on the owner's desktop: an agent (or `make e2e`) starts the app headless through Lintel's MCP server, uses it by name and by pointer, and checks the tree, the model and screenshots. Decisions PLT-160 to PLT-166, PLT-177, PLT-178 and PLT-195.
 
 ## The pieces
 
@@ -19,7 +19,7 @@ How Platen is driven as a user would, with no window on the owner's desktop: an 
 make e2e
 ```
 
-It builds the app with `--features drive`, then runs every scenario headless on the mock backend and writes the pictures under `$TMPDIR/platen-e2e/<scenario>/`. Exit status is 0 when every ready scenario passed. `make e2e` is not part of `make validate`: it needs Lintel's checkout with `lintel-mcp` built beside this repository, and python3. What `make validate` and `cargo test` do cover is `apps/platen/tests/e2e.rs`: the files parse, each ready scenario has steps and checks the model, and with `--features drive` every action a scenario calls is registered and accepts its parameters.
+It builds the app with `--features drive`, then runs every scenario headless (on the mock backend, which `run.py` pins with `PLATEN_BACKEND=mock` unless a scenario names another; scenario 11 uses SANE's `test` device) and writes the pictures under `$TMPDIR/platen-e2e/<scenario>/`. Exit status is 0 when every ready scenario passed. `make e2e` is not part of `make validate`: it needs Lintel's checkout with `lintel-mcp` built beside this repository, and python3. What `make validate` and `cargo test` do cover is `apps/platen/tests/e2e.rs`: the files parse, each ready scenario has steps and checks the model, and with `--features drive` every action a scenario calls is registered and accepts its parameters.
 
 By hand, with the `lintel` server registered, an agent does the same with tools: `lintel_session` (`start`, `command` the drive binary), `lintel_call_action`, `lintel_batch` with a scenario's steps, `lintel_screenshot`, then `lintel_session` (`stop`). `lintel_record` turns a hand session into a script.
 
@@ -41,6 +41,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `scanner.choose` `{index}` | The Scanner dropdown. |
 | `scanner.retry`, `scanner.chooser`, `scanner.use` `{value}` | Try again; Choose scanner… (opens a window, so nothing in a headless session); the dialog's Use scanner by device id. |
 | `mock.unplug`, `mock.plug`, `mock.busy`, `mock.free` `{value}` | `flatbed`, `office` or `film`: pull or restore the mock's cable, or mark it in use by another program (PLT-177). Nothing on screen changes until the app next talks to the scanner or searches. |
+| `option.set` `{id, value}` | One of the scanner's own options by its backend id (`test-picture`, `read-delay`), as its control does: `true`, `false`, a number or text (PLT-195). |
 | `preview.start`, `preview.cancel`, `scan.start` | The buttons. `scan.start` does nothing until WP-PLT-12. |
 | `selection.add`, `selection.all`, `selection.none` | The tool strip's Add, a selection over the whole glass, and Remove all. |
 | `setting.set` `{name, value}` | One of 26 named settings with its value as text (`kind`, `colour`, `source`, `depth`, `resolution`, `resolution.dpi`, `size`, `orientation`, `rotate`, `area.x`, `area.y`, `area.width`, `area.height`, `units`, `duplex`, `straighten`, `lock`, `embed`, `open_after`, `format`, `compression`, `quality`, `template`, `digits`, `counter`, `folder`). Lists are by position. |
@@ -57,7 +58,8 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 - `steps` are `lintel_batch` steps (`call`, `act`, `wait_for`, `assert`, `query`, `screenshot`). `phases` (a list of `{"steps"}`) split a scenario into several batch calls on one session.
 - `expect` checks the result of a `call` step that has an `as`, by a dotted path (`preview.selections.0.w`), with `equals`, `min` or `max`. This is how the model, which is not on screen, is checked.
 - `status: "pending"` marks a scenario written ahead of its package. It has `pending_reason` and `intended_steps` and is listed, not run.
-- `session.env` values may contain `{tmp}`, a fresh folder for the run (PLT-178); the scenarios that change settings point `PLATEN_CONFIG_DIR` at it.
+- `session.env` values may contain `{tmp}`, a fresh folder for the run (PLT-178); the scenarios that change settings point `PLATEN_CONFIG_DIR` at it. `{here}` is `scripts/e2e` (PLT-195). Every session starts with `PLATEN_BACKEND=mock` unless `session.env` sets it.
+- `lintel-mcp` only starts programs under `LINTEL_MCP_ROOTS` (`.mcp.json` sets `/home/scott/source`); a binary copied elsewhere needs that variable widened.
 - Wait for the scanner with a `wait_for` on the status line (`Status`, name contains `Ready`), not on the Scanner dropdown's value: the name appears while the scanner is still opening.
 - A batch cannot wait for work that needs the app's event loop, so opening a window (Preferences) and closing it are separate phases.
 
@@ -73,6 +75,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `08-choose-each-scanner` | ready | Each of the three scanners chosen: name, state, enabled controls and the scanner's own options in the tree; a setting kept per scanner; the Auto box accepted (`SetAuto`). |
 | `09-unplug-and-replug` | ready | Lost mid-use, not responding, replugged; gone from the list, found again; busy then free. The controls that need a scanner are off in each state. |
 | `10-status-bar-spans-480`, `-720`, `-1120` | ready | The status bar's box is the window's full width and 28 px, dark and light. |
+| `11-sane-test-device` | ready | The real libsane, with only SANE's software `test` device enabled (`scripts/e2e/sane-test-config/dll.conf`, `SANE_CONFIG_DIR`, `PLATEN_BACKEND=sane`): both `test:` devices in the list; the column generated from its real options (Source, depth, 1 to 1200 dpi, the test picture list, a switch, a button, a read-only and an inactive option); a preview of the Grid and the Colour pattern; the test options switched on (every option kind, the odd `-42.17 to 32768` range); the feeder; a preview cancelled part-way with slow reads and previewed again; an I/O error from the device shown as Lost and Try again. **Pending for the scan job (WP-PLT-12):** scan the Grid to `{tmp}` and check the file's size, a three-pass colour scan and a hand-scanner page of unknown height (the `pending` note in the file). |
 | `06-scan-to-folder` | pending (WP-PLT-12) | Scan to a temporary folder and check the file. |
 | `07-detect-items` | pending (WP-PLT-14) | Detect items on the film scanner and check one selection per item. |
 
@@ -80,4 +83,4 @@ From WP-PLT-26 on, each app package adds or extends a scenario here.
 
 ## What it does not show
 
-The pictures are Lintel's CPU rasteriser, exact and independent of the GPU, so they say nothing about the GPU path, the compositor's shadow or real window chrome. Input goes in at Lintel's event boundary, not through X11 or Wayland, so a real pointer, the keyboard layout and the system's focus rules are not exercised. The backend is the mock.
+The pictures are Lintel's CPU rasteriser, exact and independent of the GPU, so they say nothing about the GPU path, the compositor's shadow or real window chrome. Input goes in at Lintel's event boundary, not through X11 or Wayland, so a real pointer, the keyboard layout and the system's focus rules are not exercised. The backend is the mock, except scenario 11, which is libsane's software `test` device: nothing here has touched a real Epson or Brother.
