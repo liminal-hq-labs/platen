@@ -6,6 +6,7 @@
 //! Image processing in plain Rust: detection, straightening and adjustments. No UI, no scanner dependency.
 
 pub mod adjust;
+pub mod blank;
 pub mod detect;
 pub mod geometry;
 
@@ -13,6 +14,7 @@ pub use adjust::{
 	CHAIN, Cancel, Geometry, RenderError, Step, Tile, histogram, measure, measure_whole, render,
 	render_in_place,
 };
+pub use blank::is_blank;
 pub use detect::{
 	DetectedItem, ItemKind, Sensitivity, corners, detect, detect_document, tilted_iou,
 };
