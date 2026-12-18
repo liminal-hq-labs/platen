@@ -1,6 +1,6 @@
 Window name="Platen" focused bounds=(0,0 1120x720)
   TitleBar bounds=(0,0 1120x40)
-    Button name="Menu" actions=[Click,Focus] bounds=(8,4 123x32)
+    Button name="Menu" actions=[Click,Focus] bounds=(8,4 46x32)
     Label value="Platen" bounds=(522,0 77x39)
     Group name="Window controls" bounds=(1024,0 88x40)
       Button name="Minimise" actions=[Click,Focus] bounds=(1024,6 28x28)

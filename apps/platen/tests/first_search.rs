@@ -13,10 +13,10 @@ mod common;
 use std::time::{Duration, Instant};
 
 use common::shown_at;
-use lintel_test::Harness;
-use lintel_tokens::ThemeId;
 use lintel_core::appearance::Appearance;
 use lintel_core::event::Event;
+use lintel_test::Harness;
+use lintel_tokens::ThemeId;
 use platen_app::Platen;
 use platen_app::app::startup_appearance;
 use platen_app::backend::State;
@@ -75,7 +75,9 @@ fn the_first_search_finds_the_scanners_with_no_second_search() {
 	for delay in [0, 50, 400] {
 		let mut ui = started(Duration::from_millis(delay));
 		// What the window's first layout does when no appearance was reported.
-		ui.event(Event::Appearance(startup_appearance(&Appearance::default())));
+		ui.event(Event::Appearance(
+			startup_appearance(&Appearance::default()),
+		));
 		assert!(
 			until(&mut ui, |app| app.state() == State::Ready),
 			"after {delay} ms the state was {:?}",

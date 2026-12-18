@@ -644,7 +644,7 @@ fn there_is_a_limit_of_fifty_and_the_readout_says_so() {
 		send(&mut ui, Msg::Canvas(CanvasMsg::Add));
 	}
 	assert_eq!(state(&ui).selections().len(), 50);
-	assert!(ui.a11y_text().contains("At most 50 selections"));
+	assert!(ui.a11y_text().contains("At most 50 items"));
 }
 
 #[test]
@@ -725,7 +725,7 @@ fn two_selections_and_one_with_chips_and_handles() {
 	two(&mut ui);
 	assert_shown(&mut ui, "preview/two-selections", &[1.0, 2.0]);
 	let names = ui.names();
-	assert!(names.iter().any(|n| n == "Selection 2 of 2"), "{names:?}");
+	assert!(names.iter().any(|n| n == "Item 2 of 2"), "{names:?}");
 	// Unticked ones stay on the glass.
 	let first = state(&ui).selections().items()[0].id;
 	send(

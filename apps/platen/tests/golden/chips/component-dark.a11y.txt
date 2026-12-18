@@ -1,0 +1,7 @@
+Window name="Chips" focused bounds=(0,0 200x80)
+  Label name="1" bounds=(16,16 20x20)
+  Label name="2 A+" bounds=(44,16 41x20)
+  Label name="12 M" bounds=(93,16 41x20)
+  Label name="1" bounds=(16,44 20x20)
+  Label name="2 A+" bounds=(44,44 41x20)
+  Label name="12 M" bounds=(93,44 41x20)

@@ -290,7 +290,7 @@ fn an_office_preset_on_the_flatbed_lists_what_was_skipped() {
 	let outcome = state.note.clone().expect("a note says what was skipped");
 	assert_eq!(
 		outcome,
-		"Applied 'Office pages'. Skipped: Source: Document feeder (not available on this scanner); Scan both sides (not available on this scanner)."
+		"This scanner has no document feeder or two-sided scanning, so those were left as they were."
 	);
 	// What the glass could take was taken.
 	let form = flatbed.form();
@@ -318,7 +318,7 @@ fn a_resolution_the_scanner_lacks_is_changed_to_the_nearest_and_listed() {
 	assert_eq!(office.form().settings.resolution, 600);
 	let note = office.presets().note.clone().unwrap();
 	assert!(
-		note.contains("Changed: Resolution (1200 dpi changed to 600 dpi)"),
+		note.contains("To fit this scanner: Resolution (1200 dpi changed to 600 dpi)"),
 		"{note}"
 	);
 	assert!(!note.contains("Skipped"), "{note}");
@@ -343,7 +343,7 @@ fn a_preset_applied_to_film_takes_the_transparency_unit_and_flatbed_skips_it() {
 	apply(&mut flat, "Slides");
 	let note = flat.presets().note.clone().unwrap();
 	assert!(
-		note.contains("Source: Transparency unit (not available on this scanner)"),
+		note == "This scanner has no transparency unit, so that was left as it was.",
 		"{note}"
 	);
 	// A flatbed preset applied to Film changes nothing it lacks.

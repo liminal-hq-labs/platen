@@ -128,7 +128,7 @@ fn the_tool_strip_keeps_every_tool_in_a_narrow_pane() {
 		let names = ui.names();
 		for tool in [
 			"Detect items",
-			"Add selection",
+			"Add item",
 			"Rotate left",
 			"Rotate right",
 			"Zoom level",
