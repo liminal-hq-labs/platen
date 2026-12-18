@@ -386,4 +386,3 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 ### WP-PLT-34 — Move Platen onto async tasks (planned)
 
 - After WP-UIK-33 and WP-PLT-33. Contents come from `docs/async.md`.
-
