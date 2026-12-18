@@ -486,8 +486,9 @@ impl Device for MockDevice {
 		let in_stack = page - self.stack_from;
 		let seed = hash(self.options.seed ^ (u64::from(in_stack) * 0x1_0001));
 		// The back of a duplex sheet is the odd page of the pair.
-		let blank =
-			kind == SourceKind::FeederDuplex && in_stack % 2 == 1 && self.control.blank_backs(&self.id);
+		let blank = kind == SourceKind::FeederDuplex
+			&& in_stack % 2 == 1
+			&& self.control.blank_backs(&self.id);
 		let scene = Scene::new(
 			kind,
 			src.area.width,
