@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::app::Platen;
-use crate::msg::{Detail, Kind, Msg, NumberField, Pane, Pick, View};
+use crate::msg::{Detail, Kind, MockAction, Msg, NumberField, Pane, Pick, View};
 use crate::preview::CanvasMsg;
 use crate::settings::AreaField;
 use crate::theme::ThemeChoice;
@@ -95,6 +95,20 @@ fn word(choice: ThemeChoice) -> &'static str {
 	}
 }
 
+/// The mock scanners a scenario can pull the cable of, by short name.
+const MOCKS: [&str; 3] = ["flatbed", "office", "film"];
+
+/// The id of the mock scanner called `name`.
+fn mock(name: &str) -> Result<String, String> {
+	use platen_backend::{MOCK_FILM, MOCK_FLATBED, MOCK_OFFICE};
+	match name {
+		"flatbed" => Ok(MOCK_FLATBED.to_string()),
+		"office" => Ok(MOCK_OFFICE.to_string()),
+		"film" => Ok(MOCK_FILM.to_string()),
+		other => Err(format!("{other:?} is not flatbed, office or film")),
+	}
+}
+
 fn flag(value: &str) -> Result<bool, String> {
 	match value {
 		"true" | "on" | "yes" | "1" => Ok(true),
@@ -165,6 +179,9 @@ pub fn state(app: &Platen) -> Value {
 		"scanner": {
 			"state": format!("{:?}", app.state()).to_lowercase(),
 			"index": app.device,
+			"name": app.scanner_name(),
+			"notice": form.notice.map(|notice| format!("{notice:?}").to_lowercase()),
+			"lost": app.lost.as_ref().map(|(_, name)| name.clone()),
 			"devices": app.devices().iter().map(crate::backend::display_name).collect::<Vec<_>>(),
 		},
 		"preview": {
@@ -183,6 +200,7 @@ pub fn state(app: &Platen) -> Value {
 			"mode": format!("{:?}", form.settings.mode).to_lowercase(),
 			"depth": form.settings.depth,
 			"resolution": form.settings.resolution,
+			"source": form.source().map(|source| source.device_value.clone()),
 			"area": {
 				"x": form.settings.area.x, "y": form.settings.area.y,
 				"w": form.settings.area.w, "h": form.settings.area.h,
@@ -237,6 +255,48 @@ pub fn actions() -> DriveActions<Platen> {
 			"Search for scanners again.",
 			Schema::empty_object(),
 			|_: Value| Ok(Msg::Refresh),
+		)
+		.command(
+			"scanner.retry",
+			"Try again: open the chosen scanner once more, or search when none is chosen.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Retry),
+		)
+		.command(
+			"scanner.chooser",
+			"Open the Choose Scanner dialog (Choose scanner…). A headless session has no second window, so nothing opens there.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::ChooseScanner),
+		)
+		.command(
+			"scanner.use",
+			"Choose the scanner with this id, as the dialog's Use scanner does.",
+			schema(json!({"type": "object", "required": ["value"], "properties": {"value": {"type": "string"}}})),
+			|params: Word| Ok(Msg::Choose(params.value)),
+		)
+		.command(
+			"mock.unplug",
+			"Pull the cable of a mock scanner (flatbed, office or film). Nothing on screen changes until the app next talks to it or searches.",
+			word_schema("The mock scanner.", &MOCKS),
+			|params: Word| mock(&params.value).map(|id| Msg::Mock(MockAction::Unplug(id))),
+		)
+		.command(
+			"mock.plug",
+			"Plug a mock scanner back in.",
+			word_schema("The mock scanner.", &MOCKS),
+			|params: Word| mock(&params.value).map(|id| Msg::Mock(MockAction::Plug(id))),
+		)
+		.command(
+			"mock.busy",
+			"Mark a mock scanner as in use by another program.",
+			word_schema("The mock scanner.", &MOCKS),
+			|params: Word| mock(&params.value).map(|id| Msg::Mock(MockAction::Busy(id, true))),
+		)
+		.command(
+			"mock.free",
+			"Free a mock scanner that was busy.",
+			word_schema("The mock scanner.", &MOCKS),
+			|params: Word| mock(&params.value).map(|id| Msg::Mock(MockAction::Busy(id, false))),
 		)
 		.command(
 			"preview.start",

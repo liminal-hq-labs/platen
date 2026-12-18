@@ -182,10 +182,10 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 		],
 	);
 	vec![
-		MenuItem::new(ui(keys::PLATEN_APP_MENU_CHOOSE_SCANNER), Msg::Noop)
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_CHOOSE_SCANNER), Msg::ChooseScanner)
 			.shortcut(Shortcut::ctrl('s').with_shift())
 			.into(),
-		MenuItem::new(ui(keys::PLATEN_APP_MENU_REFRESH), Msg::Noop)
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_REFRESH), Msg::Refresh)
 			.shortcut(Shortcut::function(5))
 			.into(),
 		presets.into(),

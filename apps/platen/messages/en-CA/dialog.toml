@@ -1,0 +1,16 @@
+# The Choose Scanner dialog.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.dialog.chooser.title" = "Choose scanner"
+"platen.dialog.chooser.list" = "Scanners"
+"platen.dialog.chooser.refresh" = "Refresh"
+"platen.dialog.chooser.use" = "Use scanner"
+"platen.dialog.chooser.cancel" = "Cancel"
+"platen.dialog.chooser.searching" = "Looking for scanners…"
+"platen.dialog.chooser.none" = "No scanners found."
+# translator: {connection} is how the scanner is connected as the backend names it (usb, escl: data) and {id} its address (data).
+"platen.dialog.chooser.detail" = "{connection} · {id}"
+# translator: appended to the detail line of the scanner that is open now.
+"platen.dialog.chooser.current" = "In use now"

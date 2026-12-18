@@ -7,6 +7,7 @@
 //! the status bar under it; the regions are the settings column, the preview and the status bar, and F6 walks them.
 //! Advanced shows the full set of controls (PLT-31); Basic is the filtered view of the same set.
 
+pub mod banner;
 pub mod column;
 pub mod footer;
 pub mod icon;
@@ -148,7 +149,11 @@ pub(crate) fn dropdown(app: &Platen, pick: Pick, name: Key) -> Element<Msg> {
 	.on_open_change(move |open| Msg::Open(pick, open))
 	.on_select(move |index| Msg::Pick(pick, index));
 	if pick == Pick::Scanner {
-		dropdown = dropdown.placeholder(ui(keys::PLATEN_SCANNER_NONE));
+		dropdown = dropdown.placeholder(ui(if app.state == crate::backend::State::Searching {
+			keys::PLATEN_STATE_SEARCHING_TITLE
+		} else {
+			keys::PLATEN_SCANNER_NONE
+		}));
 	}
 	dropdown.into()
 }

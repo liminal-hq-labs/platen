@@ -23,12 +23,13 @@ use lintel_widgets::tooltip::{TooltipContent, tooltip};
 use platen_core::{Constraint, DeviceOption, OptionKind, OptionValue};
 
 use super::options::mode_label;
-use super::parts::{Dot, SectionHeader, Surface, panel, panel_edged};
+use super::parts::{SectionHeader, Surface, panel, panel_edged};
 use super::{INSET, caption, dropdown, field, field_text, footer, hint};
 use crate::app::Platen;
 use crate::backend::State;
 use crate::i18n::{Key, keys, t, ui};
 use crate::msg::{Detail, Kind, Msg, NumberField, Pick, Section};
+use crate::scanner::states;
 use crate::settings::controls::colour_as_dropdown;
 use crate::settings::form::{AreaField, SizeChoice, Units, number_text};
 use crate::settings::{Control, Notice, Scope, controls};
@@ -67,12 +68,7 @@ fn notice_text(notice: Notice) -> UiText {
 
 /// The fixed header: scanner, preset, detail and, when there is one, what to tell the person.
 fn header(app: &Platen) -> Element<Msg> {
-	let dot = match app.state {
-		State::Ready => Dot::Ready,
-		State::Busy | State::Opening => Dot::Busy,
-		State::Offline => Dot::Offline,
-		State::None => Dot::Idle,
-	};
+	let dot = states::dot(app.state);
 	let scanner = row([
 		dot.into(),
 		dropdown(app, Pick::Scanner, keys::PLATEN_SCANNER_LABEL)
@@ -180,6 +176,7 @@ fn body(app: &Platen) -> Element<Msg> {
 			device_options(app, &of(Section::Device)),
 		));
 	}
+	// Without a ready scanner the controls are drawn but off: there is nothing for them to act on.
 	scroll_view(
 		ui(keys::PLATEN_APP_REGION_SETTINGS),
 		column(sections)
@@ -187,7 +184,8 @@ fn body(app: &Platen) -> Element<Msg> {
 			.gap(Space::S2)
 			.align(Align::Stretch)
 			.max_width(Dim::Percent(100.0))
-			.min_width(Dim::Px(0.0)),
+			.min_width(Dim::Px(0.0))
+			.disabled(app.state != State::Ready),
 	)
 	.min_width(Dim::Px(0.0))
 }

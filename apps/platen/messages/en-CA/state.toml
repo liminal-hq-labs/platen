@@ -9,3 +9,30 @@
 "platen.state.status.output" = "{format} · {dpi} dpi · {folder}"
 # translator: what a screen reader says for the whole status bar; {state} is the scanner line and {output} the output summary, both already formatted.
 "platen.state.status.spoken" = "{state}. {output}"
+
+# The scanner states shown in the preview pane's empty area: a title, a line of help and the actions (docs/ui.md, "States").
+# translator: shown while the first search runs, before any scanner is chosen.
+"platen.state.searching.title" = "Looking for scanners…"
+"platen.state.searching.body" = "Network scanners can take a moment to appear."
+# translator: {scanner} is the scanner's own name (data); shown while it is being opened.
+"platen.state.opening.title" = "Connecting to {scanner}…"
+"platen.state.none.title" = "No scanner was found."
+"platen.state.none.body" = "Check that it is on and connected. Network scanners can take a moment to appear."
+"platen.state.no-system.title" = "Scanning support is not installed."
+# translator: SANE is the name of the scanning system on Linux; the package name stays as written.
+"platen.state.no-system.body" = "Platen uses SANE to talk to scanners. Install the `sane` package, then choose Try again."
+# translator: {scanner} is the scanner's own name (data).
+"platen.state.busy.title" = "{scanner} is busy."
+"platen.state.busy.body" = "Another program may be using it."
+"platen.state.offline.title" = "{scanner} is not responding."
+"platen.state.offline.body" = "Check that it is on and connected, then try again."
+"platen.state.lost.title" = "{scanner} was disconnected."
+"platen.state.lost.body" = "Plug it back in or turn it on, then choose Try again. Its settings are kept."
+"platen.state.denied.title" = "Platen is not allowed to use {scanner}."
+"platen.state.denied.body" = "Your account may need to be in the `scanner` group."
+"platen.state.failed.title" = "{scanner} could not be opened."
+"platen.state.failed.body" = "The scanner reported a problem. Try again, or choose another scanner."
+"platen.state.action.try-again" = "Try again"
+"platen.state.action.search-again" = "Search again"
+# translator: what a screen reader says when a scanner becomes ready; {scanner} is the scanner's own name (data).
+"platen.state.announce.ready" = "{scanner} is ready."

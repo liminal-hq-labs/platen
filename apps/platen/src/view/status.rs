@@ -12,24 +12,18 @@ use lintel_core::region::{Landmark, Region};
 use lintel_i18n::UiText;
 use lintel_widgets::status_bar::StatusBar;
 
-use super::parts::{Dot, StatusStop};
+use super::parts::StatusStop;
 use crate::app::Platen;
 use crate::backend::State;
 use crate::i18n::{keys, t, ui};
 use crate::layout::STATUS_HEIGHT;
 use crate::msg::{Msg, Pick};
+use crate::scanner::states;
 use crate::view::options::options;
 
 /// The status bar.
 pub fn bar(app: &Platen) -> Element<Msg> {
-	let word = ui(match app.state {
-		State::Ready => keys::PLATEN_SCANNER_STATUS_READY,
-		State::Busy => keys::PLATEN_SCANNER_STATUS_BUSY,
-		State::Offline => keys::PLATEN_SCANNER_STATUS_OFFLINE,
-		State::Opening => keys::PLATEN_SCANNER_STATUS_OPENING,
-		State::None => keys::PLATEN_SCANNER_STATUS_NONE,
-	})
-	.resolve();
+	let word = ui(states::word(app.state)).resolve();
 	let word = if app.preview.busy() {
 		if app.preview.phase() == crate::preview::Phase::Cancelling {
 			ui(keys::PLATEN_JOB_CANCELLING).resolve()
@@ -48,12 +42,7 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 			.resolve(),
 		_ => word,
 	};
-	let dot = match app.state {
-		State::Ready => Dot::Ready,
-		State::Busy | State::Opening => Dot::Busy,
-		State::Offline => Dot::Offline,
-		State::None => Dot::Idle,
-	};
+	let dot = states::dot(app.state);
 	let format = options(app, Pick::Format)[app.pick(Pick::Format)].resolve();
 	let output = t(keys::PLATEN_STATE_STATUS_OUTPUT)
 		.arg("format", format)

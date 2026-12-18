@@ -35,9 +35,11 @@ const SEPARATOR: f32 = 9.0;
 
 /// The preview pane.
 pub fn pane(app: &Platen) -> Element<Msg> {
+	// With no scanner to use the panel stands where the glass would be, in either view.
+	let body = super::banner::panel(app).unwrap_or_else(|| canvas(app));
 	column([
 		strip(app),
-		canvas(app).grow(1.0).min_height(Dim::Px(0.0)),
+		body.grow(1.0).min_height(Dim::Px(0.0)),
 		crate::preview::readout::bar(app),
 	])
 	.align(Align::Stretch)
