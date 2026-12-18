@@ -49,6 +49,21 @@ impl ShellText {
 	}
 }
 
+/// The mark an app puts before a run that must read left to right in any locale (the keys of a shortcut, a path).
+pub const LTR_ISOLATE: char = '\u{2066}';
+
+impl ShellText {
+	/// The shaper does not apply Unicode isolates, so a paragraph that starts with [`LTR_ISOLATE`] is shaped as a
+	/// left-to-right paragraph even in a right-to-left locale (G-PLT-S8).
+	fn run_style(text: &str, style: &TextStyle) -> TextStyle {
+		let mut style = style.clone();
+		if style.rtl && text.starts_with(LTR_ISOLATE) {
+			style.rtl = false;
+		}
+		style
+	}
+}
+
 impl Default for ShellText {
 	fn default() -> Self {
 		ShellText::new()
@@ -62,11 +77,13 @@ impl TextMeasure for ShellText {
 	}
 
 	fn measure_styled(&self, text: &str, style: &TextStyle, max_width: Option<f32>) -> (f32, f32) {
+		let style = &ShellText::run_style(text, style);
 		self.system
 			.measure(text, &ShellText::style(style), max_width)
 	}
 
 	fn glyph_runs(&self, text: &str, style: &TextStyle, max_width: Option<f32>) -> Vec<GlyphRun> {
+		let style = &ShellText::run_style(text, style);
 		let lintel_style = ShellText::style(style);
 		let shaped = self.system.shape(text, &lintel_style, max_width);
 		// A right-to-left paragraph with a wrap width is shaped flush right inside that width.

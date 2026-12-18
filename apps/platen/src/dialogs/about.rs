@@ -110,7 +110,7 @@ impl AboutDialog {
 		]);
 		column(body)
 			.gap(Space::S3)
-			.align(Align::Center)
+			.align(Align::Start)
 			.width(Dim::Px(super::body_width(SIZE, self.scale)))
 	}
 }

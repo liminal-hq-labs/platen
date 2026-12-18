@@ -210,7 +210,7 @@ fn the_shortcuts_window_lists_every_row_under_its_group() {
 	}
 	assert!(text.contains("Ctrl+P") && text.contains("Ctrl+Enter") && text.contains("Ctrl+Alt+C"));
 	assert!(
-		text.contains(r#"value="\\""#),
+		text.contains(r#"value="\u{2066}\\\u{2069}""#),
 		"the Before key `\\` is listed:\n{text}"
 	);
 }
