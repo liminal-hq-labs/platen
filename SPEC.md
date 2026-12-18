@@ -88,7 +88,9 @@ One window. The settings column is at the start side (left in left-to-right loca
 - Progress shows the whole job and names the current item. Cancel stops the scanner; files already finished are kept and the message says how many.
 - A file is written under a temporary name and renamed when complete. An existing file is never overwritten: the counter advances or a suffix is added, and the name shown before scanning is the name used.
 - Before the scanner moves, Platen checks that the destination exists or can be made, is writable and has room, and reports a problem at the control it concerns.
-- On success a toast names the folder and offers to open it.
+- On success a toast names the folder and offers to open it, and a results strip under the preview shows the newest files with Open and Show in folder (PLT-188). With nothing ticked, Scan saves one file for the form's area or the whole glass (PLT-184).
+- Selections whose union is at most 1.5 times their summed area are scanned in one pass, else one pass each (PLT-185). Every output goes through `platen_imaging::adjust::render`, the same call as the preview, so the file equals what the preview showed (PLT-183).
+- A missing destination is said at Save to with Create it, except the default folder, which is made (PLT-181). A page over 1 GiB asks first (PLT-189). Settings and tools are off while a job runs (PLT-187).
 
 ### Adjustments (P6)
 

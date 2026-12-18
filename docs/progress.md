@@ -13,6 +13,17 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 **Not done.** A scan on SANE (the job is WP-PLT-12; scenario 11 has the pending note); "Show other connections" (the `test` device lists two rows with the same name, and so would an Epson found by two backends); opening the last scanner before discovery ends (PLT-173); vector options (gamma tables, the test device's arrays) are not in the model, so the column says "4 more options are not available with the present settings" for them too; a read-only option the device cannot read shows an empty line; the `test` device's "Print options" button prints to the app's standard output. Nothing was run against a real Epson or Brother.
 
 **Next.** The owner follows `docs/sane.md` for the Epson and the Brother; WP-PLT-12 adds the scan to scenario 11.
+## WP-PLT-12: the scan job in the app (2026-12-18)
+
+**Done.** Scan makes a file for every ticked selection, or one for the whole glass when none is ticked, through a pipeline worker (`job/`, PLT-180 to PLT-189 and PLT-196): plan (one pass over the union or one each), scan, `platen_imaging::adjust::render` for every output (the app holds no adjustment code), `save_raster` through the injected file system. Progress and Cancel in the footer and status bar, a results strip with thumbnails, Open and Show in folder, a success toast with Open folder, destination checks (missing with Create it, read-only, full) and a large-scan confirmation. The Output section is live: format, quality, naming template with a Resulting name line and an inline error for a bad template, and destination. Scenario `06-scan-to-folder` is real and passes.
+
+**Found and fixed.** `main.rs` did not compile against Lintel's `ShellOptions` (two new fields, `follow_system_theme` and `theme_override`). A tile strip that overflowed a narrow pane. Toasts from earlier scans stacking over the newest. The goldens of the preview tests moved (Resulting name and the footer line changed) and were regenerated after looking at each diff.
+
+**Tests.** `tests/scan.rs` (14, real threads, real and in-memory file systems, including preview equals scan byte for byte and Auto equals measuring by hand), `tests/scan_screens.rs` (5 goldens), scenario 06 through `lintel-mcp` with file checks.
+
+**Not done.** `tests/theme.rs` has three failures that exist without this work (Lintel's follow-the-system change). A Cancel that lands just after the scanner finished may leave the backend's cancel flag set for the next job. A real device may snap the area where the mock honours it exactly. SANE is still not wired in `main.rs`.
+
+**Next.** WP-PLT-16 keeps measurements; wiring `platen-sane`.
 
 ## WP-PLT-10: scanner chooser and device states, and the status bar fix (2026-12-18)
 
