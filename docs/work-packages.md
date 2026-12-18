@@ -244,6 +244,14 @@ The owner's requirement, which these four packages deliver and WP-PLT-7, 12 and 
 - **Files owned.** `apps/platen/src/presets/**`, `src/dialogs/preferences.rs`.
 - **Tests.** Applying a preset to a device that lacks a setting lists what was skipped; round trips; goldens.
 
+### WP-PLT-25 — Theme menu and the Preferences dialog (pulled forward by the owner, 2026-12-18)
+
+- **Finish line.** View ▸ Theme (Follow the system, Dark, Light, with the Afterglow themes as Lintel offers them) switches the window live and is remembered; Preferences… opens a dialog with the theme, the default destination folder, the units (mm, in, px) and the default format; every value persists in the app config and is read at start. The system colour scheme is followed live while "Follow the system" is chosen.
+- **Files owned.** `apps/platen/src/dialogs/preferences.rs`, `src/view/menu.rs` (the Theme submenu and the Preferences entry), `src/theme.rs`, `src/settings/**` for the stored values, their messages and goldens. WP-PLT-20 later adds presets to the same dialog.
+- **Needs.** Lintel's dialog window and the Section, Switch, number and file-picker widgets that are already merged.
+- **Tests.** Choosing each theme changes the theme and persists; "Follow the system" reacts to a changed desktop scheme through the harness; the dialog's values round-trip; goldens in both schemes and en-XA and ar-XB.
+- **Not in scope.** Translucent or blurred windows, desktop accent colour and high-contrast support (OWNER DECISION: not planned | not built | a Lintel feature first).
+
 ### WP-PLT-21 — Polish and the accessibility pass
 
 - **Finish line.** The shortcuts dialog, the About window, cursors where Lintel allows, every state's golden in every locale and theme, a text-scale pass at 150% and 200%, and a written Orca walk-through.
