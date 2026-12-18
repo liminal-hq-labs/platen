@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-22: hero, icon, desktop entry, AppStream data and packages (2026-12-18)
+
+**Done.** The hero, icon and wordmark were already Platen's own and pass their checks, so only the 22 px raster was added (PLT-320). New: `packaging/app/` (desktop entry, AppStream file, shared install layout, version check, AppImage script), `packaging/arch/` (`PKGBUILD.in` and its filler), `packaging/deb/` (`build-deb.sh`, `Dockerfile`, DEP-5 `copyright`, man page), `.github/workflows/appimage.yml` (dispatch only, an `appimage` and a `deb` job), `docs/packaging.md` and a small `make package` target. Sizes: AppImage about 25.5 MB (budget 30 MB), `.deb` 6.1 MB, hero 10,243 bytes (budget 61,440).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-22/` (README there): hero frames, the icon at four sizes on light and dark, the AppImage in a Debian container with no SANE (demo scanners, and the "Scanning support is not installed." panel), the `.deb` and the AppImage themselves.
+
+**Found.** In a clean container the first search on start shows "No scanner was found." even with `--backend mock`, and a click on Search again then finds the scanners; the same AppImage on the dev host finds them at once. Not investigated (app code is not this package's); it looks like a race between the first search and the backend thread. A binary built on a rolling distribution does not start on Debian stable (glibc 2.44 against 2.41), so the `.deb` is compiled inside Debian stable.
+
+**Not verified.** Any package on a real desktop or with a real scanner; the `.deb` on Ubuntu; screenshot addresses in the AppStream file (placeholders, validated with `--no-net`); third-party licence notices for linked crates and fonts.
+
+**Next.** Real screenshots at `docs/screenshots/` and live addresses at the first release; the owner decisions 38 to 41 in [owner-decisions.md](owner-decisions.md).
+
 ## WP-PLT-20: presets and per-scanner profiles (2026-12-18)
 
 **Done.** Named presets end to end: the Preset dropdown (Last used, Photo and Document defaults, the saved presets, Manage presets…), the Save window (name checks, Replace for a name in use, "Include the destination folder"), the Manage window (rename, duplicate, delete with Undo), an Update button while a saved preset is applied and changed, "(changed)" on the dropdown, the app menu's Presets submenu and a read-only list in Preferences. Applying a preset to a scanner that lacks a setting skips or nearest-fits it and lists exactly what, in a toast and a note under the row (PLT-301). Per-scanner profiles now keep the default adjustments, and a scanner with no file of its own starts from `last-used.toml` (PLT-305). Presets are TOML files in `presets/` with `version`, unknown keys ignored and missing keys defaulted (PLT-300 to PLT-302). The runner gained `"restart": true` phases (PLT-308).

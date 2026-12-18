@@ -49,3 +49,10 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 - **36.** OWNER DECISION: Item or Selection in the words a person reads? | Item everywhere (design review P16) | the strings in `messages/en-CA/`
 - **37.** OWNER DECISION: Show the Preset row in Basic? | Yes, presets are the most Basic-friendly feature (design review, section 5) | `header` in `src/view/column.rs`
 - **Backlog (orchestrator):** edge-to-edge photos merge into one detected rectangle (PLT-114); a splitter (watershed or line-based) is a possible later package if it matters in daily use. PNG and lossless PDF encode times and memory sit close to their budgets (PLT-100 to PLT-108): revisit with real scans.
+
+## Open (from packaging, WP-PLT-22)
+
+- **38.** OWNER DECISION: Should `libsane1` be a hard `Depends` of the `.deb` rather than a `Recommends`? | `Recommends: libsane1, sane-airscan` (Platen starts with demo scanners without it, and apt installs recommends by default) | `Recommends:` in `packaging/deb/build-deb.sh`; PLT-327
+- **39.** OWNER DECISION: What contact address goes in the `.deb`'s `Maintainer` field? | `Liminal HQ <noreply@users.noreply.github.com>` | `Maintainer:` in `packaging/deb/build-deb.sh` and the changelog line beside it; PLT-328
+- **40.** OWNER DECISION: Should the AppImage carry Mesa's Vulkan drivers (about 70 MB uncompressed) so the GPU path works on any host? | Yes, `quick-sharun` adds them on its own; the image is still about 25.5 MB | `packaging/app/build-appimage.sh` (the deploy step); PLT-326
+- **41.** OWNER DECISION: Which Lintel commit does the Arch package pin, and where do the two tarballs live until the repositories are published? | Placeholders in `PKGBUILD.in` filled by `fill-pkgbuild.sh`; local `file://` addresses for a test build | `packaging/arch/fill-pkgbuild.sh` arguments; PLT-329

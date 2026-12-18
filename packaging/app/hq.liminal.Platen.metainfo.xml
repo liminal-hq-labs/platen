@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	AppStream metadata for Platen.
+
+	(c) Copyright 2026 Liminal HQ, Scott Morris
+	SPDX-License-Identifier: Apache-2.0 OR MIT
+
+	The release entry matches the version in apps/platen/Cargo.toml; build-appimage.sh and build-deb.sh stop when it does not.
+	The screenshot addresses are placeholders: nothing is published yet, so they do not resolve and `appstreamcli validate`
+	runs with the no-net option until the first release (docs/packaging.md).
+-->
+<component type="desktop-application">
+	<id>hq.liminal.Platen</id>
+	<name>Platen</name>
+	<summary>Scan photos and documents with any scanner SANE can drive</summary>
+	<metadata_license>CC0-1.0</metadata_license>
+	<project_license>Apache-2.0 OR MIT</project_license>
+	<developer id="hq.liminal">
+		<name>Liminal HQ</name>
+	</developer>
+	<description>
+		<p>Platen puts the scanner's settings beside a preview of the glass. It finds the photos or pages you laid down, lets you adjust each selection and saves every one as its own file, named and filed the way you chose.</p>
+		<p>It works with any scanner SANE can drive, whether USB, network or multifunction, and shows only the controls your scanner really has. Scan from the glass or the feeder to images or a PDF, and see the size of the output before you commit.</p>
+		<p>Platen is experimental. It needs SANE from your distribution to reach real scanners; without it, it starts with demo scanners and says so.</p>
+	</description>
+	<icon type="stock">hq.liminal.Platen</icon>
+	<launchable type="desktop-id">hq.liminal.Platen.desktop</launchable>
+	<url type="homepage">https://github.com/liminal-hq-labs/platen</url>
+	<url type="bugtracker">https://github.com/liminal-hq-labs/platen/issues</url>
+	<categories>
+		<category>Graphics</category>
+		<category>Scanning</category>
+	</categories>
+	<keywords>
+		<keyword>scan</keyword>
+		<keyword>scanner</keyword>
+		<keyword>photo</keyword>
+		<keyword>document</keyword>
+		<keyword>pdf</keyword>
+	</keywords>
+	<provides>
+		<binary>platen</binary>
+	</provides>
+	<recommends>
+		<control>keyboard</control>
+		<control>pointing</control>
+	</recommends>
+	<screenshots>
+		<screenshot type="default">
+			<caption>Settings beside a preview of the glass, with each photo selected</caption>
+			<image type="source">https://raw.githubusercontent.com/liminal-hq-labs/platen/main/docs/screenshots/main.png</image>
+		</screenshot>
+		<screenshot>
+			<caption>The same window in the light theme</caption>
+			<image type="source">https://raw.githubusercontent.com/liminal-hq-labs/platen/main/docs/screenshots/light.png</image>
+		</screenshot>
+	</screenshots>
+	<content_rating type="oars-1.1"/>
+	<releases>
+		<release version="0.1.0" date="2026-12-18"/>
+	</releases>
+</component>

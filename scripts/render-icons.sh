@@ -8,7 +8,7 @@ set -euo pipefail
 
 # Usage: render-icons.sh [OUTDIR]
 #
-# Writes OUTDIR/<size>.png (default assets/icon/png) for 16, 20, 24, 32, 48, 64, 128, 256 and
+# Writes OUTDIR/<size>.png (default assets/icon/png) for 16, 20, 22, 24, 32, 48, 64, 128, 256 and
 # 512 px, with the lid-less small master for 16 to 24 px and the full master above. Uses
 # rsvg-convert, then Inkscape, then ImageMagick, then Docker (an Alpine container with
 # rsvg-convert), whichever is found first; it needs no network unless it falls back to Docker
@@ -36,11 +36,11 @@ render() { # svg size png
 	fi
 }
 
-for size in 16 20 24 32 48 64 128 256 512; do
+for size in 16 20 22 24 32 48 64 128 256 512; do
 	if [ "$size" -le 24 ]; then
 		render "$icons/icon-small.svg" "$size" "$out/$size.png"
 	else
 		render "$icons/icon.svg" "$size" "$out/$size.png"
 	fi
 done
-echo "render-icons: wrote 9 sizes to $out"
+echo "render-icons: wrote 10 sizes to $out"

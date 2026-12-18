@@ -3,7 +3,7 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-.PHONY: validate fmt clippy test headers deny markdown actionlint banner e2e
+.PHONY: validate fmt clippy test headers deny markdown actionlint banner e2e package
 
 validate: fmt clippy test headers deny markdown
 
@@ -48,3 +48,10 @@ e2e:
 	# The shared target is rebuilt by whichever worktree builds last, so run a private copy of the binary (PLT-272).
 	rm -rf $(CURDIR)/.e2e-bin && mkdir -p $(CURDIR)/.e2e-bin && cp $(E2E_TARGET)/debug/platen $(CURDIR)/.e2e-bin/platen
 	python3 -I $(CURDIR)/scripts/e2e/run.py --bin $(CURDIR)/.e2e-bin/platen; status=$$?; rm -rf $(CURDIR)/.e2e-bin; exit $$status
+
+# The .deb and the AppImage into dist/packages (docs/packaging.md). Not part of `validate`: it needs Docker, the network and
+# Lintel's checkout beside this one, and compiles the app inside a container.
+PACKAGE_VERSION = $(shell bash packaging/app/check-version.sh)
+package:
+	bash packaging/deb/build-deb.sh dist/packages
+	bash packaging/app/build-appimage.sh dist/packages dist/packages/platen-$(PACKAGE_VERSION)-debian-trixie-x86_64

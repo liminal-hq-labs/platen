@@ -1,0 +1,63 @@
+.\" The Platen manual page.
+.\"
+.\" (c) Copyright 2026 Liminal HQ, Scott Morris
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.TH PLATEN 1 "December 2026" "platen @VERSION@" "User Commands"
+.SH NAME
+platen \- scan photos and documents with any scanner SANE can drive
+.SH SYNOPSIS
+.B platen
+.RB [ \-\-locale
+.IR TAG ]
+.RB [ \-\-theme
+.IR NAME ]
+.RB [ \-\-detail
+.IR LEVEL ]
+.RB [ \-\-backend
+.IR KIND ]
+.br
+.B platen
+.RB [ \-\-version " | " \-\-help ]
+.SH DESCRIPTION
+.B platen
+opens a window with the scanner's settings beside a preview of the glass.
+It finds the photos or pages on the glass, lets you adjust each selection and saves every one as its own file.
+It reaches scanners through SANE, which it loads at run time.
+Without SANE installed it starts with demo scanners and says so.
+.SH OPTIONS
+.TP
+.BI \-\-locale " TAG"
+Use the locale TAG, for example en\-CA.
+.TP
+.BI \-\-theme " NAME"
+One of system, light, charcoal, dark, afterglow or classic.
+.TP
+.BI \-\-detail " LEVEL"
+Start with the basic or the advanced settings.
+.TP
+.BI \-\-backend " KIND"
+mock, sane or auto (the default).
+With auto, the SANE scanners are used when libsane is installed and the demo scanners otherwise.
+.TP
+.BR \-V ", " \-\-version
+Print the version and exit.
+.TP
+.BR \-h ", " \-\-help
+Print a short usage message and exit.
+.SH ENVIRONMENT
+.TP
+.B PLATEN_BACKEND
+The same as
+.BR \-\-backend ;
+the option wins.
+.TP
+.B PLATEN_RENDERER
+auto, cpu or gpu: how the window is drawn.
+.TP
+.B PLATEN_CONFIG_DIR
+Where the per\-scanner settings files are kept, instead of the user's configuration folder.
+.SH SEE ALSO
+.BR sane (7),
+.BR sane\-airscan (5)
+.SH AUTHORS
+Liminal HQ.
