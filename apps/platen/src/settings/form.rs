@@ -769,6 +769,28 @@ impl Form {
 		commands
 	}
 
+	/// The scanner's own options the person set (and a saved file restored) that the scanner does not hold yet: `Set` for each
+	/// active, writable one whose reported value differs. A scanner that has just opened knows nothing of the saved values, and
+	/// one that has just described itself again after a reload may have switched other options on (PLT-193).
+	pub fn option_sync_commands(&self) -> Vec<BackendCommand> {
+		let Some(caps) = &self.caps else {
+			return Vec::new();
+		};
+		self.settings
+			.options
+			.iter()
+			.filter(|(id, wanted)| {
+				caps.device_options.iter().any(|o| {
+					o.id == **id
+						&& o.active && !o.read_only
+						&& o.kind != OptionKind::Action
+						&& o.value.as_ref().is_some_and(|held| held != *wanted)
+				})
+			})
+			.map(|(id, value)| BackendCommand::Set(id.clone(), value.clone()))
+			.collect()
+	}
+
 	/// Chooses source `index` (an index in the capabilities' sources). The scanner is told, and describes itself again; the
 	/// area and the resolution are clamped to the source at once with what is known and again when the report arrives.
 	pub fn select_source(&mut self, index: usize) -> Vec<BackendCommand> {

@@ -13,6 +13,7 @@
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::ptr;
+use std::sync::{Condvar, Mutex, PoisonError};
 
 use libloading::Library;
 
@@ -132,6 +133,37 @@ fn check(code: SaneStatus) -> Result<(), Status> {
 	}
 }
 
+/// libsane keeps its state in the process (one `sane_init` and `sane_exit` pair, one device list, not thread-safe), so only one
+/// initialised `Libsane` may exist at a time. A second one waits in `init` until the first has exited. Without this, two
+/// backends in one process (parallel tests) crashed with `free(): invalid pointer` (PLT-190). The app has exactly one.
+struct ProcessSlot {
+	taken: Mutex<bool>,
+	free: Condvar,
+}
+
+static SLOT: ProcessSlot = ProcessSlot {
+	taken: Mutex::new(false),
+	free: Condvar::new(),
+};
+
+impl ProcessSlot {
+	fn take(&self) {
+		let mut taken = self.taken.lock().unwrap_or_else(PoisonError::into_inner);
+		while *taken {
+			taken = self
+				.free
+				.wait(taken)
+				.unwrap_or_else(PoisonError::into_inner);
+		}
+		*taken = true;
+	}
+
+	fn give_back(&self) {
+		*self.taken.lock().unwrap_or_else(PoisonError::into_inner) = false;
+		self.free.notify_one();
+	}
+}
+
 /// libsane, loaded.
 pub struct Libsane {
 	// Kept so the library stays mapped for as long as the function pointers below are used. It is
@@ -234,6 +266,7 @@ impl Drop for Libsane {
 			// SAFETY: `sane_init` succeeded and `sane_exit` has not been called yet.
 			unsafe { (self.exit)() };
 			self.initialised = false;
+			SLOT.give_back();
 		}
 		// Not unloaded: backends may leave a worker thread winding down (for example the
 		// `airscan` one), and unmapping their code under it would crash. The process is ending
@@ -291,11 +324,16 @@ impl SaneLib for Libsane {
 		if self.initialised {
 			return Ok(());
 		}
+		SLOT.take();
 		let mut version: c_int = 0;
 		// SAFETY: `version` is a valid out-pointer and the callback has the signature libsane
-		// expects. Called once per `Libsane`, on the backend thread.
+		// expects. Called once per `Libsane`, on the backend thread, and only while this `Libsane`
+		// holds the process slot, so no other `sane_init` is running.
 		let code = unsafe { (self.init)(&mut version, Some(no_credentials)) };
-		check(code)?;
+		if let Err(status) = check(code) {
+			SLOT.give_back();
+			return Err(status);
+		}
 		self.initialised = true;
 		Ok(())
 	}
@@ -305,6 +343,7 @@ impl SaneLib for Libsane {
 			// SAFETY: initialised and not yet exited.
 			unsafe { (self.exit)() };
 			self.initialised = false;
+			SLOT.give_back();
 		}
 	}
 

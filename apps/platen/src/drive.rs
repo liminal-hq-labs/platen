@@ -68,6 +68,26 @@ struct SetSetting {
 }
 
 #[derive(Deserialize)]
+struct SetOption {
+	id: String,
+	value: String,
+}
+
+/// The value of a scanner's own option from text: `true` or `false`, a whole number, a number, else the text itself.
+fn option_value(text: &str) -> platen_core::OptionValue {
+	use platen_core::OptionValue;
+	match text {
+		"true" => OptionValue::Bool(true),
+		"false" => OptionValue::Bool(false),
+		other => other
+			.parse::<i64>()
+			.map(OptionValue::Int)
+			.or_else(|_| other.parse::<f64>().map(OptionValue::Number))
+			.unwrap_or_else(|_| OptionValue::Text(other.to_string())),
+	}
+}
+
+#[derive(Deserialize)]
 struct Word {
 	value: String,
 }
@@ -183,6 +203,18 @@ pub fn state(app: &Platen) -> Value {
 			"notice": form.notice.map(|notice| format!("{notice:?}").to_lowercase()),
 			"lost": app.lost.as_ref().map(|(_, name)| name.clone()),
 			"devices": app.devices().iter().map(crate::backend::display_name).collect::<Vec<_>>(),
+			"device_options": form.caps.as_ref().map(|caps| json!({
+				"total": caps.device_options.len(),
+				"active": caps.device_options.iter().filter(|o| o.active).count(),
+				// What the person set and the app holds for the scanner (`settings.options`), by id.
+				"set": form.settings.options.iter().map(|(id, v)| (id.to_string(), Value::String(format!("{v:?}")))).collect::<serde_json::Map<String, Value>>(),
+				// What the scanner reported when it last described itself (not refreshed by a plain `Set`).
+				"held": caps.device_options.iter().filter_map(|o| {
+					o.value.as_ref().map(|v| (o.id.to_string(), Value::String(format!("{v:?}"))))
+				}).collect::<serde_json::Map<String, Value>>(),
+			})),
+			"ids": app.devices().iter().map(|d| d.id.0.clone()).collect::<Vec<_>>(),
+			"demo": app.demo,
 		},
 		"preview": {
 			"phase": format!("{:?}", preview.phase()).to_lowercase(),
@@ -339,6 +371,24 @@ pub fn actions() -> DriveActions<Platen> {
 			"Set a setting by name, as typing in or choosing from its control does.",
 			set,
 			|params: SetSetting| setting(&params.name, &params.value),
+		)
+		.command(
+			"option.set",
+			"Set one of the scanner's own options (the Scanner options section) by its id, such as `test-picture`, as its control does. The value is true, false, a number or text.",
+			schema(json!({
+				"type": "object",
+				"required": ["id", "value"],
+				"properties": {
+					"id": {"type": "string", "description": "The option's id as the backend names it."},
+					"value": {"type": "string", "description": "The value as text: true, false, a number or the text of a choice."},
+				},
+			})),
+			|params: SetOption| {
+				Ok(Msg::Option(
+					platen_core::OptionId::from(params.id.as_str()),
+					option_value(&params.value),
+				))
+			},
 		)
 		.command(
 			"prefs.open",

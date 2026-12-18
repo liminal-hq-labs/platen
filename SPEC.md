@@ -120,12 +120,12 @@ Every failure is shown in plain words with what to do next, never as a raw code;
 
 ## Interfaces
 
-- **Binary:** `platen`. `--backend sane|mock` (also `PLATEN_BACKEND`), `--device <id>`, `--theme <id>`, `--locale <tag>`, `--version`, `--help`.
+- **Binary:** `platen`. `--backend mock|sane|auto` (also `PLATEN_BACKEND`; default `auto`: SANE when libsane loads, else the demo scanners, PLT-190), `--device <id>` (not built), `--theme <id>`, `--locale <tag>`, `--version`, `--help`.
 - **App id:** `hq.liminal.Platen` (desktop entry, Wayland app id, X11 class).
 - **Backend traits:** `Backend`, `Device`, `ScanStream` in `platen-backend`.
 - **Naming template tokens:** `{date}`, `{time}`, `{n}`, `{i}`, `{scanner}`, `{kind}`, `{dpi}`. The extension is added from the format.
 - **Files:** `$XDG_CONFIG_HOME/platen/settings.toml`, `scanners/<slug>.toml`, `presets/<name>.toml`; `$XDG_CACHE_HOME/platen/` (last previews); `$XDG_STATE_HOME/platen/` (log).
-- **Drive interface (debug builds only):** `cargo build --features drive` registers `platen.state` and commands such as `setting.set`, `preview.start`, `selection.all` and `theme.set` with Lintel's drive protocol; it starts only with `LINTEL_DRIVE=1` and never ships in a release. `.mcp.json` names Lintel's `lintel-mcp`; `docs/e2e.md` lists the replayable scenarios in `scripts/e2e/` and `make e2e` runs them headless on the mock backend.
+- **Drive interface (debug builds only):** `cargo build --features drive` registers `platen.state` and commands such as `setting.set`, `preview.start`, `selection.all` and `theme.set` with Lintel's drive protocol; it starts only with `LINTEL_DRIVE=1` and never ships in a release. `.mcp.json` names Lintel's `lintel-mcp`; `docs/e2e.md` lists the replayable scenarios in `scripts/e2e/` and `make e2e` runs them headless on the mock backend, and scenario 11 on SANE's `test` device.
 - **Environment:** `PLATEN_BACKEND`; for tests only, `PLATEN_SANE_TEST=1`, `PLATEN_HW_TEST=1` and `PLATEN_HW_DEVICE`. Lintel's own variables apply (`LINTEL_RENDERER` and others).
 
 ## Settings and defaults

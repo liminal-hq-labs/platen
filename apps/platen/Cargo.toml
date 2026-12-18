@@ -52,6 +52,8 @@ accesskit = "=0.25.2"
 # The scan model and the backend seam (PLT-4); the app names no SANE type.
 platen-core = { path = "../../crates/platen-core" }
 platen-backend = { path = "../../crates/platen-backend" }
+# The SANE backend (WP-PLT-9): libsane is loaded at run time, so the binary still starts without it (PLT-5).
+platen-sane = { path = "../../crates/platen-sane" }
 # Per-scanner settings files (PLT-17).
 serde = { version = "1", features = ["derive"] }
 toml = "1"

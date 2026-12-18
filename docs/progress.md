@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-9b: the SANE backend in the app (2026-12-18)
+
+**Done.** `main.rs` builds `SaneBackend` or the mock by `--backend` / `PLATEN_BACKEND` (`mock`, `sane`, `auto`; default `auto`, PLT-190); without libsane `auto` offers the demo scanners and the status bar says so. The factory builds `SaneBackend::new()` and every SANE call happens on the backend thread. The chooser and the column work on the real `test` device (two `test:` entries, 33 options, both sources). The settings key ignores the port and the backend (PLT-191). An I/O error from a working scanner is Lost (PLT-192). Saved scanner options are sent to the scanner after opening and after a reload (PLT-193). libsane is initialised by one backend at a time (PLT-194). Scenario 11 runs the app on the `test` device; `option.set` and `{here}` support it (PLT-195). `docs/sane.md` is the guide.
+
+**Found and fixed.** (1) Two backends in one process crashed libsane with `free(): invalid pointer`, so `PLATEN_SANE_TEST=1 cargo test -p platen-sane` aborted when its tests ran together (PLT-194). (2) A saved scanner option that switches others on (`enable-test-options`) showed on while the scanner held it off, so the options never appeared (PLT-193). (3) With `PLATEN_BACKEND` unset the default `auto` would have reached the owner's real scanners from every scenario, so `run.py` now pins the mock (PLT-190). (4) `main.rs` no longer built against the current Lintel (`ShellOptions` gained two fields); filled in as the scan job's branch does.
+
+**Tests.** `apps/platen/tests/sane_backend.rs` (6: backend choice, the error table over the ten states, the settings key across backends and ports, saved options, the demo note in the status bar), `crates/platen-sane/tests/test_device.rs` (6 gated: the three old ones plus read failures mapped to errors, reload and every option kind, three-pass and 16-bit pages), scenario 11 (77 steps, 30 checks).
+
+**Not done.** A scan on SANE (the job is WP-PLT-12; scenario 11 has the pending note); "Show other connections" (the `test` device lists two rows with the same name, and so would an Epson found by two backends); opening the last scanner before discovery ends (PLT-173); vector options (gamma tables, the test device's arrays) are not in the model, so the column says "4 more options are not available with the present settings" for them too; a read-only option the device cannot read shows an empty line; the `test` device's "Print options" button prints to the app's standard output. Nothing was run against a real Epson or Brother.
+
+**Next.** The owner follows `docs/sane.md` for the Epson and the Brother; WP-PLT-12 adds the scan to scenario 11.
+
 ## WP-PLT-10: scanner chooser and device states, and the status bar fix (2026-12-18)
 
 **Done.** The Choose Scanner dialog (`scanner/chooser.rs`, PLT-172) opens from the dropdown's last entry, the app menu, Ctrl+Shift+S and every state's button: a list with each scanner's name and connection, the one in use marked, Refresh with a search bar, Use scanner (Enter, double-click). Ten scanner states (`scanner/states.rs`, `view/banner.rs`, PLT-170, PLT-171) are drawn where the preview would be, named in the status bar and announced; the controls that need a scanner are off until it is ready. A scanner unplugged mid-use or missing from a refresh is Lost, kept by name and reopened when back (PLT-176). The Auto box sends `SetAuto` (PLT-174). The mock can be unplugged and made busy while running (`MockControl`, PLT-177). The status bar now spans the window (PLT-179).
@@ -10,7 +22,7 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Tests.** `tests/scanner.rs` (12: a golden and tree check per state, the threaded unplug, lost-from-list, busy, per-scanner settings and SetAuto flows, the dialog by keyboard and pointer), `tests/status_bar.rs` (2), a mock test. Scenarios 08 to 10 (five files) in `scripts/e2e/`, run through `lintel-mcp`.
 
-**Not done.** The app still opens the mock only (SANE is not wired in `main.rs`, so no `PLATEN_BACKEND` switch); the last scanner is opened when the list arrives, not before (PLT-173); "Show other connections"; no real scanner in the chooser; the dialog was not opened in a real window (a headless session has no second window).
+**Not done.** The app opened the mock only (wired in WP-PLT-9b); the last scanner is opened when the list arrives, not before (PLT-173); "Show other connections"; no real scanner in the chooser; the dialog was not opened in a real window (a headless session has no second window).
 
 **Next.** WP-PLT-12 (the scan job). Wiring `platen-sane` into `main.rs` is an owed small change.
 

@@ -42,6 +42,13 @@ pub fn bar(app: &Platen) -> Element<Msg> {
 			.resolve(),
 		_ => word,
 	};
+	let state = if app.demo {
+		t(keys::PLATEN_STATE_STATUS_DEMO)
+			.arg("state", state)
+			.resolve()
+	} else {
+		state
+	};
 	let dot = states::dot(app.state);
 	let format = options(app, Pick::Format)[app.pick(Pick::Format)].resolve();
 	let output = t(keys::PLATEN_STATE_STATUS_OUTPUT)

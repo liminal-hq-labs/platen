@@ -1,0 +1,929 @@
+{
+	"scenario": "11-sane-test-device",
+	"description": "Run the app on SANE's own `test` device through the real libsane (PLATEN_BACKEND=sane, SANE_CONFIG_DIR naming only `test`): the chooser list, the settings column generated from the device's real options (modes, sources, odd ranges, word lists, strings, a button, read-only and inactive options), a preview of the Grid and Colour pattern pictures, the test options switched on, the feeder source, and a preview cancelled part-way (slow reads through the device's own read-delay option) after which the device still previews. No hardware is involved. A scan is pending (WP-PLT-12).",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_BACKEND": "sane",
+			"SANE_CONFIG_DIR": "{here}/sane-test-config",
+			"PLATEN_CONFIG_DIR": "{tmp}"
+		}
+	},
+	"timeout_ms": 180000,
+	"steps": [
+		{
+			"screenshot": {
+				"name": "launch-before-search"
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "found"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Noname frontend-tester"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Source",
+						"value": "Flatbed"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Scan"
+					},
+					"expect": [
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Select the test picture",
+						"value": "Solid black"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Return-value of sane_read",
+						"value": "Default"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Switch",
+						"name": "Hand-scanner simulation"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "TextInput",
+						"name": "Loss of pixels per line",
+						"value": "0"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Print options"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Switch",
+						"name": "(1/6) Bool soft select soft detect"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 0
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "scroll",
+				"target": {
+					"role": "ScrollView",
+					"name": "Settings"
+				},
+				"dy": 3000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "scanner-options"
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "test-picture",
+					"value": "Grid"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "gridset"
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "previewed"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Zoom out"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"visible": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "preview-grid"
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "test-picture",
+					"value": "Color pattern"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "previewed2"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "preview-colour-pattern"
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "enable-test-options",
+					"value": "true"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "testoptions"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Switch",
+						"name": "(1/6) Bool soft select soft detect"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "TextInput",
+						"name": "(2/7) Int constraint range"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "(3/7) Int constraint word list"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "(2/3) String constraint string list"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "(1/1) Button"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "test-options-on"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "source",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "feeder"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "feeder-source"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "source",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "read-delay",
+					"value": "true"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "read-delay-duration",
+					"value": "200000"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "test-picture",
+					"value": "Grid"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Button",
+						"name": "Cancel"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "during"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "preview-running-slowly"
+			}
+		},
+		{
+			"call": {
+				"name": "preview.cancel",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "cancelled"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "preview-cancelled"
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "read-delay",
+					"value": "false"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 800
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "after-cancel"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "preview-after-cancel"
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "read-return-value",
+					"value": "SANE_STATUS_IO_ERROR"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "disconnected",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "ioerror"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "io-error-is-lost"
+			}
+		},
+		{
+			"call": {
+				"name": "option.set",
+				"params": {
+					"id": "read-return-value",
+					"value": "Default"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.retry",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 500
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "retried"
+			}
+		}
+	],
+	"pending": {
+		"scan": "WP-PLT-12 (the scan job, another package) is not merged: when it is, add a scan of the Grid picture to {tmp}, check the file's size is the 200 mm glass at the chosen dpi, then a three-pass colour scan (`three-pass` on, Colour) and a hand-scanner page (`hand-scanner` on, height unknown)."
+	},
+	"expect": [
+		{
+			"as": "found",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "found",
+			"path": "scanner.demo",
+			"equals": false
+		},
+		{
+			"as": "found",
+			"path": "scanner.devices.0",
+			"equals": "Noname frontend-tester"
+		},
+		{
+			"as": "found",
+			"path": "scanner.ids.0",
+			"equals": "test:0"
+		},
+		{
+			"as": "found",
+			"path": "scanner.ids.1",
+			"equals": "test:1"
+		},
+		{
+			"as": "found",
+			"path": "scanner.device_options.total",
+			"equals": 33
+		},
+		{
+			"as": "found",
+			"path": "settings.source",
+			"equals": "Flatbed"
+		},
+		{
+			"as": "found",
+			"path": "settings.area.w",
+			"equals": 200.0
+		},
+		{
+			"as": "found",
+			"path": "settings.area.h",
+			"equals": 200.0
+		},
+		{
+			"as": "gridset",
+			"path": "scanner.device_options.set.test-picture",
+			"equals": "Text(\"Grid\")"
+		},
+		{
+			"as": "previewed",
+			"path": "preview.phase",
+			"equals": "done"
+		},
+		{
+			"as": "previewed",
+			"path": "preview.percent",
+			"equals": 100
+		},
+		{
+			"as": "previewed",
+			"path": "preview.has_picture",
+			"equals": true
+		},
+		{
+			"as": "previewed2",
+			"path": "preview.phase",
+			"equals": "done"
+		},
+		{
+			"as": "previewed2",
+			"path": "scanner.device_options.set.test-picture",
+			"equals": "Text(\"Color pattern\")"
+		},
+		{
+			"as": "testoptions",
+			"path": "scanner.device_options.held.enable-test-options",
+			"equals": "Bool(true)"
+		},
+		{
+			"as": "testoptions",
+			"path": "scanner.device_options.active",
+			"min": 28
+		},
+		{
+			"as": "feeder",
+			"path": "settings.source",
+			"equals": "Automatic Document Feeder"
+		},
+		{
+			"as": "feeder",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "during",
+			"path": "preview.phase",
+			"equals": "previewing"
+		},
+		{
+			"as": "cancelled",
+			"path": "preview.phase",
+			"equals": "idle"
+		},
+		{
+			"as": "cancelled",
+			"path": "preview.has_picture",
+			"equals": false
+		},
+		{
+			"as": "cancelled",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "cancelled",
+			"path": "scanner.notice",
+			"equals": null
+		},
+		{
+			"as": "after-cancel",
+			"path": "preview.phase",
+			"equals": "done"
+		},
+		{
+			"as": "after-cancel",
+			"path": "preview.has_picture",
+			"equals": true
+		},
+		{
+			"as": "after-cancel",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "ioerror",
+			"path": "scanner.state",
+			"equals": "lost"
+		},
+		{
+			"as": "ioerror",
+			"path": "scanner.name",
+			"equals": "Noname frontend-tester"
+		},
+		{
+			"as": "retried",
+			"path": "scanner.state",
+			"equals": "ready"
+		}
+	]
+}
