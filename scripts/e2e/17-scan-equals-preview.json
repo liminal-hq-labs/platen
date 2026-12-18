@@ -1,0 +1,422 @@
+{
+	"scenario": "17-scan-equals-preview",
+	"description": "Preview, draw two selections, scan them untouched, then change one selection's brightness and contrast and scan again: the first selection's files are byte for byte the same, the second's differs and is brighter, so each scan carries its own adjustments.",
+	"status": "ready",
+	"timeout_ms": 240000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"setup": {
+		"mkdir": [
+			"{tmp}/plain",
+			"{tmp}/adjusted"
+		]
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "kind",
+							"value": "photo"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "format",
+							"value": "1"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "resolution",
+							"value": "0"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "preview.start",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "items found",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "selection.none",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 575,
+							"y": 185
+						},
+						"to": {
+							"x": 722,
+							"y": 328
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 752,
+							"y": 345
+						},
+						"to": {
+							"x": 880,
+							"y": 548
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "folder",
+							"value": "{tmp}/plain"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "scan.start",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Saved 2 files to plain",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Scanning",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "plain"
+					}
+				},
+				{
+					"call": {
+						"name": "results.dismiss",
+						"params": {}
+					}
+				},
+				{
+					"call": {
+						"name": "adjust.set",
+						"params": {
+							"selection": 1,
+							"field": "brightness",
+							"value": 45
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "adjust.set",
+						"params": {
+							"selection": 1,
+							"field": "contrast",
+							"value": 30
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "adjusted_state"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "01-second-selection-adjusted"
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "counter",
+							"value": "1"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "folder",
+							"value": "{tmp}/adjusted"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "scan.start",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Saved 2 files to adjusted",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Scanning",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "done"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "02-scanned-with-adjustments"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "plain",
+			"path": "job.last.saved",
+			"equals": 2
+		},
+		{
+			"as": "done",
+			"path": "job.last.saved",
+			"equals": 2
+		},
+		{
+			"as": "adjusted_state",
+			"path": "render.idle",
+			"equals": true
+		},
+		{
+			"as": "done",
+			"path": "preview.selections.0.adjust.manual_values.brightness",
+			"equals": null
+		},
+		{
+			"as": "done",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"equals": 45
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/plain/*.png",
+			"count": 2,
+			"magic": "PNG",
+			"min_size": [
+				40,
+				40
+			]
+		},
+		{
+			"glob": "{tmp}/adjusted/scan_2026-12-12_001.png",
+			"count": 1,
+			"magic": "PNG",
+			"identical_to": "{tmp}/plain/scan_2026-12-12_001.png"
+		},
+		{
+			"glob": "{tmp}/adjusted/scan_2026-12-12_002.png",
+			"count": 1,
+			"magic": "PNG",
+			"different_from": "{tmp}/plain/scan_2026-12-12_002.png",
+			"brighter_than": "{tmp}/plain/scan_2026-12-12_002.png",
+			"brighter_by": 2
+		}
+	]
+}

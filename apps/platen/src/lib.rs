@@ -19,6 +19,7 @@ pub mod job;
 pub mod layout;
 pub mod msg;
 pub mod preview;
+pub mod render;
 pub mod scanner;
 pub mod settings;
 pub mod text;

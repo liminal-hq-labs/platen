@@ -265,7 +265,7 @@ fn zoom_level(app: &Platen) -> Element<Msg> {
 }
 
 /// The pane's width, from the window's and the layout.
-pub(super) fn pane_width(app: &Platen) -> f32 {
+pub(crate) fn pane_width(app: &Platen) -> f32 {
 	match app.layout().column_width() {
 		Some(column) => app.width - column,
 		None => app.width,
@@ -321,7 +321,7 @@ fn strip(app: &Platen) -> Element<Msg> {
 /// The canvas: the ground with the empty-state text centred on it.
 fn canvas(app: &Platen) -> Element<Msg> {
 	if app.view == View::Items {
-		return items_stub(app);
+		return crate::preview::adjusted::items(app).unwrap_or_else(|| items_stub(app));
 	}
 	let pv = &app.preview;
 	let (width, height) = app.glass_mm();
@@ -348,6 +348,7 @@ fn canvas(app: &Platen) -> Element<Msg> {
 	.dim_outside(Some(0.35))
 	.show_marquees(!previewing)
 	.marquees(app.marquees())
+	.overlays(crate::preview::adjusted::overlays(app))
 	.active(
 		pv.selections()
 			.active_id()

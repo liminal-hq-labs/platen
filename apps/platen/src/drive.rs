@@ -18,6 +18,7 @@ use crate::app::Platen;
 use crate::msg::{Detail, Kind, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::CanvasMsg;
 use crate::preview::detect::DetectMsg;
+use crate::render::{AdjustField, AdjustMsg, AdjustTarget, Stage, TileKind};
 use crate::settings::AreaField;
 use crate::theme::ThemeChoice;
 
@@ -86,6 +87,25 @@ fn option_value(text: &str) -> platen_core::OptionValue {
 			.or_else(|_| other.parse::<f64>().map(OptionValue::Number))
 			.unwrap_or_else(|_| OptionValue::Text(other.to_string())),
 	}
+}
+
+#[derive(Deserialize)]
+struct AdjustSet {
+	selection: usize,
+	field: String,
+	value: f64,
+}
+
+#[derive(Deserialize)]
+struct AdjustClear {
+	selection: usize,
+	field: String,
+}
+
+#[derive(Deserialize)]
+struct AdjustAuto {
+	selection: usize,
+	on: bool,
 }
 
 #[derive(Deserialize)]
@@ -180,6 +200,70 @@ pub fn setting(name: &str, value: &str) -> Result<Msg, String> {
 	})
 }
 
+/// The field a drive action names.
+fn adjust_field(word: &str) -> Result<AdjustField, String> {
+	AdjustField::from_word(word).ok_or_else(|| format!("{word:?} is not an adjustment"))
+}
+
+/// A selection's manual values, by name, for the ones that are set.
+fn manual_values(patch: &platen_core::AdjustmentPatch) -> Value {
+	let mut out = serde_json::Map::new();
+	let mut put = |name: &str, value: Option<Value>| {
+		if let Some(value) = value {
+			out.insert(name.to_string(), value);
+		}
+	};
+	put("brightness", patch.brightness.map(|v| json!(v)));
+	put("contrast", patch.contrast.map(|v| json!(v)));
+	put("saturation", patch.saturation.map(|v| json!(v)));
+	put("gamma", patch.gamma.map(|v| json!(v)));
+	put("threshold", patch.threshold.map(|v| json!(v)));
+	put(
+		"sharpen",
+		patch
+			.sharpen
+			.map(|v| json!(format!("{v:?}").to_lowercase())),
+	);
+	put("restore_colour", patch.restore_colour.map(|v| json!(v)));
+	put(
+		"levels",
+		patch
+			.levels
+			.map(|v| json!(v.map(|l| json!({"black": l.black, "mid": l.mid, "white": l.white})))),
+	);
+	Value::Object(out)
+}
+
+/// One picture of a selection as shown: its stage, request number, size and a hash and mean luma of its pixels.
+fn tile_state(app: &Platen, id: u64, kind: TileKind) -> Value {
+	app.render_state()
+		.tile(id, kind)
+		.map_or(Value::Null, |tile| {
+			json!({
+				"stage": match tile.stage { Stage::Draft => "draft", Stage::Full => "full" },
+				"generation": tile.generation,
+				"w": tile.pixels.0, "h": tile.pixels.1,
+				"mean_luma": tile.mean_luma,
+				"checksum": format!("{:016x}", tile.checksum),
+			})
+		})
+}
+
+/// The render worker: the frame stamp, what it has done and what is shown.
+fn render_state(app: &Platen) -> Value {
+	let render = app.render_state();
+	let (started, finished, cancelled, measures) = render.counters();
+	json!({
+		"epoch": render.epoch(),
+		"stamp": render.stamp(),
+		"idle": render.idle(),
+		"started": started, "finished": finished, "cancelled": cancelled, "measures": measures,
+		"dropped": render.dropped(),
+		"bytes": render.bytes(),
+		"drawn": render.drawn(),
+	})
+}
+
 /// What `platen.state` answers: the parts of the model a scenario checks.
 pub fn state(app: &Platen) -> Value {
 	let preview = app.preview_state();
@@ -226,7 +310,19 @@ pub fn state(app: &Platen) -> Value {
 				// Whether detection proposed it and nobody has moved it since.
 				"detected": preview.detect_state().proposal(item.id, &item.sel).is_some(),
 				// What Auto measured from the selection's own pixels, while it holds the rectangle it was measured for.
-				"measured": preview.detect_state().measured(item.id, &item.sel).map(|m| json!({
+				"adjust": {
+					"manual_values": manual_values(&item.sel.adjust.manual),
+					"effective": {
+						"brightness": item.sel.adjust.effective(&form.settings.adjust_defaults).brightness,
+						"contrast": item.sel.adjust.effective(&form.settings.adjust_defaults).contrast,
+						"saturation": item.sel.adjust.effective(&form.settings.adjust_defaults).saturation,
+						"gamma": item.sel.adjust.effective(&form.settings.adjust_defaults).gamma,
+					},
+					"generation": app.render_state().generation(item.id),
+				},
+				"tile": tile_state(app, item.id, TileKind::Glass),
+				"item": tile_state(app, item.id, TileKind::Item),
+				"measured": app.measured_for(item.id).map(|m| json!({
 					"black": m.black, "white": m.white, "mid": m.mid, "paper": m.paper,
 					"quality": format!("{:?}", m.quality).to_lowercase(),
 				})),
@@ -239,6 +335,7 @@ pub fn state(app: &Platen) -> Value {
 			},
 			"active": selections.active_id(),
 		},
+		"render": render_state(app),
 		"settings": {
 			"kind": format!("{:?}", form.kind).to_lowercase(),
 			"mode": format!("{:?}", form.settings.mode).to_lowercase(),
@@ -468,6 +565,86 @@ pub fn actions() -> DriveActions<Platen> {
 				"high" => Ok(Msg::Pick(Pick::Sensitivity, 2)),
 				other => Err(format!("{other:?} is not low, normal or high")),
 			},
+		)
+		.command(
+			"adjust.set",
+			"Set one selection's manual adjustment, as its slider will (WP-PLT-24 puts the controls on the same message). Only that selection's picture is made again. `selection` is its position in the list from 0; `field` is brightness, contrast, saturation, gamma, threshold (negative: automatic), sharpen (0 to 3), restore_colour (0 or 1), levels_black, levels_mid or levels_white.",
+			schema(json!({
+				"type": "object",
+				"required": ["selection", "field", "value"],
+				"properties": {
+					"selection": {"type": "integer", "minimum": 0},
+					"field": {"type": "string", "enum": AdjustField::ALL.map(AdjustField::word)},
+					"value": {"type": "number"},
+				},
+			})),
+			|params: AdjustSet| {
+				Ok(Msg::Adjust(AdjustMsg::Set {
+					target: AdjustTarget::Position(params.selection),
+					field: adjust_field(&params.field)?,
+					value: params.value,
+				}))
+			},
+		)
+		.command(
+			"adjust.clear",
+			"Take one manual adjustment of a selection away (its reset glyph).",
+			schema(json!({
+				"type": "object",
+				"required": ["selection", "field"],
+				"properties": {
+					"selection": {"type": "integer", "minimum": 0},
+					"field": {"type": "string", "enum": AdjustField::ALL.map(AdjustField::word)},
+				},
+			})),
+			|params: AdjustClear| {
+				Ok(Msg::Adjust(AdjustMsg::Clear {
+					target: AdjustTarget::Position(params.selection),
+					field: adjust_field(&params.field)?,
+				}))
+			},
+		)
+		.command(
+			"adjust.auto",
+			"Switch one selection's Auto on or off. Auto measures the selection's own pixels.",
+			schema(json!({
+				"type": "object",
+				"required": ["selection", "on"],
+				"properties": {
+					"selection": {"type": "integer", "minimum": 0},
+					"on": {"type": "boolean"},
+				},
+			})),
+			|params: AdjustAuto| {
+				Ok(Msg::Adjust(AdjustMsg::Auto {
+					target: AdjustTarget::Position(params.selection),
+					on: params.on,
+				}))
+			},
+		)
+		.command(
+			"adjust.revert",
+			"Drop every manual value of a selection (Reset to auto).",
+			schema(json!({"type": "object", "required": ["index"], "properties": {"index": {"type": "integer", "minimum": 0}}})),
+			|params: Index| Ok(Msg::Adjust(AdjustMsg::Revert(AdjustTarget::Position(params.index)))),
+		)
+		.command(
+			"adjust.undo",
+			"Take back the last change to any selection's adjustments.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Adjust(AdjustMsg::Undo)),
+		)
+		.command(
+			"adjust.show",
+			"Show adjustments on or off: off draws the preview as scanned.",
+			word_schema("true or false.", &["true", "false"]),
+			|params: Word| flag(&params.value).map(|on| Msg::Adjust(AdjustMsg::Show(on))),
+		)
+		.command(
+			"adjust.before",
+			"Hold or release Before: draws the preview as scanned while held.",
+			word_schema("true or false.", &["true", "false"]),
+			|params: Word| flag(&params.value).map(|on| Msg::Adjust(AdjustMsg::Before(on))),
 		)
 		.command(
 			"selection.undo",

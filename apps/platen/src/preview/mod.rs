@@ -14,6 +14,7 @@
 //! edits the scan area as before. Every geometry change is also noted in [`PreviewState::changes`] with whether it is
 //! still in progress (a drag) or settled (a release, a typed value, a key step), for the adjustments to follow.
 
+pub mod adjusted;
 pub mod detect;
 pub mod keys;
 pub mod picture;

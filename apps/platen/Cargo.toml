@@ -73,6 +73,8 @@ serde_json = "1"
 # Reads back the files a scan wrote, with decoders that are not the encoders' own (WP-PLT-12).
 png = "0.18"
 tempfile = "3"
+# The frame log's clock, which the latency test reads when it sends a change (the same crate the `drive` feature uses).
+lintel-drive = { path = "../../../lintel/crates/lintel-drive" }
 
 # Lintel's workspace patches winit for the Wayland shadow margin and popups. A patch applies only at a workspace root,
 # so this workspace repeats it, pointing at Lintel's vendored copy.
