@@ -1,0 +1,33 @@
+# The Preferences dialog.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# translator: the title of the Preferences window; it is also the accessible name of the dialog.
+"platen.prefs.title" = "Preferences"
+# translator: the heading of the group holding the theme choice.
+"platen.prefs.section.appearance" = "Appearance"
+# translator: the heading of the group holding the default folder and the default format.
+"platen.prefs.section.saving" = "Saving"
+# translator: the heading of the group holding the units.
+"platen.prefs.section.scanning" = "Scanning"
+# translator: the accessible name of the group of theme choices.
+"platen.prefs.theme.label" = "Theme"
+# translator: a hint under the theme choices; "Follow the system" is the first choice's label.
+"platen.prefs.theme.hint" = "Follow the system uses the light or dark setting of the desktop and changes when it does."
+# translator: the label of the field holding the folder new scans are saved to unless another is chosen.
+"platen.prefs.folder.label" = "Default destination folder"
+# translator: a hint under the default folder field.
+"platen.prefs.folder.hint" = "New scans are saved here until another folder is chosen. Leave it empty to use the Pictures folder."
+# translator: the title of the folder chooser the Browse button opens.
+"platen.prefs.folder.choose" = "Choose the default destination folder"
+# translator: the label of the units choice.
+"platen.prefs.units.label" = "Units"
+# translator: a hint under the units choice.
+"platen.prefs.units.hint" = "The unit of the scan area. A scanner that has been used keeps its own unit."
+# translator: the label of the file format choice.
+"platen.prefs.format.label" = "Default format"
+# translator: a hint under the format choice.
+"platen.prefs.format.hint" = "The format a scanner starts with. A scanner that has been used keeps its own format."
+# translator: the button that closes the Preferences window; every change has already been applied. Not "Close", which names the title bar's own button.
+"platen.prefs.done" = "Done"

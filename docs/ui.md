@@ -759,7 +759,7 @@ Parts: `.label`, `.hint`, `.tooltip`, `.title`, `.body`, `.action`, `.a11y` (a n
 
 ## Preferences
 
-A custom dialog ("Preferences", 560 × 480) with `tabs`:
+A custom dialog ("Preferences", 560 × 640). Built so far (WP-PLT-25, PLT-151 and PLT-156): one page with theme (Follow the system, Dark, Light, Dark violet, Classic), default destination folder (`FilePicker`), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
 
 - **General**: theme (System · the four themes); units (mm · in); start in (Basic · Advanced); ask before quitting during a scan.
 - **Saving**: default destination (`FilePicker`); default template; digits; open folder after scanning.

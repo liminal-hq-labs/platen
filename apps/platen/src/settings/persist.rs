@@ -310,7 +310,7 @@ pub fn load(path: &Path) -> Result<Saved, Problem> {
 }
 
 /// Renames a file that cannot be read to a free `.bad` name beside it.
-fn set_aside(path: &Path) -> std::io::Result<PathBuf> {
+pub(super) fn set_aside(path: &Path) -> std::io::Result<PathBuf> {
 	let mut n = 1;
 	loop {
 		let suffix = if n == 1 {

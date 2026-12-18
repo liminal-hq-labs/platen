@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! The Platen binary. `--version` and `--help` answer without opening a window. `--locale TAG` picks a locale (`en-CA`,
-//! `en-XA`, `ar-XB`), `--theme system|dark|light` picks a theme and `--detail basic|advanced` the depth of detail.
+//! `en-XA`, `ar-XB`), `--theme system|dark|light` picks a theme for this run (Preferences keeps the usual one) and `--detail basic|advanced` the depth of detail.
 //! `PLATEN_RENDERER=auto|cpu|gpu` picks the renderer (auto: the GPU when a hardware adapter works, else the CPU) and
 //! `PLATEN_TIMING=1` prints how long the window took to be ready.
 
@@ -34,14 +34,14 @@ fn usage() -> String {
 
 struct Options {
 	locale: Option<String>,
-	theme: ThemeChoice,
+	theme: Option<ThemeChoice>,
 	detail: Option<Detail>,
 }
 
 fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> {
 	let mut options = Options {
 		locale: None,
-		theme: ThemeChoice::System,
+		theme: None,
 		detail: None,
 	};
 	let mut args = args;
@@ -58,7 +58,7 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> 
 			}
 			"--locale" => options.locale = Some(value("--locale")?),
 			"--theme" => {
-				options.theme = match value("--theme")?.as_str() {
+				options.theme = Some(match value("--theme")?.as_str() {
 					"system" => ThemeChoice::System,
 					"dark" => ThemeChoice::Dark,
 					"light" => ThemeChoice::Light,
@@ -67,7 +67,7 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> 
 							"{other:?} is not a theme; use system, dark or light"
 						));
 					}
-				};
+				});
 			}
 			"--detail" => {
 				options.detail = Some(match value("--detail")?.as_str() {
@@ -110,28 +110,34 @@ fn main() -> ExitCode {
 		i18n::set_locale(tag);
 		let _ = lintel_i18n::set_locale(tag);
 	}
-	let theme = match Theme::load(theme::resolved(options.theme, None)) {
-		Ok(theme) => theme,
-		Err(error) => {
-			eprintln!("{NAME}: {error}");
-			return ExitCode::FAILURE;
-		}
-	};
 	// The mock backend until WP-PLT-9 brings SANE: three devices, no hardware (PLT-4). Settings are kept per scanner under
 	// the config folder, and `PLATEN_CONFIG_DIR` points them elsewhere (evidence runs use a throwaway folder).
 	let config = std::env::var_os("PLATEN_CONFIG_DIR")
 		.map(std::path::PathBuf::from)
 		.or_else(platen_app::settings::persist::default_config_dir);
 	let mut app = Platen::new()
-		.with_theme_choice(options.theme)
 		.with_date(platen_app::settings::naming::today())
 		.with_backend_factory(mock);
 	if let Some(dir) = config {
 		app = app.with_config_dir(dir);
 	}
+	// The preferences' theme is in force once the config folder is read; `--theme` overrides it for this run.
+	if let Some(choice) = options.theme {
+		app = app.with_theme_choice(choice);
+	}
 	if let Some(detail) = options.detail {
 		app = app.with_detail(detail);
 	}
+	// The first frame's theme: the choice, and for "Follow the system" the desktop's scheme as read now, so a light desktop
+	// does not open dark for a moment before the shell reports it.
+	let theme = match Theme::load(theme::resolved(app.theme_choice(), desktop_scheme())) {
+		Ok(theme) => theme,
+		Err(error) => {
+			eprintln!("{NAME}: {error}");
+			return ExitCode::FAILURE;
+		}
+	};
+	let shell_slot = app.shell_slot();
 	let timing = std::env::var_os("PLATEN_TIMING").is_some_and(|value| value != "0");
 	let shell_options = ShellOptions {
 		window: WindowConfig {
@@ -144,7 +150,8 @@ fn main() -> ExitCode {
 			..WindowConfig::default()
 		},
 		theme,
-		on_ready: Some(Box::new(move |_proxy| {
+		on_ready: Some(Box::new(move |proxy| {
+			let _ = shell_slot.set(proxy);
 			if timing {
 				eprintln!("{NAME}: window ready after {:?}", started.elapsed());
 			}
@@ -156,6 +163,18 @@ fn main() -> ExitCode {
 			eprintln!("{NAME}: {error:?}");
 			ExitCode::FAILURE
 		}
+	}
+}
+
+/// The colour scheme the desktop reports, where Lintel can read it.
+fn desktop_scheme() -> Option<lintel_tokens::Scheme> {
+	#[cfg(target_os = "linux")]
+	{
+		lintel_shell::linux::appearance::read_full().scheme
+	}
+	#[cfg(not(target_os = "linux"))]
+	{
+		None
 	}
 }
 

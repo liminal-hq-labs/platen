@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-25: the Theme menu and the Preferences dialog (2026-12-18)
+
+**Done.** View ▸ Theme lists Follow the system, Dark, Light, Dark violet and Classic and applies and remembers the choice (PLT-152). Preferences… (and Ctrl+,) opens a modal dialog window (`dialogs/preferences.rs`) with the theme, the default destination folder (Lintel's `FilePicker` and the folder chooser), the units and the default format; each change applies at once and is saved to `preferences.toml` (`settings/prefs.rs`), which is read at start (PLT-150 to PLT-156). The en-CA messages are in `messages/en-CA/prefs.toml` and `app.toml`.
+
+**Does following the system work?** In the harness, yes: `tests/theme.rs` shows a light or dark `Event::Appearance` switching the theme live while "Follow the system" is chosen, a fixed theme ignoring it, and choosing it again taking the desktop's scheme at once; one test runs Lintel's real Linux watcher against fake `gdbus` and `dbus-monitor` tools and feeds its report to the window. Read but not run on a live desktop: the shell's hand-over of the watcher's report to the window, and a real portal signal. The owner's desktop reports dark (portal `color-scheme` 1), so it shows dark either way.
+
+**Tests.** `tests/theme.rs` (5) and `tests/prefs.rs` (18: file round trip, first run, set-aside, partial file, read at start, live apply, hand-chosen folder, depth, each theme, the menu by keyboard, the dialog's messages, typing a folder, goldens in dark, light, en-XA and ar-XB with the overflow check). Goldens in `tests/golden/prefs/`.
+
+**Not verified.** The folder chooser (the portal or GTK dialog) was not driven; a real compositor and a real portal signal; the ar-XB golden draws the folder path in the field with its `~` at the end (a right-to-left run order the text field decides; not changed here); a set-aside preferences file shows no message.
+
+**Next.** WP-PLT-20 adds presets to this dialog; the column's Browse button is still a no-op and can reuse the chooser.
+
 ## WP-PLT-6 and 7: the preview pane and selections (2026-12-18)
 
 **Done.** The pane is Lintel's `ImageView` (PLT-140). `apps/platen/src/preview/` holds the model and update (`mod.rs`, `picture.rs`, `selections.rs`, `transform.rs`, `readout.rs`, `keys.rs`); `view/preview.rs`, `view/footer.rs` and `view/status.rs` draw it. Preview runs on the mock thread, the picture fills in row by row with the scan line, progress and Cancel are in the footer and the status bar, and Escape cancels. Selections are drawn, activated, moved, resized, rotated by quarter turns, duplicated, ticked, removed and deselected with the pointer and the keyboard (Tab, arrows, Alt+arrows, Space, Delete, Ctrl+N, Ctrl+Shift+D, Ctrl+A, Ctrl+Z, Ctrl+[ and ]); the Area section, Size, Rotate and the readout follow the active selection both ways (PLT-142); at most 50; every change is logged settled or in progress (PLT-143); removal is undone through a toast (PLT-144). PLT-140 to PLT-146.

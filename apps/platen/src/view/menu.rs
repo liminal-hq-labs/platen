@@ -5,7 +5,8 @@
 
 //! The app menu (`docs/ui.md`, "Window anatomy"): Choose scanner…, Refresh scanners, Presets, View, Preferences…, Keyboard
 //! shortcuts, About Platen and Quit. There is no menu bar yet; "Show menu bar" arrives with the rest of the View menu.
-//! Preferences, shortcuts and About open dialogs that later packages build, so they do nothing here.
+//! Preferences opens its dialog (`dialogs/preferences.rs`); the shortcuts list and About are later packages' dialogs, so
+//! they do nothing here.
 
 use lintel_core::element::Element;
 use lintel_widgets::app_menu::AppButtonMark;
@@ -14,6 +15,7 @@ use lintel_widgets::ribbon::RibbonIcon;
 use lintel_widgets::shortcuts::{NamedKey, Shortcut, Shortcuts};
 
 use crate::app::Platen;
+use crate::dialogs::preferences::theme_label;
 use crate::i18n::{Key, keys, ui};
 use crate::msg::{Detail, Msg, Pick, View};
 use crate::theme::ThemeChoice;
@@ -38,6 +40,11 @@ pub fn view_key() -> Shortcut {
 	Shortcut::ctrl('g')
 }
 
+/// Ctrl+,: Preferences.
+pub fn preferences_key() -> Shortcut {
+	Shortcut::ctrl(',')
+}
+
 /// Ctrl+Q: quit.
 pub fn quit_key() -> Shortcut {
 	Shortcut::ctrl('q')
@@ -50,6 +57,7 @@ fn base_shortcuts() -> Shortcuts<Msg> {
 		.bind(scan_key(), Msg::Scan)
 		.bind(detail_key(), Msg::ToggleDetail)
 		.bind(view_key(), Msg::ToggleView)
+		.bind(preferences_key(), Msg::Preferences)
 		.bind(quit_key(), Msg::Quit)
 }
 
@@ -119,23 +127,13 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 	);
 	let theme = Menu::new(
 		ui(keys::PLATEN_APP_MENU_THEME),
-		[
+		ThemeChoice::ALL.map(|choice| {
 			radio(
-				keys::PLATEN_APP_MENU_THEME_SYSTEM,
-				app.choice == ThemeChoice::System,
-				Msg::Theme(ThemeChoice::System),
-			),
-			radio(
-				keys::PLATEN_APP_MENU_THEME_DARK,
-				app.choice == ThemeChoice::Dark,
-				Msg::Theme(ThemeChoice::Dark),
-			),
-			radio(
-				keys::PLATEN_APP_MENU_THEME_LIGHT,
-				app.choice == ThemeChoice::Light,
-				Msg::Theme(ThemeChoice::Light),
-			),
-		],
+				theme_label(choice),
+				app.choice == choice,
+				Msg::Theme(choice),
+			)
+		}),
 	);
 	let units = Menu::new(
 		ui(keys::PLATEN_APP_MENU_UNITS),
@@ -193,9 +191,9 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 		presets.into(),
 		view.into(),
 		MenuEntry::Separator,
-		MenuItem::new(ui(keys::PLATEN_APP_MENU_PREFERENCES), Msg::Noop)
+		MenuItem::new(ui(keys::PLATEN_APP_MENU_PREFERENCES), Msg::Preferences)
 			.icon(RibbonIcon::Preferences)
-			.shortcut(Shortcut::ctrl(','))
+			.shortcut(preferences_key())
 			.into(),
 		MenuItem::new(ui(keys::PLATEN_APP_MENU_SHORTCUTS), Msg::Noop)
 			.icon(RibbonIcon::Keyboard)
