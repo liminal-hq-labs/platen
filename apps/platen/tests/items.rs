@@ -10,7 +10,6 @@
 mod common;
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use common::{app_with, assert_shown, locale_turn};
 use lintel_core::event::Key;
@@ -128,18 +127,11 @@ impl Rig {
 
 	/// Pumps until every picture asked for is shown.
 	fn settle(&mut self) {
-		let end = Instant::now() + Duration::from_secs(20);
-		loop {
-			self.ui.pump();
-			if self.app().render_state().idle() {
-				self.ui.pump();
-				if self.app().render_state().idle() {
-					return;
-				}
-			}
-			assert!(Instant::now() < end, "the worker never finished");
-			std::thread::sleep(Duration::from_millis(1));
-		}
+		self.ui.run_until_idle();
+		assert!(
+			self.app().render_state().idle(),
+			"the render pool left a picture unshown"
+		);
 	}
 
 	fn active(&self) -> Option<u64> {

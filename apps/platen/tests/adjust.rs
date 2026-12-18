@@ -151,19 +151,11 @@ impl Live {
 
 	/// Pumps until every picture asked for is shown.
 	fn settle(&mut self) {
-		let end = Instant::now() + Duration::from_secs(20);
-		loop {
-			self.ui.pump();
-			if self.app().render_state().idle() {
-				// One more pump: an answer may be on its way for a request the model made while we looked.
-				self.ui.pump();
-				if self.app().render_state().idle() {
-					return;
-				}
-			}
-			assert!(Instant::now() < end, "the worker never finished");
-			std::thread::sleep(Duration::from_millis(1));
-		}
+		self.ui.run_until_idle();
+		assert!(
+			self.app().render_state().idle(),
+			"the render pool left a picture unshown"
+		);
 	}
 
 	/// What the selection's Glass picture must be: the one pipeline, on this preview's pixels, with the values the model holds.
@@ -738,13 +730,7 @@ fn the_keys_reach_the_commands() {
 fn the_levels_strip_counts_the_selections_pixels_and_its_markers_pin_values() {
 	let _serial = serial();
 	let mut live = two_selections();
-	for _ in 0..200 {
-		live.ui.pump();
-		if adjust_state(&live).histogram(Some(live.id(1))).is_some() {
-			break;
-		}
-		std::thread::sleep(Duration::from_millis(5));
-	}
+	live.ui.run_until_idle();
 	let id = live.id(1);
 	let h = adjust_state(&live)
 		.histogram(Some(id))
@@ -798,13 +784,7 @@ fn staged_at(theme: ThemeId, locale: &str, height: f64) -> Live {
 	live.settle();
 	live.set(1, AdjustField::Contrast, 12.0);
 	live.fold_the_others();
-	for _ in 0..100 {
-		live.ui.pump();
-		if adjust_state(&live).histogram(Some(live.id(1))).is_some() {
-			break;
-		}
-		std::thread::sleep(Duration::from_millis(5));
-	}
+	live.ui.run_until_idle();
 	live.settle();
 	live
 }

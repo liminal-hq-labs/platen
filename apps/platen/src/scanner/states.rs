@@ -7,7 +7,13 @@
 //! shows when there is no scanner to preview with, the actions that go with it, and what a screen reader is told when the
 //! state arrives. The views only draw what this says.
 
+use std::time::Duration;
+
+use lintel_core::exec::AbortOnDrop;
+use lintel_core::task::Task;
 use lintel_i18n::UiText;
+
+use crate::app::Platen;
 
 use crate::backend::State;
 use crate::i18n::{Key, keys, t, ui};
@@ -158,4 +164,70 @@ pub fn announcement(state: State, scanner: &str) -> Option<UiText> {
 		);
 	}
 	panel(state).map(|panel| title(&panel, scanner))
+}
+
+/// How long a scanner takes to open before the window says how long it has waited.
+pub const WAITED_AFTER_SECS: u64 = 5;
+
+/// How long the scanner being opened has been waited for, counted by a one-second timer that runs only while the state is
+/// Opening (PLT-413). An `open` on a network scanner can hold the backend's one thread for half a minute and SANE cannot be
+/// interrupted (PLT-6), so the window says so instead of showing the same words.
+#[derive(Default)]
+pub struct OpeningWait {
+	/// Whole seconds waited so far.
+	secs: u64,
+	/// The running timer; dropping it stops it.
+	timer: Option<AbortOnDrop>,
+}
+
+impl OpeningWait {
+	/// Whole seconds waited so far (0 when no scanner is being opened).
+	pub fn secs(&self) -> u64 {
+		self.secs
+	}
+
+	fn tick() -> (Task<Msg>, AbortOnDrop) {
+		let (task, handle) = Task::after(Duration::from_secs(1), Msg::OpeningTick)
+			.keyed("opening")
+			.label("opening")
+			.with_handle();
+		(task, handle.abort_on_drop())
+	}
+}
+
+/// "Still connecting… 12 s" once the wait has passed [`WAITED_AFTER_SECS`] seconds.
+pub fn waited(app: &Platen) -> Option<UiText> {
+	(app.state == State::Opening && app.opening.secs >= WAITED_AFTER_SECS).then(|| {
+		t(keys::PLATEN_STATE_OPENING_WAITED)
+			.arg("seconds", app.opening.secs)
+			.ui()
+	})
+}
+
+impl Platen {
+	/// Starts the one-second timer when a scanner begins to open and stops it when it no longer does. Called at the end of
+	/// every `update`.
+	pub(crate) fn opening_after_update(&mut self) -> Task<Msg> {
+		if self.state != State::Opening {
+			self.opening = OpeningWait::default();
+			return Task::none();
+		}
+		if self.opening.timer.is_some() {
+			return Task::none();
+		}
+		let (task, guard) = OpeningWait::tick();
+		self.opening.timer = Some(guard);
+		task
+	}
+
+	/// A second has passed.
+	pub(crate) fn opening_tick(&mut self) -> Task<Msg> {
+		if self.state != State::Opening {
+			return Task::none();
+		}
+		self.opening.secs += 1;
+		let (task, guard) = OpeningWait::tick();
+		self.opening.timer = Some(guard);
+		task
+	}
 }

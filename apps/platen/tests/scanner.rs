@@ -466,3 +466,33 @@ fn the_use_button_chooses_the_selected_row_and_refresh_asks_for_a_search() {
 	ui.click_named("Use scanner");
 	assert_eq!(heard.lock().unwrap().clone(), vec![MOCK_FILM.to_string()]);
 }
+
+#[test]
+fn a_scanner_that_is_slow_to_open_says_how_long_it_has_waited_and_the_count_stops_when_it_opens() {
+	let _turn = locale_turn();
+	let mut ui = reach(State::Opening);
+	for _ in 0..4 {
+		ui.advance(1_000);
+	}
+	assert!(
+		!ui.a11y_text().contains("Still connecting"),
+		"nothing is said before 5 s"
+	);
+	ui.advance(1_000);
+	assert!(
+		ui.a11y_text().contains("Still connecting… 5 s"),
+		"after 5 s the wait is shown: {}",
+		ui.a11y_text()
+	);
+	for _ in 0..7 {
+		ui.advance(1_000);
+	}
+	assert!(ui.a11y_text().contains("Still connecting… 12 s"));
+	event(&mut ui, BackendEvent::Failed(ScanError::Busy));
+	assert_ne!(ui.app().state(), State::Opening);
+	assert!(
+		ui.next_deadline().is_none(),
+		"the timer stops with the state"
+	);
+	assert!(!ui.a11y_text().contains("Still connecting"));
+}

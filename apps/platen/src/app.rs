@@ -105,6 +105,8 @@ pub struct Platen {
 	discovering: bool,
 	/// The render worker and each selection's adjusted pictures (WP-PLT-16).
 	pub(crate) render: crate::render::RenderState,
+	/// How long the scanner being opened has been waited for (PLT-413).
+	pub(crate) opening: crate::scanner::states::OpeningWait,
 	/// Whether Open and Open folder ask the desktop to open anything (off in tests and driven runs).
 	pub(crate) open_real: bool,
 	/// A page larger than this many bytes is confirmed first (1 GiB; tests lower it).
@@ -171,6 +173,7 @@ impl Platen {
 			detect_held: false,
 			discovering: false,
 			render: crate::render::RenderState::default(),
+			opening: crate::scanner::states::OpeningWait::default(),
 			open_real: false,
 			large_limit: crate::job::LARGE_PAGE_BYTES,
 			spill: crate::job::feeder::file_spill(),
@@ -281,13 +284,6 @@ impl Platen {
 	#[must_use]
 	pub fn with_detection_held(mut self, held: bool) -> Platen {
 		self.detect_held = held;
-		self
-	}
-
-	/// Sends the render worker's events to `sink` instead of the shell's proxy (a test feeds them back as `Msg::Render`).
-	#[must_use]
-	pub fn with_render_sink(mut self, sink: crate::render::worker::Sink) -> Platen {
-		self.render.install_sink(sink);
 		self
 	}
 
@@ -1302,10 +1298,8 @@ impl App for Platen {
 			Msg::Items(message) => self.items_update(message),
 			Msg::Adjust(message) => self.adjust_update(message),
 			Msg::History(message) => self.history_update(message),
-			Msg::Render(event) => {
-				self.render_event(event);
-				Task::none()
-			}
+			Msg::Render(event) => self.render_event(event),
+			Msg::OpeningTick => self.opening_tick(),
 			Msg::Refresh => {
 				self.search();
 				Task::none()
@@ -1326,6 +1320,7 @@ impl App for Platen {
 		self.open_adjustments_once();
 		// Every selection's picture is made from what the model holds now.
 		let task = task.and(self.render_reconcile());
+		let task = task.and(self.opening_after_update());
 		// The scope row is a polite live region: what the section edits is said when it changes.
 		let task = if self.scope() != scope_before {
 			let scope = crate::view::adjust::scope_text(self);

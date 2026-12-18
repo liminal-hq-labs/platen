@@ -18,7 +18,6 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use common::{app_with, assert_shown};
-use lintel_core::app::App;
 use lintel_core::geometry::{Point, Size};
 use lintel_drive::log;
 use lintel_test::Harness;
@@ -33,7 +32,7 @@ use platen_app::render::{
 	AdjustField, AdjustMsg, AdjustTarget, RenderEvent, Stage, TileData, TileKind,
 };
 use platen_backend::{Backend, BackendEvent, JobKind, MOCK_FLATBED, MockBackend};
-use platen_core::{ColourMode, PageParams, Raster, Rect, resolve};
+use platen_core::{ColourMode, PageParams, Raster, resolve};
 use platen_imaging::adjust::{Cancel, Geometry, render, render_in_place};
 use platen_imaging::geometry::Edge;
 use serde_json::json;
@@ -145,19 +144,11 @@ impl Live {
 
 	/// Pumps until every picture asked for is shown.
 	fn settle(&mut self) {
-		let end = Instant::now() + Duration::from_secs(20);
-		loop {
-			self.ui.pump();
-			if self.app().render_state().idle() {
-				// One more pump: an answer may be on its way for a request the model made while we looked.
-				self.ui.pump();
-				if self.app().render_state().idle() {
-					return;
-				}
-			}
-			assert!(Instant::now() < end, "the worker never finished");
-			std::thread::sleep(Duration::from_millis(1));
-		}
+		self.ui.run_until_idle();
+		assert!(
+			self.app().render_state().idle(),
+			"the render pool left a picture unshown"
+		);
 	}
 
 	/// What the selection's Glass picture must be: the one pipeline, on this preview's pixels, with the values the model holds.
@@ -192,25 +183,23 @@ impl Live {
 	}
 }
 
-/// The app on its own (no window), with the worker's answers on a channel: input far faster than a window delivers it.
+/// The app in a window that never paints, fed one message after the other without a pump between.
 struct Bare {
-	app: Platen,
-	answers: std::sync::mpsc::Receiver<RenderEvent>,
+	ui: Harness<Platen>,
 }
 
 impl Bare {
 	fn new() -> Bare {
-		let (tx, answers) = std::sync::mpsc::channel();
-		let source = app_with(MOCK_FLATBED, Detail::Advanced, 720.0)
-			.with_detection_held(true)
-			.with_render_sink(Arc::new(move |event| {
-				let _ = tx.send(event);
-			}));
+		let source = app_with(MOCK_FLATBED, Detail::Advanced, 720.0).with_detection_held(true);
 		let (params, data) = mock_scan(&source);
-		let mut bare = Bare {
-			app: source,
-			answers,
-		};
+		let ui = Harness::builder()
+			.size(1120.0, 720.0)
+			.theme(ThemeId::AfterglowDark)
+			.locale("en-CA")
+			.render_frames(false)
+			.build(source);
+		platen_app::i18n::set_locale("en-CA");
+		let mut bare = Bare { ui };
 		let height = params.height.unwrap();
 		for event in [
 			BackendEvent::PageStarted {
@@ -235,22 +224,18 @@ impl Bare {
 		bare
 	}
 
+	fn app(&self) -> &Platen {
+		self.ui.app()
+	}
+
+	/// Delivers the message and nothing else: the tasks it returned start at the next pump, so a burst is faster than the
+	/// runtime, as the fastest drag is.
 	fn send(&mut self, message: Msg) {
-		let _ = self.app.update(message);
+		self.ui.dispatch(message);
 	}
 
 	fn settle(&mut self) {
-		let end = Instant::now() + Duration::from_secs(20);
-		loop {
-			while let Ok(event) = self.answers.try_recv() {
-				self.send(Msg::Render(event));
-			}
-			if self.app.render_state().idle() {
-				return;
-			}
-			assert!(Instant::now() < end, "the worker never finished");
-			std::thread::sleep(Duration::from_millis(1));
-		}
+		self.ui.run_until_idle();
 	}
 }
 
@@ -307,7 +292,7 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 	let _serial = serial();
 	let mut bare = Bare::new();
 	// A selection over the whole glass, so that one render takes a while (the draft first, then the full picture).
-	let area = bare.app.form().glass();
+	let area = bare.app().form().glass();
 	let rect = MarqueeRect {
 		centre: Point::new(area.width / 2.0, area.height / 2.0),
 		size: Size::new(area.width, area.height),
@@ -315,8 +300,8 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 	};
 	bare.send(Msg::Canvas(CanvasMsg::Marquee(MarqueeEvent::Create(rect))));
 	bare.settle();
-	let a = bare.app.preview_state().selections().active_id().unwrap();
-	let (started0, _, cancelled0, _) = bare.app.render_state().counters();
+	let a = bare.app().preview_state().selections().active_id().unwrap();
+	let (started0, finished0, cancelled0, _) = bare.app().render_state().counters();
 	// Fifty messages one straight after the other, as the fastest drag makes them.
 	for step in 0..50 {
 		bare.send(Msg::Adjust(AdjustMsg::Set {
@@ -326,16 +311,16 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 		}));
 	}
 	bare.settle();
-	let item = bare.app.preview_state().selections().get(a).unwrap();
+	let item = bare.app().preview_state().selections().get(a).unwrap();
 	assert_eq!(item.sel.adjust.manual.brightness, Some(24));
-	let defaults = bare.app.form().settings.adjust_defaults;
+	let defaults = bare.app().form().settings.adjust_defaults;
 	let resolved = resolve(
 		&defaults,
 		&item.sel.adjust,
-		bare.app.measured_for(a).as_ref(),
+		bare.app().measured_for(a).as_ref(),
 		&ColourMode::Colour,
 	);
-	let (params, data) = mock_scan(&bare.app);
+	let (params, data) = mock_scan(bare.app());
 	let raster = Raster::from_data(params, params.height.unwrap(), data).unwrap();
 	let wanted =
 		render_in_place(&raster, &item.sel, (0.0, 0.0), &resolved, &Cancel::Never).unwrap();
@@ -348,7 +333,7 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 		wanted.rgba,
 	);
 	assert_eq!(
-		bare.app
+		bare.app()
 			.render_state()
 			.tile(a, TileKind::Glass)
 			.unwrap()
@@ -356,17 +341,25 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 		wanted.checksum,
 		"exactly the last value is on screen"
 	);
-	let (started, finished, cancelled, _) = bare.app.render_state().counters();
+	let (started, finished, cancelled, _) = bare.app().render_state().counters();
 	eprintln!(
-		"burst of 50: {} renders started, {finished} finished in all, {} cancelled",
+		"burst of 50: {} renders started, {} finished, {} cancelled",
 		started - started0,
+		finished - finished0,
 		cancelled - cancelled0
 	);
-	// A burst of 50 may start a handful of renders, never one per message. How many depends on how busy the machine is (9 were
-	// started once under a full test run), so the bound is generous (a loaded machine, with Auto on, started 15): 50 queued renders would be more than twice it.
+	// The harness runs each message's tasks as it is dispatched, so every render starts and is stopped at its first check by
+	// the next one (a window delivers input in batches, and starts fewer). What matters is the work done: a burst of 50 may
+	// finish a handful of renders, never one per message, and every superseded one is counted as cancelled. How many finish
+	// depends on how busy the machine is (9 were started once under a full test run), so the bound is generous: 50 queued
+	// renders would be more than twice it.
 	assert!(
-		started - started0 <= 20,
+		finished - finished0 <= 20,
 		"superseded renders were replaced, not queued"
+	);
+	assert!(
+		cancelled - cancelled0 >= (started - started0).saturating_sub(finished - finished0 + 1),
+		"every render that did not finish was stopped"
 	);
 }
 
@@ -500,13 +493,14 @@ fn a_drag_that_rests_measures_where_it_has_got_to_and_the_release_adds_nothing()
 	live.settle();
 	let first = live.app().render_state().counters().3;
 	drag(&mut live, a, 25.0);
-	// The rest: 150 ms later the worker's timer says so and the picture is made at the place the drag reached.
-	let end = Instant::now() + Duration::from_secs(5);
-	while live.app().render_state().counters().3 == first {
-		live.ui.pump();
-		assert!(Instant::now() < end, "the rest never measured");
-		std::thread::sleep(Duration::from_millis(2));
-	}
+	// The rest: 150 ms of the runtime's clock later the settle timer says so and the picture is made where the drag reached.
+	live.ui.advance(149);
+	assert_eq!(
+		live.app().render_state().counters().3,
+		first,
+		"nothing at 149 ms"
+	);
+	live.ui.advance(1);
 	live.settle();
 	assert_eq!(live.app().render_state().counters().3, first + 1);
 	release(&mut live, a, 25.0);
@@ -751,49 +745,40 @@ fn golden_the_items_view_with_two_selections_through_their_own_values() {
 
 #[test]
 fn a_superseded_render_stops_within_five_milliseconds() {
-	use platen_app::render::slot::{Measure, Request, Shared};
-	use platen_app::render::worker::{Outbox, spawn};
-	use platen_core::{AdjustDefaults, ColourSpace, Selection};
-	use std::sync::atomic::Ordering;
-
 	let _serial = serial();
-	// A 1-megapixel preview with a selection over all of it, the largest the glass makes.
-	let raster = Raster::new(1024, 1024, ColourSpace::Rgb, 8, 75).unwrap();
-	let shared = Arc::new(Shared::default());
-	shared.set_raster(1, Some(Arc::new(raster)));
-	let out = Arc::new(Outbox::default());
-	out.install(Arc::new(|_| {}));
-	let thread = spawn(Arc::clone(&shared), out);
-	let mut sel = Selection::new(Rect::new(0.0, 0.0, 346.0, 346.0));
-	sel.adjust.manual.brightness = Some(20);
-	sel.adjust.manual.saturation = Some(30);
-	let request = |generation: u64| Request {
-		id: 1,
-		generation,
-		epoch: 1,
-		selection: sel,
-		defaults: AdjustDefaults::default(),
-		mode: ColourMode::Colour,
-		measure: Measure::Skip,
-		glass: true,
-		draft: false,
-		item: false,
-	};
-	let (mut worst, mut samples, mut generation) = (Duration::ZERO, 0, 0);
+	// A selection over the whole glass, the largest the preview makes. Each round starts a render, lets it run for a
+	// different time, then changes a value: the keyed job is replaced and the old one sees its token at its next 32 rows.
+	let mut live = Live::new(false);
+	let area = live.app().form().glass();
+	live.add(0.0, 0.0, area.width, area.height);
+	live.settle();
+	let counters = |live: &Live| live.app().render_state().counters();
+	let (mut worst, mut samples) = (Duration::ZERO, 0);
 	for round in 0..40_u64 {
-		let before = shared.counters.cancelled.load(Ordering::SeqCst);
-		generation += 1;
-		shared.submit(request(generation));
-		while !shared.counters.busy.load(Ordering::SeqCst) {
+		let (started, _, cancelled, _) = counters(&live);
+		live.ui.dispatch(Msg::Adjust(AdjustMsg::Set {
+			target: AdjustTarget::Active,
+			field: AdjustField::Brightness,
+			value: f64::from(round as u32 * 2) - 40.0,
+		}));
+		live.ui.step();
+		while counters(&live).0 == started {
 			std::hint::spin_loop();
 		}
 		// Supersede it at a different point of its run each round.
-		std::thread::sleep(Duration::from_micros(100 + round * 60));
+		let wait = Instant::now() + Duration::from_micros(100 + round * 60);
+		while Instant::now() < wait {
+			std::hint::spin_loop();
+		}
+		live.ui.dispatch(Msg::Adjust(AdjustMsg::Set {
+			target: AdjustTarget::Active,
+			field: AdjustField::Brightness,
+			value: f64::from(round as u32 * 2) - 39.0,
+		}));
 		let at = Instant::now();
-		generation += 1;
-		shared.submit(request(generation));
+		live.ui.step();
 		loop {
-			if shared.counters.cancelled.load(Ordering::SeqCst) > before {
+			if counters(&live).2 > cancelled {
 				worst = worst.max(at.elapsed());
 				samples += 1;
 				break;
@@ -804,14 +789,18 @@ fn a_superseded_render_stops_within_five_milliseconds() {
 			}
 			std::hint::spin_loop();
 		}
-		while !shared.idle() {
-			std::thread::sleep(Duration::from_millis(1));
-		}
+		live.settle();
 	}
-	shared.quit();
-	thread.join().unwrap();
 	eprintln!(
-		"a superseded render of a 1-megapixel selection: {samples} caught mid-run, the slowest stopped within {worst:?}"
+		"a superseded render of a {} x {} pixel selection: {samples} caught mid-run, the slowest stopped within {worst:?}",
+		live.app()
+			.render_state()
+			.tile(1, TileKind::Glass)
+			.map_or(0, |t| t.pixels.0),
+		live.app()
+			.render_state()
+			.tile(1, TileKind::Glass)
+			.map_or(0, |t| t.pixels.1),
 	);
 	assert!(samples >= 5, "only {samples} runs were caught mid-render");
 	assert!(worst < Duration::from_millis(5), "{worst:?}");
@@ -1158,63 +1147,75 @@ fn the_saved_file_equals_the_items_picture_after_one_selections_values_changed()
 	let dir = tempfile::tempdir().unwrap();
 	let (etx, events) = mpsc::channel();
 	let (jtx, jobs) = mpsc::channel();
-	let (rtx, renders) = mpsc::channel();
 	let thread = BackendThread::spawn(Box::new(MockBackend::new()), etx);
-	let mut app = Platen::new()
+	let app = Platen::new()
 		.with_date("2026-12-12".to_string())
 		.with_fs(Arc::new(RealFs))
 		.with_detection_held(true)
 		.with_job_sink(Arc::new(move |m| {
 			let _ = jtx.send(m);
-		}))
-		.with_render_sink(Arc::new(move |e| {
-			let _ = rtx.send(e);
 		}));
-	let _ = app.update(Msg::BackendStarted(Handoff::new(thread)));
-	let pump = |app: &mut Platen, done: &dyn Fn(&Platen) -> bool| {
+	let mut ui = Harness::builder()
+		.size(1120.0, 720.0)
+		.theme(ThemeId::AfterglowDark)
+		.locale("en-CA")
+		.render_frames(false)
+		.build(app);
+	platen_app::i18n::set_locale("en-CA");
+	ui.dispatch(Msg::BackendStarted(Handoff::new(thread)));
+	// The backend and the job pipeline have threads of their own (WP-PLT-36 moves them onto tasks): what they post is
+	// carried in, and the app's tasks (the render pool's pictures) run to idle after each message.
+	let pump = |ui: &mut Harness<Platen>, done: &dyn Fn(&Platen) -> bool| {
 		let end = Instant::now() + Duration::from_secs(30);
-		while !done(app) {
+		loop {
+			ui.run_until_idle();
+			if done(ui.app()) {
+				return;
+			}
 			assert!(Instant::now() < end, "the app never got there");
 			while let Ok(m) = jobs.try_recv() {
-				let _ = app.update(Msg::Job(m));
-			}
-			while let Ok(e) = renders.try_recv() {
-				let _ = app.update(Msg::Render(e));
+				ui.dispatch(Msg::Job(m));
 			}
 			if let Ok(e) = events.recv_timeout(Duration::from_millis(2)) {
-				let _ = app.update(Msg::Backend(e));
+				ui.dispatch(Msg::Backend(e));
 			}
 		}
 	};
-	pump(&mut app, &|a| a.form().caps.is_some());
-	let _ = app.update(Msg::Folder(dir.path().to_string_lossy().into_owned()));
-	let _ = app.update(Msg::Pick(Pick::Format, 1));
-	let dpi = app.form().preview_request().unwrap().resolution;
-	let _ = app.update(Msg::Number(NumberField::Resolution, dpi.to_string()));
-	let _ = app.update(Msg::Preview);
-	pump(&mut app, &|a| {
+	pump(&mut ui, &|a| a.form().caps.is_some());
+	ui.dispatch(Msg::Folder(dir.path().to_string_lossy().into_owned()));
+	ui.dispatch(Msg::Pick(Pick::Format, 1));
+	let dpi = ui.app().form().preview_request().unwrap().resolution;
+	ui.dispatch(Msg::Number(NumberField::Resolution, dpi.to_string()));
+	ui.dispatch(Msg::Preview);
+	pump(&mut ui, &|a| {
 		a.preview_state().phase() == platen_app::preview::Phase::Done
 	});
 	// Two selections on whole preview pixels, so the scan samples the same places as the preview.
 	let px = 25.4 / 75.0;
 	for (x, y, w, h) in [(40.0, 30.0, 90.0, 60.0), (150.0, 40.0, 60.0, 90.0)] {
-		let rect = Rect::new(x * px, y * px, w * px, h * px);
-		app.preview_state_mut().selections_mut().add(rect).unwrap();
+		let (x, y, w, h) = (x * px, y * px, w * px, h * px);
+		let rect = MarqueeRect {
+			centre: Point::new(x + w / 2.0, y + h / 2.0),
+			size: Size::new(w, h),
+			angle: 0.0,
+		};
+		ui.dispatch(Msg::Canvas(CanvasMsg::Marquee(MarqueeEvent::Create(rect))));
 	}
-	let _ = app.update(Msg::View(View::Items));
-	let _ = app.update(Msg::Adjust(AdjustMsg::Set {
+	ui.dispatch(Msg::View(View::Items));
+	ui.dispatch(Msg::Adjust(AdjustMsg::Set {
 		target: AdjustTarget::Position(1),
 		field: AdjustField::Brightness,
 		value: 35.0,
 	}));
-	let _ = app.update(Msg::Adjust(AdjustMsg::Set {
+	ui.dispatch(Msg::Adjust(AdjustMsg::Set {
 		target: AdjustTarget::Position(1),
 		field: AdjustField::Contrast,
 		value: -30.0,
 	}));
-	pump(&mut app, &|a| a.render_state().idle());
-	let _ = app.update(Msg::Scan);
-	pump(&mut app, &|a| !a.job().busy() && a.job().last().is_some());
+	pump(&mut ui, &|a| a.render_state().idle());
+	ui.dispatch(Msg::Scan);
+	pump(&mut ui, &|a| !a.job().busy() && a.job().last().is_some());
+	let app = ui.app();
 	assert_eq!(app.job().last().unwrap().saved, 2);
 	let tiles: Vec<_> = app
 		.preview_state()

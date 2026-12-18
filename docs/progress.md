@@ -12,6 +12,16 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Next.** WP-PLT-36 and the final gate.
 
+## WP-PLT-35: the render worker as keyed jobs (2026-12-18)
+
+**Done.** `src/render/slot.rs` (the `Mutex` and `Condvar` slots, generation counters, quit flag) and the render thread are gone; each selection's picture is a keyed blocking job on a Lintel `Pool` of one thread that Platen owns, stopped through its cancel token every 32 rows, and the 150 ms settle is `Task::after(..).keyed(("settle", id))` (PLT-410 to PLT-415). The scanner's "Still connecting… N s" appears after 5 s (PLT-413). The render tests no longer sleep: 11 `thread::sleep` calls in `apps/platen/tests` before, none after (PLT-416). `with_render_sink` is deleted. The p50 slider-step latency is 4.7 to 5.0 ms against 5.4 ms before (budget: no more than 1 ms worse, 33 ms hard).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-35/` (README there): before and after latency, the gates and the sleep count. No golden moved.
+
+**Not verified.** A real window (headless harness only); a second render thread (memory not measured); the status bar's word does not carry the waited seconds; the detection generation check stays (PLT-417).
+
+**Next.** WP-PLT-36 moves the scan job and the feeder onto tasks and removes `with_job_sink`.
+
 ## WP-PLT-34: start-up, the backend stream and detection on tasks (2026-12-18)
 
 **Done.** `Platen::started` starts the backend as a stream of its events plus a blocking start job (PLT-400); the nudge-free start in `appearance_changed` and the start in Refresh are gone. The backend keeps its one thread; its events are a Lintel channel read as a stream, and `EventSink::busy` and `idle` make `run_until_idle` and the drive interface's `settled` exact while it works (PLT-401). A second Refresh while a search runs does nothing (PLT-402). Detection is a keyed blocking task and `with_detect_sink` is replaced by `with_detection_held` (PLT-403). The chooser and Preferences windows use `Task::with_proxy` (PLT-404). `tests/{first_search,detect}.rs` and `tests/common` run through the harness with no sleeps in the code this package owns (PLT-405).

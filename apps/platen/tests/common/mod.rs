@@ -103,19 +103,11 @@ pub fn assert_shown<A: App>(ui: &mut Harness<A>, name: &str, scales: &[f32]) {
 	goldens.assert_text(name, &a11y::dump(&update));
 }
 
-/// Sends `message` and runs the app's tasks to idle (backend start, detection and the like: `Harness::run_until_idle`).
-///
-/// Then it waits (for a few seconds at most) until the render worker has shown every picture asked for, so a golden never
-/// catches a selection between its unadjusted and its adjusted picture. The render worker has a thread of its own that the
-/// runtime does not count until WP-PLT-35 turns it into tasks, so that wait still polls.
+/// Sends `message` and runs the app's tasks to idle (backend start, detection, the render pool's pictures and the like:
+/// `Harness::run_until_idle`), so a golden never catches a selection between its unadjusted and its adjusted picture.
 pub fn send(ui: &mut Harness<Platen>, message: Msg) {
 	ui.dispatch(message);
 	ui.run_until_idle();
-	let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
-	while !ui.app().render_state().idle() && std::time::Instant::now() < end {
-		std::thread::sleep(std::time::Duration::from_millis(1));
-		ui.pump();
-	}
 }
 
 /// Text that spills past the box it is drawn in: past the window, past a clip, or past the box of the accessibility
