@@ -405,3 +405,17 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 - **Files owned.** `src/view/{mod,menu,preview,footer}.rs`, `src/app.rs` (title and start-up only), a new `src/quick_actions.rs`, `src/preview/chip*` if present, the catalogues for the new strings, goldens, `docs/lintel-gaps.md`.
 - **Must not touch.** `src/view/{column,adjust,options}.rs`, `dialogs/**` (WP-PLT-32), `src/history.rs`, `src/render/**`, the Lintel tree.
 - **Tests.** Title bar goldens with and without a scanner, the strip enabled and disabled at 1120 and at a narrow width (collapsed), keys and tooltips, a test that each button sends the same message as its menu row, the first-search tests unchanged, a scenario `29-quick-actions` through real clicks. Regenerate the goldens Lintel's changes moved (verify twice, no flag), and look at a sample.
+
+## The queue (2026-12-18)
+
+The order the remaining work runs in, at most two builders at once and never two on the same files. The orchestrator takes each package in turn without waiting for the owner; the owner reviews at the end.
+
+| Step | Packages (run together) | Why this order |
+|---|---|---|
+| 1 | WP-PLT-35 render worker as keyed jobs; WP-PLT-32 dialogs, right-to-left, long text, tool strip overflow | Disjoint files: `src/render/**` and the test helpers, against `dialogs/**` and the preview tool strip |
+| 2 | WP-PLT-36 scan job, feeder and quit mid-scan; WP-UIK-36 Lintel gaps found since (G-PLT-37a menu item shortcut accessor, G-PLT-37b toast anchor and the marquee chip's tooltip, G-PLT-34a harness model access, the harness showing the newest announcement, quick-action collapse measured instead of estimated, the `untracked` warning) | PLT-36 follows PLT-35 (shared test helpers); the Lintel package is a different repo |
+| 3 | WP-PLT-38 clean up clippy and fmt in `apps/platen` and add it to `make validate` | Touches many files, so it runs alone after the others settle |
+| 4 | Final gate on `main`: full validate, the app tests, e2e, a Lintel check, the golden re-record if the Lintel gaps package moved any, evidence pictures, docs synchronised, the end report | One last look before the owner's review |
+
+Later, on the owner: a real scan on a real scanner, installing `tesseract` for the searchable PDF (WP-PLT-19), and the owner decisions with defaults taken.
+
