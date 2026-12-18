@@ -302,7 +302,8 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 		),
 		Control::Resolution => {
 			let (width, height) = form.area_px();
-			let whole = matches!(form.size, SizeChoice::Automatic | SizeChoice::WholeGlass);
+			let whole = app.preview.selections().active().is_none()
+				&& matches!(form.size, SizeChoice::Automatic | SizeChoice::WholeGlass);
 			let size = if whole {
 				t(keys::PLATEN_SCAN_RESOLUTION_HINT)
 					.arg("width", width)
@@ -454,7 +455,7 @@ fn control_row(app: &Platen, control: &Control) -> Element<Msg> {
 }
 
 /// A file size as the resolution hint shows it.
-fn file_size(bytes: u64) -> String {
+pub(crate) fn file_size(bytes: u64) -> String {
 	const KB: f64 = 1024.0;
 	let bytes = bytes as f64;
 	if bytes >= KB * KB * KB {
@@ -476,7 +477,7 @@ fn file_size(bytes: u64) -> String {
 /// the numbers are disabled and say so; otherwise typing in them makes the size Custom.
 fn position(app: &Platen) -> Element<Msg> {
 	let form = &app.form;
-	let none = form.size == SizeChoice::Automatic;
+	let none = form.size == SizeChoice::Automatic && app.preview.selections().active().is_none();
 	let decimals = |value: f64| match form.units {
 		Units::Px => format!("{value:.0}"),
 		_ => number_text(value),

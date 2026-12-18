@@ -24,9 +24,11 @@ use crate::backend::{self, Factory, State};
 use crate::i18n::{keys, ui};
 use crate::layout::{self, Layout};
 use crate::msg::{Detail, Msg, NumberField, Pane, Pick, Section, View};
+use crate::preview::{FormEdit, PreviewState};
 use crate::settings::persist::{self, Problem};
 use crate::settings::{Form, Notice, Scope, Units};
 use crate::theme::{self, ThemeChoice};
+use lintel_widgets::toast::{ToastId, ToastQueue};
 
 /// The detail the window opens in. Advanced is the owner's daily mode (PLT-31), and there is no settings file to remember
 /// the choice yet (WP-PLT-20), so Advanced is the default until there is. One line to swap.
@@ -50,7 +52,10 @@ pub struct Platen {
 	pub(crate) menus: MenuState,
 	pub(crate) choice: ThemeChoice,
 	pub(crate) appearance: Appearance,
-	thread: Option<BackendThread>,
+	pub(crate) preview: PreviewState,
+	pub(crate) toasts: ToastQueue<Msg>,
+	pub(crate) undo_toast: Option<ToastId>,
+	pub(crate) thread: Option<BackendThread>,
 	factory: Option<Factory>,
 	config_dir: Option<PathBuf>,
 	quit: bool,
@@ -85,6 +90,9 @@ impl Platen {
 			menus: MenuState::default(),
 			choice: ThemeChoice::System,
 			appearance: Appearance::default(),
+			preview: PreviewState::default(),
+			toasts: ToastQueue::new(),
+			undo_toast: None,
 			thread: None,
 			factory: None,
 			config_dir: None,
@@ -279,7 +287,7 @@ impl Platen {
 	}
 
 	/// Sends commands to the scanner's thread, when there is one.
-	fn send(&self, commands: Vec<BackendCommand>) {
+	pub(crate) fn send(&self, commands: Vec<BackendCommand>) {
 		if let Some(thread) = &self.thread {
 			for command in commands {
 				thread.send(command);
@@ -377,6 +385,9 @@ impl Platen {
 
 	/// What the backend thread said.
 	fn backend_event(&mut self, event: BackendEvent) {
+		if self.preview_event(&event) {
+			return;
+		}
 		match event {
 			BackendEvent::Devices(list) => self.devices_found(list),
 			BackendEvent::Opened(caps) => self.opened(caps),
@@ -403,7 +414,7 @@ impl Platen {
 				self.state = State::None;
 				self.form.caps = None;
 			}
-			// Previews and scans are later packages (WP-PLT-6 and 12).
+			// Scans are a later package (WP-PLT-12).
 			_ => {}
 		}
 	}
@@ -537,7 +548,8 @@ impl Platen {
 					self.form.remember_folder();
 				}
 			}
-			Pick::Preset | Pick::Sensitivity | Pick::Zoom => self.picks[pick as usize] = index,
+			Pick::Zoom => self.zoom_pick(index),
+			Pick::Preset | Pick::Sensitivity => self.picks[pick as usize] = index,
 		}
 		self.send(commands);
 		Task::none()
@@ -631,8 +643,15 @@ impl App for Platen {
 			}
 			Msg::Preview => {
 				// Starting a preview switches the stacked layout to its Preview tab.
-				if self.layout() == Layout::Stacked {
-					self.pane = Pane::Preview;
+				self.show_preview_pane();
+				self.start_preview();
+				Task::none()
+			}
+			Msg::Canvas(message) => self.canvas_update(message),
+			Msg::DismissToast(id) => {
+				self.toasts.dismiss(id);
+				if self.undo_toast == Some(id) {
+					self.undo_toast = None;
 				}
 				Task::none()
 			}
@@ -654,7 +673,12 @@ impl App for Platen {
 				self.send(vec![BackendCommand::Discover]);
 				Task::none()
 			}
-			other => self.edit(other),
+			other => {
+				let follows = FormEdit::of(&other);
+				let task = self.edit(other);
+				self.after_form_edit(follows);
+				task
+			}
 		};
 		if edits {
 			self.save();

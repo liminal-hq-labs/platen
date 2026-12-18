@@ -646,6 +646,18 @@ impl Form {
 		}
 	}
 
+	/// Puts the area back where the Size choice says it is: the preview's selections edit the area while one is active, and
+	/// deselecting hands it back.
+	pub fn restore_size(&mut self) {
+		self.fit_size();
+	}
+
+	/// The request for a preview scan: the whole area of the source at the preview resolution (PLT-9).
+	pub fn preview_request(&self) -> Option<platen_core::ScanRequest> {
+		let caps = self.single()?;
+		self.settings.request(&caps, true)
+	}
+
 	/// The rectangle of `paper` at the corner, turned when landscape and the source is wide enough.
 	fn paper_rect(&self, paper: &PaperSize) -> Rect {
 		let glass = self.glass();

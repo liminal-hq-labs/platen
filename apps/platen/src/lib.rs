@@ -14,6 +14,7 @@ pub mod backend;
 pub mod i18n;
 pub mod layout;
 pub mod msg;
+pub mod preview;
 pub mod settings;
 pub mod text;
 pub mod theme;

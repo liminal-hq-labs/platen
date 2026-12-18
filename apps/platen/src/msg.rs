@@ -11,6 +11,7 @@ use platen_backend::BackendEvent;
 use platen_core::{OptionId, OptionValue};
 
 use crate::backend::Handoff;
+use crate::preview::CanvasMsg;
 use crate::settings::AreaField;
 use crate::theme::ThemeChoice;
 
@@ -216,4 +217,8 @@ pub enum Msg {
 	Action(OptionId),
 	/// A scanner option's dropdown opened or closed.
 	OpenOption(OptionId, bool),
+	/// The preview pane or the tool strip: a zoom, a selection edit, a cancel.
+	Canvas(CanvasMsg),
+	/// A toast's dismiss button.
+	DismissToast(lintel_widgets::toast::ToastId),
 }

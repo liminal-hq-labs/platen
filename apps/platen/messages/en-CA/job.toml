@@ -7,3 +7,10 @@
 "platen.job.scan" = "Scan"
 # translator: {folder} is the name of the folder the file will be saved in; it is data.
 "platen.job.summary" = "Scan the whole glass to {folder}"
+"platen.job.cancel" = "Cancel"
+"platen.job.cancelling" = "Cancelling…"
+# translator: {percent} is how much of the preview has been scanned, a whole number.
+"platen.job.previewing" = "Previewing… {percent}%"
+# translator: the status bar's word while a preview runs; {percent} is a whole number.
+"platen.job.status.previewing" = "Previewing {percent}%"
+"platen.job.progress.name" = "Preview progress"
