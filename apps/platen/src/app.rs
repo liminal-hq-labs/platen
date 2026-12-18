@@ -1124,6 +1124,7 @@ impl App for Platen {
 				self.detect_after_preview()
 			}
 			Msg::Detect(message) => self.detect_update(message),
+			Msg::Items(message) => self.items_update(message),
 			Msg::Adjust(message) => {
 				self.adjust_update(message);
 				Task::none()

@@ -223,7 +223,7 @@ impl Platen {
 	}
 
 	/// The name of the open scanner's model, for `{scanner}`.
-	fn scanner_model(&self) -> String {
+	pub(crate) fn scanner_model(&self) -> String {
 		self.device
 			.and_then(|i| self.devices.get(i))
 			.map(|d| d.model.clone())

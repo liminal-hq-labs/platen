@@ -1,0 +1,15 @@
+# The Items view: one tile per selection.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# translator: what the grid of tiles holds, for a screen reader.
+"platen.items.name" = "Items"
+# translator: the line under an item's picture; {index} is its position in the scan order, from 1.
+"platen.items.caption" = "Item {index}"
+# translator: what a screen reader calls an item's tile; {index} is its number and {count} how many there are.
+"platen.items.tile" = "Item {index} of {count}"
+# translator: an item's size once rotated, in millimetres.
+"platen.items.detail.size" = "{width} × {height} mm"
+# translator: what a screen reader reads after an item's position and size; {description} is that sentence, {file} the name the scan will save the item under (data).
+"platen.items.description.file" = "{description}, saved as {file}"

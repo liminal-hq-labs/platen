@@ -9,8 +9,7 @@
 
 use lintel_core::element::Element;
 use lintel_core::geometry::Size;
-use lintel_core::layout::{Align, Dim, Padding, Space, column, row, stack};
-use lintel_core::reference::{Label, LabelTone};
+use lintel_core::layout::{Align, Dim, Padding, Space, column, row};
 use lintel_core::region::{Landmark, Region};
 use lintel_widgets::button::Button;
 use lintel_widgets::dropdown::{Dropdown, DropdownOption};
@@ -20,7 +19,7 @@ use lintel_widgets::separator::Separator;
 use lintel_widgets::tooltip::{TooltipContent, tooltip};
 
 use super::options::options;
-use super::parts::{Ground, Mark, Surface, ToolButton, panel_ruled};
+use super::parts::{Mark, Surface, ToolButton, panel_ruled};
 use crate::app::Platen;
 use crate::i18n::{Key, keys, t, ui};
 use crate::layout::{Layout, TOOL_STRIP_HEIGHT};
@@ -321,7 +320,7 @@ fn strip(app: &Platen) -> Element<Msg> {
 /// The canvas: the ground with the empty-state text centred on it.
 fn canvas(app: &Platen) -> Element<Msg> {
 	if app.view == View::Items {
-		return crate::preview::adjusted::items(app).unwrap_or_else(|| items_stub(app));
+		return crate::preview::items::view(app);
 	}
 	let pv = &app.preview;
 	let (width, height) = app.glass_mm();
@@ -378,23 +377,4 @@ fn canvas(app: &Platen) -> Element<Msg> {
 		}
 	}
 	viewer.into()
-}
-
-/// The Items view's place until WP-PLT-8: the empty-state text on the ground.
-fn items_stub(app: &Platen) -> Element<Msg> {
-	let (width, height) = app.glass_mm();
-	let message =
-		Element::from(Label::new(ui(keys::PLATEN_PREVIEW_ITEMS_EMPTY)).tone(LabelTone::Secondary))
-			.max_width(Dim::Px(280.0))
-			.shrink(1.0);
-	stack([
-		Element::from(Ground::new(
-			ui(keys::PLATEN_PREVIEW_CANVAS_NAME),
-			width / height,
-		)),
-		column([message])
-			.align(Align::Center)
-			.justify(lintel_core::layout::Justify::Center)
-			.padding(Padding::all(Space::S6)),
-	])
 }

@@ -33,7 +33,7 @@
 "platen.preview.zoom.400" = "400%"
 "platen.preview.canvas.name" = "Preview"
 "platen.preview.canvas.empty" = "Put something on the glass, then choose Preview."
-"platen.preview.items.empty" = "No items yet. Choose Detect items, or draw a selection in Glass view."
+"platen.preview.items.empty" = "No items yet. Preview, then detect or draw an item."
 "platen.preview.readout.whole" = "Whole glass"
 # translator: {width} and {height} are lengths in the unit {unit} (mm, in or px).
 "platen.preview.readout.size" = "{width} × {height} {unit}"
