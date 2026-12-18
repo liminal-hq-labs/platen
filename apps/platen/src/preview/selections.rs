@@ -74,6 +74,11 @@ impl Selections {
 		self.items.iter().find(|item| item.id == id)
 	}
 
+	/// Every item, writable.
+	pub fn items_mut(&mut self) -> &mut [Item] {
+		&mut self.items
+	}
+
 	/// The item with `id`, writable.
 	pub fn get_mut(&mut self, id: u64) -> Option<&mut Item> {
 		self.items.iter_mut().find(|item| item.id == id)

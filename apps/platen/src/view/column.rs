@@ -23,7 +23,7 @@ use lintel_widgets::tooltip::{TooltipContent, tooltip};
 use platen_core::{Constraint, DeviceOption, OptionKind, OptionValue};
 
 use super::options::mode_label;
-use super::parts::{SectionHeader, Surface, panel, panel_edged};
+use super::parts::{Surface, panel, panel_edged};
 use super::{INSET, caption, dropdown, field, field_text, footer, hint};
 use crate::app::Platen;
 use crate::backend::State;
@@ -33,7 +33,7 @@ use crate::msg::{Detail, Kind, Msg, NumberField, Pick, Section};
 use crate::scanner::states;
 use crate::settings::controls::colour_as_dropdown;
 use crate::settings::form::{AreaField, SizeChoice, Units, number_text};
-use crate::settings::{Control, Notice, Scope, controls};
+use crate::settings::{Control, Notice, controls};
 
 /// The settings column: header, body and, when `with_footer`, the action footer. Stacked windows pin the footer at the
 /// window's bottom instead, so they pass `false`.
@@ -161,7 +161,7 @@ fn body(app: &Platen) -> Element<Msg> {
 		app,
 		Section::Adjustments,
 		keys::PLATEN_ADJUST_SECTION,
-		adjustments(app.scope()),
+		super::adjust::body(app),
 	));
 	sections.push(section(
 		app,
@@ -191,32 +191,76 @@ fn body(app: &Platen) -> Element<Msg> {
 	.min_width(Dim::Px(0.0))
 }
 
-/// The Adjustments section: a placeholder until WP-PLT-24. It takes the scope so the real section binds to the active
-/// selection, or to the default when nothing is selected, without the column changing shape.
-fn adjustments(_scope: Scope) -> Vec<Element<Msg>> {
-	vec![hint(ui(keys::PLATEN_ADJUST_PENDING))]
-}
-
-/// A collapsible section: its heading and, when open, `controls`.
+/// A collapsible section: its heading, the line that sums it up while it is closed, and, when open, `controls`. The Area
+/// and Adjustments headings carry the chip of the selection they edit (PLT-66); Adjustments also holds the Show switch.
 fn section(app: &Platen, which: Section, title: Key, controls: Vec<Element<Msg>>) -> Element<Msg> {
 	let open = app.is_open(which);
-	let mut parts = vec![Element::from(SectionHeader::new(
-		ui(title),
-		open,
-		Msg::Section(which),
-	))];
-	if open {
-		parts.push(
-			column(controls)
-				.gap(Space::S3)
-				.align(Align::Stretch)
-				.padding(lintel_core::layout::Padding::symmetric(
-					Space::None,
-					Space::S1,
-				)),
-		);
+	let gap = if which == Section::Adjustments {
+		Space::S2
+	} else {
+		Space::S3
+	};
+	let body = column(controls).gap(gap).align(Align::Stretch).padding(
+		lintel_core::layout::Padding::symmetric(Space::None, Space::S1),
+	);
+	let mut heading =
+		lintel_widgets::section::section(ui(title), open, move |_| Msg::Section(which), body);
+	match which {
+		Section::Area if app.preview.selections().active().is_some() => {
+			heading = heading.leading(super::adjust::chip(app));
+		}
+		Section::Adjustments => {
+			heading = heading
+				.leading(super::adjust::chip(app))
+				.trailing(super::adjust::show_switch(app));
+		}
+		_ => {}
 	}
-	column(parts).gap(Space::S1).align(Align::Stretch)
+	if let Some(summary) = summary(app, which) {
+		heading = heading.summary(summary);
+	}
+	heading.into()
+}
+
+/// The one line a closed section shows under its title.
+fn summary(app: &Platen, which: Section) -> Option<UiText> {
+	let form = &app.form;
+	Some(match which {
+		Section::Scan => t(keys::PLATEN_SCAN_SUMMARY)
+			.arg(
+				"mode",
+				super::options::mode_label(&form.settings.mode, false).resolve(),
+			)
+			.arg("dpi", form.settings.resolution)
+			.ui(),
+		Section::Area => {
+			let (w, h) = (
+				number_text(form.area_value(AreaField::Width)),
+				number_text(form.area_value(AreaField::Height)),
+			);
+			t(keys::PLATEN_AREA_SUMMARY)
+				.arg("width", w)
+				.arg("height", h)
+				.arg("unit", crate::preview::readout::unit(app).resolve())
+				.ui()
+		}
+		Section::Adjustments => super::adjust::summary(app),
+		Section::Output => {
+			let format = super::options::options(app, Pick::Format)
+				.get(form.format.index())
+				.map(UiText::resolve)
+				.unwrap_or_default();
+			let folder = std::path::Path::new(&form.folder)
+				.file_name()
+				.map(|name| name.to_string_lossy().into_owned())
+				.unwrap_or_else(|| form.folder.clone());
+			t(keys::PLATEN_OUTPUT_SUMMARY)
+				.arg("format", format)
+				.arg("folder", folder)
+				.ui()
+		}
+		Section::Device => return None,
+	})
 }
 
 /// The elements of `controls`, each keyed by its id so focus and state stay with a control as others come and go.

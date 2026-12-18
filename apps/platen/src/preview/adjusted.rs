@@ -23,6 +23,11 @@ pub fn overlays(app: &Platen) -> Vec<RegionOverlay> {
 	}
 	let selections = app.preview.selections();
 	let active = selections.active_id();
+	// "Before" shows the selection being edited unadjusted (every selection, in the Default scope).
+	let before = render.before_held();
+	if before && active.is_none() {
+		return Vec::new();
+	}
 	let live = app.preview.live();
 	let mut ids: Vec<u64> = selections
 		.items()
@@ -32,6 +37,7 @@ pub fn overlays(app: &Platen) -> Vec<RegionOverlay> {
 		.collect();
 	ids.extend(active);
 	ids.into_iter()
+		.filter(|id| !(before && Some(*id) == active))
 		.filter_map(|id| {
 			let tile = render.tile(id, TileKind::Glass)?;
 			// A drag moves the picture it has with the marquee; the picture is made again when the drag rests or ends.

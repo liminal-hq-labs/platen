@@ -30,6 +30,7 @@ use crate::job::pipeline::Emit;
 use crate::layout::{self, Layout};
 use crate::msg::{Detail, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::{FormEdit, PreviewState};
+use crate::render::{AdjustMsg, AdjustTarget};
 use crate::scanner::{chooser, states};
 use crate::settings::output::{SharedClock, SharedFs};
 use crate::settings::persist::{self, Problem};
@@ -363,9 +364,13 @@ impl Platen {
 		&self.form
 	}
 
-	/// What the Area and Adjustments sections are editing. There are no selections yet, so it is always the default.
+	/// What the Area and Adjustments sections are editing: the active selection (by position), else the default.
 	pub fn scope(&self) -> Scope {
-		Scope::Default
+		let selections = self.preview.selections();
+		selections
+			.active_id()
+			.and_then(|id| selections.position(id))
+			.map_or(Scope::Default, Scope::Selection)
 	}
 
 	/// The scanners found, as the dropdown lists them.
@@ -408,6 +413,19 @@ impl Platen {
 			Pick::Digits => form.digits - 2,
 			Pick::Recent => form.recent_index(),
 			Pick::Preset | Pick::Sensitivity | Pick::Zoom => self.picks[pick as usize],
+			Pick::More => 0,
+			Pick::Scope => match self.scope() {
+				Scope::Default => 0,
+				Scope::Selection(position) => position + 1,
+			},
+			Pick::Sharpen
+			| Pick::PrintPattern
+			| Pick::Dust
+			| Pick::Backlight
+			| Pick::Background
+			| Pick::Text => pick
+				.adjust_field()
+				.map_or(0, |field| self.adjust_value(field) as usize),
 		}
 	}
 
@@ -945,6 +963,22 @@ impl Platen {
 			}
 			Pick::Zoom => self.zoom_pick(index),
 			Pick::Preset | Pick::Sensitivity => self.picks[pick as usize] = index,
+			Pick::Scope => self.activate_scope(index.checked_sub(1)),
+			Pick::More => return self.more_command(index),
+			Pick::Sharpen
+			| Pick::PrintPattern
+			| Pick::Dust
+			| Pick::Backlight
+			| Pick::Background
+			| Pick::Text => {
+				if let Some(field) = pick.adjust_field() {
+					return self.adjust_update(AdjustMsg::Set {
+						target: AdjustTarget::Active,
+						field,
+						value: index as f64,
+					});
+				}
+			}
 		}
 		self.send(commands);
 		if pick == Pick::Sensitivity {
@@ -960,7 +994,15 @@ fn is_edit(message: &Msg) -> bool {
 	match message {
 		Msg::Pick(pick, _) => !matches!(
 			pick,
-			Pick::Preset | Pick::Sensitivity | Pick::Zoom | Pick::Scanner
+			Pick::Preset
+				| Pick::Sensitivity
+				| Pick::Zoom | Pick::Scanner
+				| Pick::Scope
+				| Pick::More | Pick::Sharpen
+				| Pick::PrintPattern
+				| Pick::Dust | Pick::Backlight
+				| Pick::Background
+				| Pick::Text
 		),
 		Msg::Kind(_)
 		| Msg::Colour(_)
@@ -986,6 +1028,7 @@ impl App for Platen {
 
 	fn update(&mut self, message: Msg) -> Task<Msg> {
 		let before = (self.state, self.scanner_name());
+		let scope_before = self.scope();
 		let edits = is_edit(&message);
 		if edits {
 			self.form.notice = None;
@@ -1025,6 +1068,10 @@ impl App for Platen {
 			Msg::Section(section) => {
 				let open = &mut self.sections[section as usize];
 				*open = !*open;
+				Task::none()
+			}
+			Msg::OpenSection(section) => {
+				self.sections[section as usize] = true;
 				Task::none()
 			}
 			Msg::Open(pick, open) => {
@@ -1125,10 +1172,7 @@ impl App for Platen {
 			}
 			Msg::Detect(message) => self.detect_update(message),
 			Msg::Items(message) => self.items_update(message),
-			Msg::Adjust(message) => {
-				self.adjust_update(message);
-				Task::none()
-			}
+			Msg::Adjust(message) => self.adjust_update(message),
 			Msg::Render(event) => {
 				self.render_event(event);
 				Task::none()
@@ -1152,8 +1196,20 @@ impl App for Platen {
 		if edits {
 			self.save();
 		}
+		self.open_adjustments_once();
 		// Every selection's picture is made from what the model holds now.
 		let task = task.and(self.render_reconcile());
+		// The scope row is a polite live region: what the section edits is said when it changes.
+		let task = if self.scope() != scope_before {
+			let scope = crate::view::adjust::scope_text(self);
+			task.and(Task::command(Command::Announce(
+				crate::i18n::t(keys::PLATEN_ADJUST_SCOPE_ANNOUNCE)
+					.arg("scope", scope.resolve())
+					.ui(),
+			)))
+		} else {
+			task
+		};
 		// A change of state is said aloud as well as drawn: the panel is not a live region.
 		let after = (self.state, self.scanner_name());
 		if after != before

@@ -44,7 +44,7 @@ use crate::preview::{Phase, selections, transform};
 
 pub use edit::{AdjustField, AdjustMsg, AdjustTarget};
 pub use measure::{MeasuredAt, SETTLE_MS};
-use slot::{Measure, Request, Shared};
+use slot::{HistRequest, Measure, Request, Shared};
 use worker::{Outbox, Sink};
 
 /// Which of a selection's pictures a tile is.
@@ -129,9 +129,36 @@ impl std::fmt::Debug for TileData {
 	}
 }
 
+/// Counts of 256 levels for red, green and blue.
+pub type Counts = [[u32; 256]; 3];
+
+/// The levels strip's data: counts of a selection's own pixels, and the same pixels through its adjustments.
+#[derive(Clone, Debug)]
+pub struct Histogram {
+	/// The selection they are of, or `None` for the whole preview.
+	pub id: Option<u64>,
+	/// The pixels as scanned.
+	pub before: Arc<Counts>,
+	/// The pixels as adjusted (none in the Default scope).
+	pub after: Option<Arc<Counts>>,
+}
+
 /// What the worker says.
 #[derive(Clone, Debug)]
 pub enum RenderEvent {
+	/// Counts of a selection's pixels (the levels strip).
+	Histogram {
+		/// The selection, or `None` for the whole preview.
+		id: Option<u64>,
+		/// The preview they are of.
+		epoch: u64,
+		/// The request they answer.
+		key: u64,
+		/// As scanned.
+		before: Arc<Counts>,
+		/// As adjusted.
+		after: Option<Arc<Counts>>,
+	},
 	/// Auto measured a selection's own pixels.
 	Measured {
 		/// The selection.
@@ -183,6 +210,15 @@ struct Key {
 	rotation: Rotation,
 	adjust: SelectionAdjust,
 	context: u64,
+}
+
+/// What a histogram was counted from.
+#[derive(Clone, Debug, PartialEq)]
+struct HistKey {
+	id: Option<u64>,
+	epoch: u64,
+	picture: Option<Key>,
+	measured: bool,
 }
 
 /// One picture of a selection, as shown.
@@ -286,9 +322,19 @@ pub struct RenderState {
 	dropped: u64,
 	/// "Show adjustments" (on by default); off draws no tile.
 	pub(crate) show: bool,
-	/// "Before" is held: draws no tile while it is.
+	/// "Before" is held: the selection being edited (every selection, in the Default scope) draws no tile while it is.
 	pub(crate) before: bool,
-	undo: Vec<(u64, SelectionAdjust)>,
+	undo: Vec<edit::Undo>,
+	/// The Adjustments section has been opened for the first finished preview.
+	pub(crate) opened_once: bool,
+	/// What a drag in progress started from, until its release is committed.
+	draft: Option<edit::Undo>,
+	/// The adjustments Copy took (Paste lays them on a selection).
+	pub(crate) clipboard: Option<SelectionAdjust>,
+	/// What the newest histogram request was made for, and its number.
+	hist_wanted: Option<(HistKey, u64)>,
+	hist: Option<(HistKey, Histogram)>,
+	hist_seq: u64,
 	submitted: Vec<Submitted>,
 	installed: Vec<Installed>,
 }
@@ -312,6 +358,12 @@ impl Default for RenderState {
 			show: true,
 			before: false,
 			undo: Vec::new(),
+			draft: None,
+			opened_once: false,
+			clipboard: None,
+			hist_wanted: None,
+			hist: None,
+			hist_seq: 0,
 			submitted: Vec::new(),
 			installed: Vec::new(),
 		}
@@ -390,9 +442,44 @@ impl RenderState {
 		&self.installed
 	}
 
-	/// Whether the tiles are drawn at all ("Show adjustments" on and "Before" not held).
+	/// Whether the tiles are drawn at all ("Show adjustments" on; "Before" held takes away the edited selection's only).
 	pub fn drawn(&self) -> bool {
-		self.show && !self.before
+		self.show
+	}
+
+	/// Whether "Before" is held.
+	pub fn before_held(&self) -> bool {
+		self.before
+	}
+
+	/// "Show adjustments" is on.
+	pub fn shown(&self) -> bool {
+		self.show
+	}
+
+	/// The counts for the levels strip, when they are of what the strip is showing: `id` (none: the whole preview).
+	pub fn histogram(&self, id: Option<u64>) -> Option<&Histogram> {
+		self.hist
+			.as_ref()
+			.filter(|(_, h)| h.id == id)
+			.map(|(_, h)| h)
+	}
+
+	/// Histograms the worker has made.
+	pub fn histograms_made(&self) -> u64 {
+		self.shared
+			.counters
+			.histograms
+			.load(std::sync::atomic::Ordering::Relaxed)
+	}
+
+	/// Whether a histogram is asked for and not yet in.
+	pub fn histogram_pending(&self) -> bool {
+		self.shared.histogram_pending()
+			|| self
+				.hist_wanted
+				.as_ref()
+				.is_some_and(|(key, _)| self.hist.as_ref().is_none_or(|(have, _)| have != key))
 	}
 
 	/// The most recent request's drive for tests: the shared worker state.
@@ -426,6 +513,8 @@ impl RenderState {
 		}
 		self.entries.clear();
 		self.ranks.clear();
+		self.hist = None;
+		self.hist_wanted = None;
 		self.shared.set_raster(self.epoch, raster);
 	}
 
@@ -630,6 +719,56 @@ impl Platen {
 			render.shared.set_ranks(&ranks);
 			render.ranks = ranks;
 		}
+		// The levels strip's counts: of the active selection once its picture is in, else of the whole preview. The worker
+		// takes them only when no picture is waiting, so a drag never waits for them.
+		let epoch = render.epoch;
+		let target = active.and_then(|id| {
+			let entry = render.entries.get(&id)?;
+			let key = entry.glass.installed.clone()?;
+			(entry.glass.requested.as_ref() == Some(&key)).then(|| {
+				let sel = list.iter().find(|(i, _)| *i == id).map(|(_, s)| *s)?;
+				let measured = entry.measured.filter(|m| m.is_of(key.geometry));
+				Some((
+					HistKey {
+						id: Some(id),
+						epoch,
+						picture: Some(key),
+						measured: measured.is_some(),
+					},
+					Some(sel),
+					measured.map(|m| m.values),
+				))
+			})?
+		});
+		let target = match (active, target) {
+			(Some(_), target) => target,
+			(None, _) => Some((
+				HistKey {
+					id: None,
+					epoch,
+					picture: None,
+					measured: false,
+				},
+				None,
+				None,
+			)),
+		};
+		if let Some((key, sel, measured)) = target
+			&& render.hist_wanted.as_ref().map(|(k, _)| k) != Some(&key)
+		{
+			render.hist_seq += 1;
+			render.hist_wanted = Some((key.clone(), render.hist_seq));
+			render.shared.submit_histogram(HistRequest {
+				id: key.id,
+				epoch,
+				key: render.hist_seq,
+				selection: sel.unwrap_or_else(|| Selection::new(Rect::new(0.0, 0.0, 1.0, 1.0))),
+				defaults,
+				mode: mode.clone(),
+				measured,
+				after: key.id.is_some(),
+			});
+		}
 		task
 	}
 
@@ -650,6 +789,20 @@ impl Platen {
 	/// What the worker said.
 	pub(crate) fn render_event(&mut self, event: RenderEvent) {
 		match event {
+			RenderEvent::Histogram {
+				id,
+				epoch,
+				key,
+				before,
+				after,
+			} => {
+				if epoch == self.render.epoch
+					&& let Some((wanted, seq)) = self.render.hist_wanted.clone()
+					&& seq == key
+				{
+					self.render.hist = Some((wanted, Histogram { id, before, after }));
+				}
+			}
 			RenderEvent::Measured {
 				id,
 				epoch,

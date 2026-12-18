@@ -109,11 +109,41 @@ pub enum Pick {
 	Sensitivity,
 	/// The zoom level.
 	Zoom,
+	/// What the Adjustments section edits: the default or one selection (the scope row).
+	Scope,
+	/// Sharpen.
+	Sharpen,
+	/// Reduce print pattern.
+	PrintPattern,
+	/// Remove dust.
+	Dust,
+	/// Fix backlighting.
+	Backlight,
+	/// Remove background.
+	Background,
+	/// Enhance text.
+	Text,
+	/// The scope row's "More" list of commands.
+	More,
 }
 
 impl Pick {
 	/// How many dropdowns there are.
-	pub const COUNT: usize = 14;
+	pub const COUNT: usize = 22;
+
+	/// The adjustment a dropdown of the Adjustments section sets.
+	pub fn adjust_field(self) -> Option<crate::render::AdjustField> {
+		use crate::render::AdjustField;
+		match self {
+			Pick::Sharpen => Some(AdjustField::Sharpen),
+			Pick::PrintPattern => Some(AdjustField::PrintPattern),
+			Pick::Dust => Some(AdjustField::Dust),
+			Pick::Backlight => Some(AdjustField::Backlight),
+			Pick::Background => Some(AdjustField::Background),
+			Pick::Text => Some(AdjustField::Text),
+			_ => None,
+		}
+	}
 }
 
 /// A number typed into a field: the field it belongs to.
@@ -181,6 +211,8 @@ pub enum Msg {
 	Pane(Pane),
 	/// A section's heading was pressed.
 	Section(Section),
+	/// Opens a section (and leaves it open when it already is): Ctrl+J for Adjustments.
+	OpenSection(Section),
 	/// A dropdown's list opened or closed.
 	Open(Pick, bool),
 	/// A dropdown's option was chosen.

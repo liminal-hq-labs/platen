@@ -154,10 +154,16 @@ fn detail(sel: &platen_core::Selection) -> UiText {
 		.ui()
 }
 
-/// The short text in the tile's badge slot that says the item has its own adjustments, or `None` for no badge. WP-PLT-24
-/// fills this in (`preview::badge`); until then no tile has a badge.
-pub fn adjustment_badge(_app: &Platen, _id: ItemId) -> Option<UiText> {
-	None
+/// The short text in the tile's badge slot that says the item has its own adjustments (A, A+ or M, from
+/// `preview::badge`), or `None` for no badge (WP-PLT-24).
+pub fn adjustment_badge(app: &Platen, id: ItemId) -> Option<UiText> {
+	let item = app.preview.selections().get(id)?;
+	let tag = super::badge::chip_tag(app, id, &item.sel.adjust);
+	if tag.is_empty() {
+		None
+	} else {
+		Some(UiText::data(tag))
+	}
 }
 
 impl Platen {
