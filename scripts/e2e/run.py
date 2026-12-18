@@ -11,7 +11,8 @@ library only. See `docs/e2e.md`.
     run.py --bin apps/platen/target/debug/platen [--mcp PATH] [--out DIR] [scenario.json ...]
 
 A scenario is `{"scenario", "description", "status", "session", "setup", "steps", "expect", "files"}`: `steps` are `lintel_batch` steps (or
-`phases`, a list of `{"steps"}`, each its own batch call), and
+`phases`, a list of `{"steps"}`, each its own batch call; a phase with `"restart": true` first stops the app and starts it again
+over the same environment, as a quit and a relaunch would), and
 `expect` checks the results of `call` steps that carry an `as` (`{"as", "path", "equals"|"min"|"max"}`), which is how the
 model is read through the `platen.state` action. `status: "pending"` marks a scenario written ahead of its package.
 `{tmp}` anywhere in a scenario is the run's own temporary folder. `setup` may name folders to make (`mkdir`), files to write (`write`, path to text) and folders to
@@ -312,6 +313,13 @@ def run_scenario(mcp, path, binary, out):
 	results, pictures, failed, data = [], 0, False, None
 	try:
 		for phase in phases:
+			# A phase with `"restart": true` closes the app and starts it again over the same environment (the same config
+			# folder), as a person quitting and opening Platen would (WP-PLT-20).
+			if phase.get("restart"):
+				mcp.tool("lintel_session", {"action": "stop"})
+				failed, data, _ = mcp.tool("lintel_session", start)
+				if failed:
+					break
 			failed, data, _ = mcp.tool("lintel_batch", {"steps": substitute(phase["steps"], results), "shots": "named", "shots_dir": shots, "timeout_ms": scenario.get("timeout_ms", 120000)})
 			if isinstance(data, dict):
 				results += data.get("results", [])

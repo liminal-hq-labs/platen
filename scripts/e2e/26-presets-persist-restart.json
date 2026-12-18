@@ -1,0 +1,427 @@
+{
+	"scenario": "26-presets-persist-restart",
+	"description": "A preset saved through the Save window survives quitting and starting Platen again over the same config folder (the runner relaunches the app between phases): the Preset dropdown lists it, the settings last used came back with the scanner's own file, and choosing the preset applies it. Dark and light.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			900
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "dark"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Tab",
+							"name": "Document"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Resolution"
+						}
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "600 dpi"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "made"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Save preset"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 1000
+						},
+						"timeout_ms": 10000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Save preset",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 8000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Name",
+							"window": 2
+						}
+					}
+				},
+				{
+					"keys": {
+						"action": "type",
+						"text": "Archive 600",
+						"window": 2
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Save",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "saved"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-01-saved-before-quit"
+					}
+				}
+			]
+		},
+		{
+			"restart": true,
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "dark"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "restarted"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-02-after-restart-lists-the-preset"
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "resolution",
+							"value": "1"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "kind",
+							"value": "photo"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "restarted-changed"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ComboBox",
+							"name": "Preset"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-03-after-restart-dropdown"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "ListBoxOption",
+							"name": "Archive 600"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 600
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "restarted-applied"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "dark-04-applied-after-restart"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "light"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "light-05-applied-after-restart"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "made",
+			"path": "settings.resolution",
+			"equals": 600
+		},
+		{
+			"as": "saved",
+			"path": "presets.names.0",
+			"equals": "Archive 600"
+		},
+		{
+			"as": "restarted",
+			"path": "presets.names.0",
+			"equals": "Archive 600"
+		},
+		{
+			"as": "restarted",
+			"path": "settings.resolution",
+			"equals": 600
+		},
+		{
+			"as": "restarted",
+			"path": "presets.applied",
+			"equals": null
+		},
+		{
+			"as": "restarted-changed",
+			"path": "settings.resolution",
+			"equals": 100
+		},
+		{
+			"as": "restarted-applied",
+			"path": "settings.resolution",
+			"equals": 600
+		},
+		{
+			"as": "restarted-applied",
+			"path": "presets.applied",
+			"equals": "Archive 600"
+		},
+		{
+			"as": "restarted-applied",
+			"path": "presets.changed",
+			"equals": false
+		},
+		{
+			"as": "restarted-applied",
+			"path": "settings.kind",
+			"equals": "document"
+		},
+		{
+			"as": "restarted-changed",
+			"path": "settings.kind",
+			"equals": "photo"
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/config/presets/archive-600.toml",
+			"count": 1
+		},
+		{
+			"glob": "{tmp}/config/last-used.toml",
+			"count": 1
+		}
+	]
+}
