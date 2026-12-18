@@ -1,0 +1,653 @@
+{
+	"scenario": "09-unplug-and-replug",
+	"description": "Unplug the open scanner on the mock and use it (lost mid-use, then not responding), plug it back and try again; unplug it and refresh (gone from the list, the others still offered), plug it back and try again; a busy scanner says so and opens once it is free. The controls that need a scanner are checked off in each state.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}"
+		}
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "mock.unplug",
+				"params": {
+					"value": "flatbed"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Disconnected",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "lost"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": false
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Try again"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Choose scanner\u2026"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Scanner"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "lost-mid-use"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Try again"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Offline",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "offline"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Try again"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "not-responding"
+			}
+		},
+		{
+			"call": {
+				"name": "mock.plug",
+				"params": {
+					"value": "flatbed"
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Try again"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "back"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Try again"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 0
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "replugged"
+			}
+		},
+		{
+			"call": {
+				"name": "mock.unplug",
+				"params": {
+					"value": "flatbed"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Disconnected",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "gone"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": false
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "gone-from-list"
+			}
+		},
+		{
+			"call": {
+				"name": "mock.plug",
+				"params": {
+					"value": "flatbed"
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Try again"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Platen Mock Flatbed \u00b7 Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "found_again"
+			}
+		},
+		{
+			"call": {
+				"name": "mock.busy",
+				"params": {
+					"value": "office"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.choose",
+				"params": {
+					"index": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Busy",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "busy"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": false
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "busy"
+			}
+		},
+		{
+			"call": {
+				"name": "mock.free",
+				"params": {
+					"value": "office"
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Try again"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Platen Mock Office \u00b7 Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "freed"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "office-after-busy"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "lost",
+			"path": "scanner.state",
+			"equals": "lost"
+		},
+		{
+			"as": "offline",
+			"path": "scanner.state",
+			"equals": "offline"
+		},
+		{
+			"as": "back",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "gone",
+			"path": "scanner.state",
+			"equals": "lost"
+		},
+		{
+			"as": "gone",
+			"path": "scanner.lost",
+			"equals": "Platen Mock Flatbed"
+		},
+		{
+			"as": "gone",
+			"path": "scanner.devices.0",
+			"equals": "Platen Mock Office"
+		},
+		{
+			"as": "gone",
+			"path": "scanner.devices.1",
+			"equals": "Platen Mock Film"
+		},
+		{
+			"as": "found_again",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "found_again",
+			"path": "scanner.name",
+			"equals": "Platen Mock Flatbed"
+		},
+		{
+			"as": "busy",
+			"path": "scanner.state",
+			"equals": "busy"
+		},
+		{
+			"as": "freed",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "freed",
+			"path": "scanner.name",
+			"equals": "Platen Mock Office"
+		}
+	]
+}

@@ -30,9 +30,11 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 	if app.preview.busy() {
 		return running(app);
 	}
+	let ready = app.state == crate::backend::State::Ready;
 	let preview = tooltip(
 		Element::from(Button::new(ui(keys::PLATEN_JOB_PREVIEW)).on_press(Msg::Preview))
-			.width(Dim::Percent(100.0)),
+			.width(Dim::Percent(100.0))
+			.disabled(!ready),
 		TooltipContent::new(ui(keys::PLATEN_JOB_PREVIEW))
 			.shortcut(UiText::data(preview_key().label())),
 	);
@@ -42,7 +44,8 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 				.variant(ButtonVariant::Primary)
 				.on_press(Msg::Scan),
 		)
-		.width(Dim::Percent(100.0)),
+		.width(Dim::Percent(100.0))
+		.disabled(!ready),
 		TooltipContent::new(ui(keys::PLATEN_JOB_SCAN)).shortcut(UiText::data(scan_key().label())),
 	);
 	let mut parts = vec![

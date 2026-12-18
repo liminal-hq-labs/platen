@@ -27,6 +27,11 @@
 "platen.scanner.status.offline" = "Offline"
 "platen.scanner.status.opening" = "Connecting"
 "platen.scanner.status.none" = "No scanner"
+"platen.scanner.status.searching" = "Searching"
+"platen.scanner.status.no-system" = "No scanning system"
+"platen.scanner.status.denied" = "No permission"
+"platen.scanner.status.failed" = "Error"
+"platen.scanner.status.lost" = "Disconnected"
 # translator: the notices under the header; each says what happened and what Platen did about it.
 "platen.scanner.notice.saved-not-read" = "The saved settings for this scanner could not be read. They were set aside and the defaults are in use."
 "platen.scanner.notice.saved-adjusted" = "Some saved settings did not fit this scanner and were changed to fit."

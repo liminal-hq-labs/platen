@@ -1,0 +1,515 @@
+{
+	"scenario": "08-choose-each-scanner",
+	"description": "Choose each of the three mock scanners from the dropdown and check the name, the state, the enabled controls and the scanner's own options in the tree; a setting changed on the flatbed is still there when it is chosen again, and the film scanner's Auto box is accepted.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}"
+		}
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Platen Mock Flatbed"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "CheckBox",
+						"name": "Focus offset",
+						"match": "contains"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 0
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "flatbed"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "flatbed"
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.choose",
+				"params": {
+					"index": 1
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Platen Mock Office \u00b7 Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Platen Mock Office"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "office"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "office"
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.choose",
+				"params": {
+					"index": 2
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Platen Mock Film \u00b7 Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Platen Mock Film"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Preview"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						},
+						{
+							"all": {
+								"enabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Scan",
+					"within": {
+						"role": "ScrollView",
+						"name": "Settings"
+					}
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Area",
+					"within": {
+						"role": "ScrollView",
+						"name": "Settings"
+					}
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Output",
+					"within": {
+						"role": "ScrollView",
+						"name": "Settings"
+					}
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "scroll",
+				"target": {
+					"role": "ComboBox",
+					"name": "Film type"
+				},
+				"dy": 600
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "CheckBox",
+						"name": "Focus offset",
+						"match": "contains"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "film"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "film"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "CheckBox",
+					"name": "Focus offset",
+					"match": "contains"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "film_auto"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "film-auto-ticked"
+			}
+		},
+		{
+			"call": {
+				"name": "scanner.choose",
+				"params": {
+					"index": 0
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "Status",
+						"name": "Platen Mock Flatbed \u00b7 Ready",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 8000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Platen Mock Flatbed"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "flatbed_again"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "flatbed-again"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "flatbed",
+			"path": "scanner.name",
+			"equals": "Platen Mock Flatbed"
+		},
+		{
+			"as": "flatbed",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "flatbed",
+			"path": "settings.resolution",
+			"max": 100
+		},
+		{
+			"as": "office",
+			"path": "scanner.name",
+			"equals": "Platen Mock Office"
+		},
+		{
+			"as": "office",
+			"path": "settings.resolution",
+			"min": 150
+		},
+		{
+			"as": "film",
+			"path": "scanner.name",
+			"equals": "Platen Mock Film"
+		},
+		{
+			"as": "film",
+			"path": "scanner.state",
+			"equals": "ready"
+		},
+		{
+			"as": "film_auto",
+			"path": "scanner.notice",
+			"equals": null
+		},
+		{
+			"as": "flatbed_again",
+			"path": "scanner.name",
+			"equals": "Platen Mock Flatbed"
+		},
+		{
+			"as": "flatbed_again",
+			"path": "settings.resolution",
+			"max": 100
+		}
+	]
+}

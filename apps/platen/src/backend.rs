@@ -68,28 +68,52 @@ pub fn display_name(info: &DeviceInfo) -> String {
 	}
 }
 
-/// What the scanner's state is, for the dot and the word beside it.
+/// What the scanner's state is, for the dot, the word beside it and the preview pane's panel (PLT-170).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum State {
-	/// No scanner is open.
+	/// No scanner is open and none was found (or the search has not started).
 	None,
+	/// A search for scanners is running and nothing is open.
+	Searching,
 	/// A scanner is being opened.
 	Opening,
 	/// A scanner is open and ready.
 	Ready,
 	/// Another program has it.
 	Busy,
-	/// It cannot be reached.
+	/// It did not answer when opened.
 	Offline,
+	/// It answered before and does not now, or it left the list: unplugged, switched off.
+	Lost,
+	/// The system did not let Platen use it.
+	Denied,
+	/// Opening it failed in some other way.
+	Failed,
+	/// The scanning system (libsane) is not installed.
+	NoSystem,
 }
 
-/// The notice and the state an error from the backend leads to.
-pub fn explain(error: &ScanError) -> (Notice, Option<State>) {
+/// The notice and the state an error from the backend leads to, given the state it arrived in. A state of `None` in the
+/// answer means the state stays as it was (a refused value is not a lost scanner).
+pub fn explain(error: &ScanError, now: State) -> (Notice, Option<State>) {
+	let settling = matches!(now, State::Opening | State::Searching);
 	match error {
-		ScanError::Busy => (Notice::Busy, Some(State::Busy)),
-		ScanError::Offline => (Notice::Offline, Some(State::Offline)),
-		ScanError::AccessDenied => (Notice::AccessDenied, Some(State::Offline)),
+		ScanError::NoBackend { .. } => (Notice::Problem, Some(State::NoSystem)),
+		ScanError::Busy if now != State::Ready => (Notice::Busy, Some(State::Busy)),
+		ScanError::Busy => (Notice::Busy, None),
+		// A scanner that was ready and now says nothing was lost mid-use; one that never opened is not responding.
+		ScanError::Offline | ScanError::NoDevices if now == State::Ready => {
+			(Notice::Offline, Some(State::Lost))
+		}
+		ScanError::Offline | ScanError::NoDevices if settling => {
+			(Notice::Offline, Some(State::Offline))
+		}
+		ScanError::AccessDenied if now != State::Ready => {
+			(Notice::AccessDenied, Some(State::Denied))
+		}
+		ScanError::AccessDenied => (Notice::AccessDenied, None),
 		ScanError::InvalidValue { .. } | ScanError::Unsupported { .. } => (Notice::Rejected, None),
+		_ if settling => (Notice::Problem, Some(State::Failed)),
 		_ => (Notice::Problem, None),
 	}
 }

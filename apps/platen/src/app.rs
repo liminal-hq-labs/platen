@@ -18,16 +18,17 @@ use lintel_i18n::UiText;
 use lintel_shell::proxy::ShellProxy;
 use lintel_widgets::menu_model::MenuState;
 use platen_backend::{
-	Backend, BackendCommand, BackendEvent, BackendThread, DeviceInfo, DeviceKind,
+	Backend, BackendCommand, BackendEvent, BackendThread, DeviceInfo, DeviceKind, MockControl,
 };
-use platen_core::{OptionId, OptionKind, OptionValue};
+use platen_core::{DeviceId, OptionId, OptionKind, OptionValue};
 
 use crate::backend::{self, Factory, State};
 use crate::dialogs::preferences::PreferencesDialog;
 use crate::i18n::{keys, ui};
 use crate::layout::{self, Layout};
-use crate::msg::{Detail, Msg, NumberField, Pane, Pick, Section, View};
+use crate::msg::{Detail, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::{FormEdit, PreviewState};
+use crate::scanner::{chooser, states};
 use crate::settings::persist::{self, Problem};
 use crate::settings::prefs::{self, Preferences};
 use crate::settings::{Form, Notice, Scope, Units};
@@ -62,6 +63,13 @@ pub struct Platen {
 	pub(crate) toasts: ToastQueue<Msg>,
 	pub(crate) undo_toast: Option<ToastId>,
 	pub(crate) thread: Option<BackendThread>,
+	/// The scanner that was open and is gone (unplugged, or missing from the list), by id and name, while it is missed.
+	pub(crate) lost: Option<(DeviceId, String)>,
+	/// The id of the scanner whose capabilities the form holds, so a different one starts a fresh preview.
+	opened_id: Option<DeviceId>,
+	/// What the Choose Scanner dialog reads; kept current while the model changes.
+	pub(crate) snapshot: chooser::Shared,
+	mock: Option<MockControl>,
 	factory: Option<Factory>,
 	config_dir: Option<PathBuf>,
 	quit: bool,
@@ -102,6 +110,10 @@ impl Platen {
 			toasts: ToastQueue::new(),
 			undo_toast: None,
 			thread: None,
+			lost: None,
+			opened_id: None,
+			snapshot: chooser::Shared::default(),
+			mock: None,
 			factory: None,
 			config_dir: None,
 			quit: false,
@@ -176,6 +188,13 @@ impl Platen {
 		factory: impl FnOnce() -> Box<dyn Backend> + Send + 'static,
 	) -> Platen {
 		self.factory = Some(Box::new(factory));
+		self
+	}
+
+	/// Lets the app pull the mock's cable and mark it busy (`Msg::Mock`): the handle the mock backend was built with.
+	#[must_use]
+	pub fn with_mock_control(mut self, control: MockControl) -> Platen {
+		self.mock = Some(control);
 		self
 	}
 
@@ -301,11 +320,72 @@ impl Platen {
 		self.form.glass_px()
 	}
 
-	/// The scanner's name as shown, when one is open.
-	pub(crate) fn scanner_name(&self) -> Option<String> {
+	/// The scanner's name as shown, when one is open or was and is missed.
+	pub fn scanner_name(&self) -> Option<String> {
 		self.device
 			.and_then(|index| self.devices.get(index))
 			.map(backend::display_name)
+			.or_else(|| self.lost.as_ref().map(|(_, name)| name.clone()))
+	}
+
+	/// Writes the scanner list and the open scanner into what the Choose Scanner dialog reads.
+	fn publish(&self) {
+		self.snapshot
+			.lock()
+			.unwrap_or_else(std::sync::PoisonError::into_inner)
+			.set(&self.devices, self.device);
+	}
+
+	/// Opens the Choose Scanner dialog over this window. It tells the app what was chosen as `Msg::Choose`, and a Refresh as
+	/// `Msg::Refresh`, through the proxy.
+	fn open_chooser(&self) -> Task<Msg> {
+		let Some(shell) = self.shell.get().cloned() else {
+			return Task::none();
+		};
+		let Ok(theme) =
+			lintel_tokens::Theme::load(theme::resolved(self.choice, self.appearance.scheme))
+		else {
+			return Task::none();
+		};
+		self.publish();
+		let shared = Arc::clone(&self.snapshot);
+		Task::spawn(move |proxy| {
+			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
+			use lintel_widgets::dialog::DialogAnswer;
+			let window =
+				DialogWindow::new(chooser::SIZE).focus_on(chooser::ChooserDialog::default_label());
+			let slot = AnswerSlot::new(|_: DialogAnswer| {});
+			let chosen = proxy.clone();
+			let choose: chooser::ChooseSink = Arc::new(move |id| {
+				chosen.send(Msg::Choose(id));
+			});
+			let refresh: chooser::RefreshSink = Arc::new(move || {
+				proxy.send(Msg::Refresh);
+			});
+			open(
+				&shell,
+				window,
+				theme,
+				crate::text::ShellText::new,
+				slot.clone(),
+				DialogAnswer::Dismissed,
+				move |_slot| {
+					chooser::ChooserDialog::new(shared, crate::view::STYLE, choose, refresh)
+				},
+			);
+		})
+	}
+
+	/// What the person asked of the mock: ignored when the backend is not the mock.
+	fn mock_action(&self, action: MockAction) {
+		let Some(control) = &self.mock else {
+			return;
+		};
+		match action {
+			MockAction::Unplug(id) => control.unplug(&id),
+			MockAction::Plug(id) => control.plug(&id),
+			MockAction::Busy(id, busy) => control.set_busy(&id, busy),
+		}
 	}
 
 	/// The theme's request, for the runtime.
@@ -373,7 +453,9 @@ impl Platen {
 
 	/// Writes the open scanner's settings. A failure is not fatal: the values stay in the window.
 	fn save(&mut self) {
-		if self.form.caps.is_none() {
+		// The form belongs to the open scanner only while it is ready: between choosing another and its opening the form
+		// still holds the old one's values, which must not land in the new one's file.
+		if self.form.caps.is_none() || self.state != State::Ready {
 			return;
 		}
 		if let Some(path) = self.settings_path()
@@ -391,31 +473,86 @@ impl Platen {
 			return;
 		};
 		self.device = Some(index);
+		self.lost = None;
 		self.state = State::Opening;
 		let id = info.id.clone();
 		self.send(vec![BackendCommand::Open(id)]);
+		self.publish();
 	}
 
-	/// The scanners were listed. Keeps the open one when it is still there; otherwise opens the last one used, else the
-	/// first (the chooser of WP-PLT-10 asks when there is a real choice).
+	/// Search again. A scanner that is ready stays ready while the list is read; one that is missed stays missed; with
+	/// nothing open the window says it is searching.
+	fn search(&mut self) {
+		if !matches!(
+			self.state,
+			State::Ready | State::Opening | State::Lost | State::Searching
+		) {
+			self.state = State::Searching;
+		}
+		self.snapshot
+			.lock()
+			.unwrap_or_else(std::sync::PoisonError::into_inner)
+			.begin_search();
+		self.send(vec![BackendCommand::Discover]);
+	}
+
+	/// The scanner stopped being usable: its settings leave the form until it is open again.
+	fn unusable(&mut self, state: State) {
+		self.state = state;
+		self.form.caps = None;
+		self.preview.reset_for_scanner();
+	}
+
+	/// The scanners were listed. Keeps the open one when it is still there; a missed one that is back is opened again; an
+	/// open one that is gone is lost; otherwise opens the last one used, else the first.
 	fn devices_found(&mut self, found: Vec<DeviceInfo>) {
-		let open_id = self
+		let open = self
 			.device
 			.and_then(|i| self.devices.get(i))
-			.map(|d| d.id.clone());
+			.map(|d| (d.id.clone(), backend::display_name(d)));
 		self.devices = found
 			.into_iter()
 			.filter(|device| device.kind == DeviceKind::Scanner)
 			.collect();
-		if self.devices.is_empty() {
-			self.device = None;
-			self.state = State::None;
+		let wanted = open
+			.as_ref()
+			.map(|(id, _)| id)
+			.or(self.lost.as_ref().map(|(id, _)| id));
+		let back = wanted.and_then(|id| self.devices.iter().position(|d| d.id == *id));
+		match (open, back) {
+			// Still there.
+			(Some(_), Some(index)) => {
+				self.device = Some(index);
+				if self.state == State::Searching {
+					self.state = State::Ready;
+				}
+				self.publish();
+				return;
+			}
+			// Gone while in use.
+			(Some((id, name)), None) => {
+				self.device = None;
+				self.lost = Some((id, name));
+				self.unusable(State::Lost);
+				self.send(vec![BackendCommand::Close]);
+				self.publish();
+				return;
+			}
+			_ => {}
+		}
+		if self.lost.is_some() {
+			match back {
+				// The missed scanner is back: open it again.
+				Some(index) => self.open_device(index),
+				// Still missed.
+				None => self.publish(),
+			}
 			return;
 		}
-		if let Some(id) = open_id
-			&& let Some(index) = self.devices.iter().position(|d| d.id == id)
-		{
-			self.device = Some(index);
+		if self.devices.is_empty() {
+			self.device = None;
+			self.unusable(State::None);
+			self.publish();
 			return;
 		}
 		let last = self.config_dir.as_deref().and_then(persist::read_last);
@@ -428,6 +565,15 @@ impl Platen {
 	/// A scanner opened: its settings are the saved ones, fitted to it, else Platen's defaults.
 	fn opened(&mut self, caps: platen_core::Capabilities) {
 		self.state = State::Ready;
+		self.lost = None;
+		let id = self
+			.device
+			.and_then(|i| self.devices.get(i))
+			.map(|d| d.id.clone());
+		if id != self.opened_id {
+			self.preview.reset_for_scanner();
+			self.opened_id = id;
+		}
 		self.form.notice = None;
 		self.form.open(caps);
 		if let Some(path) = self.settings_path() {
@@ -471,16 +617,20 @@ impl Platen {
 				}
 			}
 			BackendEvent::Failed(error) => {
-				let (notice, state) = backend::explain(&error);
-				self.form.notice = Some(notice);
-				if let Some(state) = state
-					&& self.state != State::Ready
-				{
-					self.state = state;
+				let (notice, state) = backend::explain(&error, self.state);
+				match state {
+					// The panel says it; the header's notice would say it twice.
+					Some(state) => {
+						self.form.notice = None;
+						self.unusable(state);
+					}
+					None => self.form.notice = Some(notice),
 				}
 			}
 			BackendEvent::Closed => {
-				self.state = State::None;
+				if self.state == State::Ready {
+					self.state = State::None;
+				}
 				self.form.caps = None;
 			}
 			// Scans are a later package (WP-PLT-12).
@@ -579,10 +729,7 @@ impl Platen {
 				self.open_option = None;
 				self.form.set_option(&id, value)
 			}
-			Msg::OptionAuto(id, auto) => {
-				self.form.set_option_auto(&id, auto);
-				Vec::new()
-			}
+			Msg::OptionAuto(id, auto) => self.form.set_option_auto(&id, auto),
 			Msg::Action(id) => vec![BackendCommand::Set(id, OptionValue::Bool(true))],
 			Msg::Pick(pick, index) => return self.pick_edit(pick, index),
 			_ => Vec::new(),
@@ -597,9 +744,13 @@ impl Platen {
 		let mut commands = Vec::new();
 		match pick {
 			Pick::Scanner => {
-				// The last entry opens the chooser, which a later package builds: the choice stays where it was.
-				if index < self.devices.len() && Some(index) != self.device {
-					self.open_device(index);
+				// The last entry opens the chooser; the choice stays where it was until a scanner is picked there.
+				if index < self.devices.len() {
+					if Some(index) != self.device {
+						self.open_device(index);
+					}
+				} else {
+					return self.open_chooser();
 				}
 			}
 			Pick::Source => commands = self.form.select_source_entry(index),
@@ -655,6 +806,7 @@ impl App for Platen {
 	type Msg = Msg;
 
 	fn update(&mut self, message: Msg) -> Task<Msg> {
+		let before = (self.state, self.scanner_name());
 		let edits = is_edit(&message);
 		if edits {
 			self.form.notice = None;
@@ -748,7 +900,30 @@ impl App for Platen {
 			}
 			Msg::BackendStarted(handoff) => {
 				self.thread = handoff.take();
-				self.send(vec![BackendCommand::Discover]);
+				self.search();
+				Task::none()
+			}
+			Msg::ChooseScanner => {
+				self.open_pick = None;
+				self.open_chooser()
+			}
+			Msg::Choose(id) => {
+				if let Some(index) = self.devices.iter().position(|d| d.id.0 == id)
+					&& (Some(index) != self.device || self.state != State::Ready)
+				{
+					self.open_device(index);
+				}
+				Task::none()
+			}
+			Msg::Retry => {
+				match self.device {
+					Some(index) if self.state != State::NoSystem => self.open_device(index),
+					_ => self.search(),
+				}
+				Task::none()
+			}
+			Msg::Mock(action) => {
+				self.mock_action(action);
 				Task::none()
 			}
 			Msg::Backend(event) => {
@@ -756,7 +931,7 @@ impl App for Platen {
 				Task::none()
 			}
 			Msg::Refresh => {
-				self.send(vec![BackendCommand::Discover]);
+				self.search();
 				// A runner with no appearance event (the headless one) never reached `appearance_changed`, where the
 				// backend normally starts: the first Refresh starts it, and its handoff then searches.
 				match self.factory.take() {
@@ -773,6 +948,14 @@ impl App for Platen {
 		};
 		if edits {
 			self.save();
+		}
+		// A change of state is said aloud as well as drawn: the panel is not a live region.
+		let after = (self.state, self.scanner_name());
+		if after != before
+			&& let Some(text) =
+				states::announcement(after.0, after.1.as_deref().unwrap_or_default())
+		{
+			return task.and(Task::command(Command::Announce(text)));
 		}
 		task
 	}

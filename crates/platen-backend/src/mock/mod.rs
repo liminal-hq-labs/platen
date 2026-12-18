@@ -6,7 +6,8 @@
 mod fixtures;
 mod scene;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use platen_core::{
@@ -62,11 +63,65 @@ impl Default for MockOptions {
 	}
 }
 
+/// A handle on the mock's cable and power, shared with the backend and every device it opened: a test or a driven scenario
+/// unplugs a scanner or marks it busy while the app runs. An unplugged device is left out of discovery, fails to open with
+/// `Offline` and, when already open, fails its next call with `Offline` (a scanner lost mid-use). A busy device opens with
+/// `Busy`. Clones share the same state.
+#[derive(Clone, Debug, Default)]
+pub struct MockControl(Arc<Mutex<Plugs>>);
+
+#[derive(Debug, Default)]
+struct Plugs {
+	unplugged: HashSet<DeviceId>,
+	busy: HashSet<DeviceId>,
+}
+
+impl MockControl {
+	/// A handle with everything plugged in and free.
+	pub fn new() -> Self {
+		Self::default()
+	}
+
+	fn plugs(&self) -> std::sync::MutexGuard<'_, Plugs> {
+		self.0.lock().unwrap_or_else(PoisonError::into_inner)
+	}
+
+	/// Pulls the cable of `device`.
+	pub fn unplug(&self, device: &str) {
+		self.plugs().unplugged.insert(DeviceId::from(device));
+	}
+
+	/// Plugs `device` back in.
+	pub fn plug(&self, device: &str) {
+		self.plugs().unplugged.remove(&DeviceId::from(device));
+	}
+
+	/// Marks `device` as in use by another program, or free again.
+	pub fn set_busy(&self, device: &str, busy: bool) {
+		let mut plugs = self.plugs();
+		if busy {
+			plugs.busy.insert(DeviceId::from(device));
+		} else {
+			plugs.busy.remove(&DeviceId::from(device));
+		}
+	}
+
+	/// Whether `device` is unplugged.
+	pub fn is_unplugged(&self, device: &DeviceId) -> bool {
+		self.plugs().unplugged.contains(device)
+	}
+
+	fn is_busy(&self, device: &DeviceId) -> bool {
+		self.plugs().busy.contains(device)
+	}
+}
+
 /// A backend with three fixture devices: "Mock Flatbed", "Mock Office" and "Mock Film".
 #[derive(Debug, Default)]
 pub struct MockBackend {
 	options: MockOptions,
 	faults: HashMap<DeviceId, Vec<Fault>>,
+	control: MockControl,
 }
 
 impl MockBackend {
@@ -78,6 +133,12 @@ impl MockBackend {
 	/// Replaces the behaviour options.
 	pub fn with_options(mut self, options: MockOptions) -> Self {
 		self.options = options;
+		self
+	}
+
+	/// Uses `control` for the cable and the busy flag, so the caller can change them while the backend runs.
+	pub fn with_control(mut self, control: MockControl) -> Self {
+		self.control = control;
 		self
 	}
 
@@ -97,11 +158,20 @@ impl Backend for MockBackend {
 	}
 
 	fn discover(&mut self) -> Result<Vec<DeviceInfo>, ScanError> {
-		Ok(fixtures::all_infos())
+		Ok(fixtures::all_infos()
+			.into_iter()
+			.filter(|info| !self.control.is_unplugged(&info.id))
+			.collect())
 	}
 
 	fn open(&mut self, device: &DeviceId) -> Result<Box<dyn Device>, ScanError> {
 		let fx = fixture(device.0.as_str()).ok_or(ScanError::NoDevices)?;
+		if self.control.is_unplugged(device) {
+			return Err(ScanError::Offline);
+		}
+		if self.control.is_busy(device) {
+			return Err(ScanError::Busy);
+		}
 		let faults = self.faults.get(device).cloned().unwrap_or_default();
 		for f in &faults {
 			match f {
@@ -131,6 +201,8 @@ impl Backend for MockBackend {
 			faults,
 			sheets,
 			pages_started: 0,
+			control: self.control.clone(),
+			id: device.clone(),
 		}))
 	}
 }
@@ -144,10 +216,24 @@ struct MockDevice {
 	faults: Vec<Fault>,
 	sheets: u32,
 	pages_started: u32,
+	control: MockControl,
+	id: DeviceId,
+}
+
+impl MockDevice {
+	/// A scanner whose cable was pulled answers nothing.
+	fn present(&self) -> Result<(), ScanError> {
+		if self.control.is_unplugged(&self.id) {
+			Err(ScanError::Offline)
+		} else {
+			Ok(())
+		}
+	}
 }
 
 impl Device for MockDevice {
 	fn capabilities(&mut self) -> Result<Capabilities, ScanError> {
+		self.present()?;
 		Ok(report(
 			&self.fx,
 			self.current,
@@ -157,6 +243,7 @@ impl Device for MockDevice {
 	}
 
 	fn set(&mut self, option: &OptionId, value: OptionValue) -> Result<SetOutcome, ScanError> {
+		self.present()?;
 		let invalid = || ScanError::InvalidValue {
 			option: option.clone(),
 		};
@@ -220,6 +307,7 @@ impl Device for MockDevice {
 	}
 
 	fn set_auto(&mut self, option: &OptionId) -> Result<SetOutcome, ScanError> {
+		self.present()?;
 		// Only an active, writable option the device offers an automatic choice for.
 		let opt = self
 			.fx
@@ -245,6 +333,7 @@ impl Device for MockDevice {
 		let bad = |what: &str| ScanError::InvalidValue {
 			option: OptionId::from(what),
 		};
+		self.present()?;
 		if self.faults.contains(&Fault::CoverOpen) {
 			return Err(ScanError::CoverOpen);
 		}

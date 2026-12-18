@@ -1,6 +1,6 @@
 # End-to-end scenarios
 
-How Platen is driven as a user would, with no window on the owner's desktop: an agent (or `make e2e`) starts the app headless through Lintel's MCP server, uses it by name and by pointer, and checks the tree, the model and screenshots. Decisions PLT-160 to PLT-166.
+How Platen is driven as a user would, with no window on the owner's desktop: an agent (or `make e2e`) starts the app headless through Lintel's MCP server, uses it by name and by pointer, and checks the tree, the model and screenshots. Decisions PLT-160 to PLT-166, PLT-177 and PLT-178.
 
 ## The pieces
 
@@ -39,6 +39,8 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `platen.state` | Read-only JSON: detail, view, pane, theme, layout, the scanner list and state, the preview phase, percent and every selection, and the form's main settings. |
 | `scanner.refresh` | Search again. The first call also starts the backend in a runner with no appearance event (PLT-164), so every scenario begins with it. |
 | `scanner.choose` `{index}` | The Scanner dropdown. |
+| `scanner.retry`, `scanner.chooser`, `scanner.use` `{value}` | Try again; Choose scanner… (opens a window, so nothing in a headless session); the dialog's Use scanner by device id. |
+| `mock.unplug`, `mock.plug`, `mock.busy`, `mock.free` `{value}` | `flatbed`, `office` or `film`: pull or restore the mock's cable, or mark it in use by another program (PLT-177). Nothing on screen changes until the app next talks to the scanner or searches. |
 | `preview.start`, `preview.cancel`, `scan.start` | The buttons. `scan.start` does nothing until WP-PLT-12. |
 | `selection.add`, `selection.all`, `selection.none` | The tool strip's Add, a selection over the whole glass, and Remove all. |
 | `setting.set` `{name, value}` | One of 26 named settings with its value as text (`kind`, `colour`, `source`, `depth`, `resolution`, `resolution.dpi`, `size`, `orientation`, `rotate`, `area.x`, `area.y`, `area.width`, `area.height`, `units`, `duplex`, `straighten`, `lock`, `embed`, `open_after`, `format`, `compression`, `quality`, `template`, `digits`, `counter`, `folder`). Lists are by position. |
@@ -55,6 +57,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 - `steps` are `lintel_batch` steps (`call`, `act`, `wait_for`, `assert`, `query`, `screenshot`). `phases` (a list of `{"steps"}`) split a scenario into several batch calls on one session.
 - `expect` checks the result of a `call` step that has an `as`, by a dotted path (`preview.selections.0.w`), with `equals`, `min` or `max`. This is how the model, which is not on screen, is checked.
 - `status: "pending"` marks a scenario written ahead of its package. It has `pending_reason` and `intended_steps` and is listed, not run.
+- `session.env` values may contain `{tmp}`, a fresh folder for the run (PLT-178); the scenarios that change settings point `PLATEN_CONFIG_DIR` at it.
 - Wait for the scanner with a `wait_for` on the status line (`Status`, name contains `Ready`), not on the Scanner dropdown's value: the name appears while the scanner is still opening.
 - A batch cannot wait for work that needs the app's event loop, so opening a window (Preferences) and closing it are separate phases.
 
@@ -67,6 +70,9 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `03-change-settings` | ready | Settings by name and by clicking a tab; the model, the status line and the file name field agree. |
 | `04-theme-and-preferences` | ready | The four themes by action; the Preferences window opened, read, a theme chosen in it, closed with Done; the main window works again. |
 | `05-detail-and-view` | ready | Basic hides Preset and Bit depth, Advanced shows them; Glass and Items. |
+| `08-choose-each-scanner` | ready | Each of the three scanners chosen: name, state, enabled controls and the scanner's own options in the tree; a setting kept per scanner; the Auto box accepted (`SetAuto`). |
+| `09-unplug-and-replug` | ready | Lost mid-use, not responding, replugged; gone from the list, found again; busy then free. The controls that need a scanner are off in each state. |
+| `10-status-bar-spans-480`, `-720`, `-1120` | ready | The status bar's box is the window's full width and 28 px, dark and light. |
 | `06-scan-to-folder` | pending (WP-PLT-12) | Scan to a temporary folder and check the file. |
 | `07-detect-items` | pending (WP-PLT-14) | Detect items on the film scanner and check one selection per item. |
 

@@ -172,3 +172,31 @@ fn auto_and_buttons_are_accepted_where_the_device_offers_them() {
 	);
 	assert!(dev.set(&"calibrate".into(), OptionValue::Int(1)).is_err());
 }
+
+#[test]
+fn an_unplugged_scanner_is_gone_from_discovery_and_fails_calls_until_plugged_in() {
+	use platen_backend::{MOCK_FILM, MockControl};
+	use platen_core::ScanError;
+	let control = MockControl::new();
+	let mut backend = MockBackend::new().with_control(control.clone());
+	assert_eq!(backend.discover().unwrap().len(), 3);
+	let mut open = backend.open(&MOCK_FLATBED.into()).unwrap();
+	assert!(open.capabilities().is_ok());
+	control.unplug(MOCK_FLATBED);
+	assert_eq!(open.capabilities().unwrap_err(), ScanError::Offline);
+	assert_eq!(backend.discover().unwrap().len(), 2);
+	assert!(matches!(
+		backend.open(&MOCK_FLATBED.into()),
+		Err(ScanError::Offline)
+	));
+	control.plug(MOCK_FLATBED);
+	assert!(open.capabilities().is_ok(), "the open handle works again");
+	assert_eq!(backend.discover().unwrap().len(), 3);
+	control.set_busy(MOCK_FILM, true);
+	assert!(matches!(
+		backend.open(&MOCK_FILM.into()),
+		Err(ScanError::Busy)
+	));
+	control.set_busy(MOCK_FILM, false);
+	assert!(backend.open(&MOCK_FILM.into()).is_ok());
+}

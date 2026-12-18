@@ -225,4 +225,23 @@ pub enum Msg {
 	Canvas(CanvasMsg),
 	/// A toast's dismiss button.
 	DismissToast(lintel_widgets::toast::ToastId),
+	/// Choose scanner… (the dropdown's last entry, the menu, Ctrl+Shift+S, a state's button): the dialog opens.
+	ChooseScanner,
+	/// The Choose Scanner dialog chose the scanner with this id.
+	Choose(String),
+	/// Try again: open the chosen scanner once more, or search when none is chosen.
+	Retry,
+	/// The mock's cable or busy flag changed (evidence runs and driven scenarios; ignored with any other backend).
+	Mock(MockAction),
+}
+
+/// A change to the mock backend while the app runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MockAction {
+	/// Pull the cable of the device with this id.
+	Unplug(String),
+	/// Plug it back in.
+	Plug(String),
+	/// Mark it in use by another program, or free.
+	Busy(String, bool),
 }

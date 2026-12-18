@@ -118,9 +118,13 @@ fn main() -> ExitCode {
 	let config = std::env::var_os("PLATEN_CONFIG_DIR")
 		.map(std::path::PathBuf::from)
 		.or_else(platen_app::settings::persist::default_config_dir);
+	// The mock's cable and busy flag are shared with the app so a driven scenario can unplug a scanner (PLT-172).
+	let control = platen_backend::MockControl::new();
+	let mock_control = control.clone();
 	let mut app = Platen::new()
 		.with_date(platen_app::settings::naming::today())
-		.with_backend_factory(mock);
+		.with_mock_control(control)
+		.with_backend_factory(move || mock(mock_control));
 	if let Some(dir) = config {
 		app = app.with_config_dir(dir);
 	}
@@ -185,9 +189,9 @@ fn desktop_scheme() -> Option<lintel_tokens::Scheme> {
 
 /// The mock backend. `PLATEN_MOCK_SLOW_MS` makes every row take that many milliseconds, so a preview can be looked at
 /// while it fills in (evidence runs use it).
-fn mock() -> Box<dyn platen_backend::Backend> {
+fn mock(control: platen_backend::MockControl) -> Box<dyn platen_backend::Backend> {
 	use platen_backend::{Fault, MOCK_FILM, MOCK_FLATBED, MOCK_OFFICE, MockBackend};
-	let mut backend = MockBackend::new();
+	let mut backend = MockBackend::new().with_control(control);
 	if let Some(ms) = std::env::var("PLATEN_MOCK_SLOW_MS")
 		.ok()
 		.and_then(|value| value.trim().parse::<u64>().ok())

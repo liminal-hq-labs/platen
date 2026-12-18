@@ -2,6 +2,18 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-10: scanner chooser and device states, and the status bar fix (2026-12-18)
+
+**Done.** The Choose Scanner dialog (`scanner/chooser.rs`, PLT-172) opens from the dropdown's last entry, the app menu, Ctrl+Shift+S and every state's button: a list with each scanner's name and connection, the one in use marked, Refresh with a search bar, Use scanner (Enter, double-click). Ten scanner states (`scanner/states.rs`, `view/banner.rs`, PLT-170, PLT-171) are drawn where the preview would be, named in the status bar and announced; the controls that need a scanner are off until it is ready. A scanner unplugged mid-use or missing from a refresh is Lost, kept by name and reopened when back (PLT-176). The Auto box sends `SetAuto` (PLT-174). The mock can be unplugged and made busy while running (`MockControl`, PLT-177). The status bar now spans the window (PLT-179).
+
+**Found and fixed.** The status bar's width (child not told to fill the stop). Settings of one scanner written into another's file when switching (PLT-175). The Scanner dropdown said "No scanner found" while searching.
+
+**Tests.** `tests/scanner.rs` (12: a golden and tree check per state, the threaded unplug, lost-from-list, busy, per-scanner settings and SetAuto flows, the dialog by keyboard and pointer), `tests/status_bar.rs` (2), a mock test. Scenarios 08 to 10 (five files) in `scripts/e2e/`, run through `lintel-mcp`.
+
+**Not done.** The app still opens the mock only (SANE is not wired in `main.rs`, so no `PLATEN_BACKEND` switch); the last scanner is opened when the list arrives, not before (PLT-173); "Show other connections"; no real scanner in the chooser; the dialog was not opened in a real window (a headless session has no second window).
+
+**Next.** WP-PLT-12 (the scan job). Wiring `platen-sane` into `main.rs` is an owed small change.
+
 ## WP-PLT-26: the drive hook, MCP registration and end-to-end scenarios (2026-12-18)
 
 **Done.** `apps/platen` has a `drive` feature (off by default; a release build refuses it) that registers `platen.state` and fourteen commands in Lintel's drive registry (`src/drive.rs`, PLT-160 to PLT-163). `.mcp.json` names Lintel's `lintel-mcp`. `scripts/e2e/` holds five ready scenarios and two pending ones (WP-PLT-12 and 14) and `run.py`, a stdio MCP client that replays them; `make e2e` runs them headless on the mock backend (PLT-165, PLT-166); `docs/e2e.md` explains it all.

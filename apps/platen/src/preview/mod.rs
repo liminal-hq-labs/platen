@@ -148,6 +148,13 @@ pub struct PreviewState {
 	error: Option<String>,
 }
 
+impl PreviewState {
+	/// A different scanner (or none) is in use: the picture and the selections belong to the old one's glass.
+	pub(crate) fn reset_for_scanner(&mut self) {
+		*self = PreviewState::default();
+	}
+}
+
 impl Default for PreviewState {
 	fn default() -> Self {
 		PreviewState {
@@ -275,7 +282,10 @@ impl Platen {
 
 	/// Preview was chosen: ask the scanner for the whole glass. Does nothing while one is running or with no scanner.
 	pub(crate) fn start_preview(&mut self) {
-		if self.preview.busy() || self.thread.is_none() {
+		if self.preview.busy()
+			|| self.thread.is_none()
+			|| self.state != crate::backend::State::Ready
+		{
 			return;
 		}
 		let Some(request) = self.form.preview_request() else {

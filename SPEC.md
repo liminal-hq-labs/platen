@@ -50,7 +50,9 @@ One window. The settings column is at the start side (left in left-to-right loca
 ### Scanners (P1 mock, P3 real)
 
 - On start Platen opens the last scanner used, if it answers, and searches for others in the background.
-- With one scanner found and none remembered, it is chosen. With several, the chooser opens. With none, the window says so and offers to search again.
+- With one scanner found and none remembered, it is chosen. With several, the first is opened and Choose scanner… (the dropdown's last entry, the app menu, Ctrl+Shift+S) opens a list of them with a Refresh (PLT-172, PLT-173). With none, the window says so and offers to search again.
+- Every state of the scanner is drawn where the preview would be and said in the status bar and to a screen reader: looking, none found, no scanning system, connecting, busy, not responding, disconnected, not allowed and could not be opened. Each has Try again, Search again or Choose scanner… as it fits, and the controls that need a scanner are off until it is ready (PLT-170, PLT-171).
+- A scanner that is unplugged or switched off while in use is noticed at the next call or the next search, kept by name, and opened again when it is back; its settings are kept (PLT-176).
 - Cameras are not listed. The same device reached through several backends is listed once, preferring a vendor backend, then `airscan`, then `escl`; the others are under "Show other connections".
 - If libsane cannot be loaded the app still starts and says scanning support is not installed.
 

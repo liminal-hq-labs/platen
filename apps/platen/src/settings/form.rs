@@ -757,6 +757,15 @@ impl Form {
 			));
 		}
 		commands.extend(self.mode_command());
+		// Options the person left on Auto are handed back to the scanner.
+		if let Some(caps) = &self.caps {
+			commands.extend(
+				self.auto_options
+					.iter()
+					.filter(|id| caps.device_options.iter().any(|o| o.id == **id && o.auto))
+					.map(|id| BackendCommand::SetAuto(id.clone())),
+			);
+		}
 		commands
 	}
 
@@ -952,11 +961,15 @@ impl Form {
 	}
 
 	/// Ticks or clears an option's "Auto" box.
-	pub fn set_option_auto(&mut self, id: &OptionId, auto: bool) {
+	/// Ticking asks the scanner to choose the value itself (`SetAuto`, PLT-92), which is not a plain `Set` of anything;
+	/// clearing needs no command, the value control simply takes over again.
+	pub fn set_option_auto(&mut self, id: &OptionId, auto: bool) -> Vec<BackendCommand> {
 		if auto {
 			self.auto_options.insert(id.clone());
+			vec![BackendCommand::SetAuto(id.clone())]
 		} else {
 			self.auto_options.remove(id);
+			Vec::new()
 		}
 	}
 
