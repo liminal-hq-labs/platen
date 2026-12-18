@@ -548,8 +548,12 @@ fn badges_say_a_a_plus_m_or_nothing_on_chips_and_tiles() {
 	);
 	live.send(Msg::View(View::Items));
 	live.settle();
-	let text = live.ui.a11y_text();
-	assert!(text.contains("2 A+"), "{text}");
+	// The Items view shows the badge in the tile's own badge slot (WP-PLT-8), not as text under the picture.
+	let second = live.app().preview_state().selections().items()[1].id;
+	let badge = platen_app::preview::items::adjustment_badge(live.app(), second)
+		.expect("an adjusted item has a badge")
+		.resolve();
+	assert_eq!(badge, "A+");
 }
 
 #[test]
