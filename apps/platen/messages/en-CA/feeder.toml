@@ -41,7 +41,7 @@
 "platen.job.feeder.save-first" = "Save or discard the pages first"
 # The preview pane while the source is the feeder.
 "platen.preview.canvas.empty.feeder" = "Load the feeder, then choose Scan."
-# translator: why a selection tool is off while the source is the document feeder.
+# translator: why an item tool is off while the source is the document feeder.
 "platen.preview.tool.feeder" = "The feeder scans whole sheets."
 # translator: why Preview is off while the source is the document feeder.
 "platen.job.feeder.no-preview" = "A feeder has no preview: it would feed a sheet through."

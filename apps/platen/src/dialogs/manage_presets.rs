@@ -152,15 +152,20 @@ impl ManagePresetsDialog {
 			.shrink(0.0),
 		])
 		.gap(Space::S2);
-		column([Element::from(field).width(Dim::Percent(100.0)), buttons])
-			.gap(Space::S2)
-			.align(Align::Stretch)
+		// The field takes the name's place in the row and the row's own buttons give way to Save and Cancel (P34).
+		row([
+			Element::from(field).grow(1.0).min_width(Dim::Px(0.0)),
+			buttons,
+		])
+		.gap(Space::S2)
+		.align(Align::Start)
 	}
 
 	fn name_row(&self, name: &str) -> Element<Msg> {
 		let button = |label, key, message: Msg| {
 			Element::from(
 				Button::new(ui(label))
+					.variant(ButtonVariant::Ghost)
 					.accessible_name(t(key).arg("name", name).ui())
 					.on_press(message),
 			)

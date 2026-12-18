@@ -19,7 +19,7 @@
 "platen.area.position.y" = "Y"
 "platen.area.position.width" = "Width"
 "platen.area.position.height" = "Height"
-"platen.area.position.none" = "No selection"
+"platen.area.position.none" = "No item"
 "platen.area.lock.label" = "Lock proportions"
 "platen.area.rotate.label" = "Rotate"
 "platen.area.straighten.label" = "Straighten"

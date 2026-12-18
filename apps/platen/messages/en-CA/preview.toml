@@ -52,9 +52,9 @@
 "platen.preview.failed.technical" = "Technical details: {error}"
 "platen.preview.picture.name" = "Preview scan"
 "platen.preview.selections.name" = "Items"
-# translator: {index} is the selection's number and {count} how many there are, for example "Item 2 of 3".
+# translator: {index} is the item's number and {count} how many there are, for example "Item 2 of 3".
 "platen.preview.selection.name" = "Item {index} of {count}"
-# translator: spoken description of a selection. {x} and {y} are its distance from the glass's corner, {width} and {height} its size, all in {unit} (millimetres, inches or pixels, written out); {state} is "included" or "not included".
+# translator: spoken description of an item. {x} and {y} are its distance from the glass's corner, {width} and {height} its size, all in {unit} (millimetres, inches or pixels, written out); {state} is "included" or "not included".
 "platen.preview.selection.description" = "{x} by {y} {unit} from the corner, {width} by {height} {unit}, {state}"
 "platen.preview.selection.included" = "included"
 "platen.preview.selection.excluded" = "not included"
@@ -65,7 +65,7 @@
 "platen.preview.tool.limit" = "There are already 50 items."
 # translator: {percent} is a zoom level that is not in the list, for example "125%".
 "platen.preview.zoom.custom" = "{percent}%"
-# translator: {index} is the selection's number and {count} how many there are.
+# translator: {index} is the item's number and {count} how many there are.
 "platen.preview.readout.selection" = "Item {index} of {count}"
 # translator: {x} and {y} are distances from the glass's top start corner, in the chosen unit.
 "platen.preview.readout.position" = "X {x}  Y {y}"
@@ -90,3 +90,5 @@
 "platen.preview.badge.manual" = "Manual"
 # translator: the line under an item's picture; {index} is its number and {tag} says how it is adjusted: "Auto", "Auto, 1 change" or "Manual".
 "platen.preview.tile.caption.tagged" = "Item {index} · {tag}"
+# translator: the tool strip's "⋯" button: it lists the tools that do not fit on the strip in a narrow window.
+"platen.preview.tool.more" = "More tools"

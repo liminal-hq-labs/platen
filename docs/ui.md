@@ -220,7 +220,7 @@ Kind only supplies defaults; every control stays editable.
 
 ### Tool strip
 
-One row of icon buttons with tooltips (name, shortcut, and the reason when disabled), grouped by hairlines. In a wide window the first button of each group carries its label. Order from the start side:
+One row of icon buttons with tooltips (name, shortcut, and the reason when disabled), grouped by hairlines. The row never wraps (PLT-420): when the groups do not fit, Sensitivity goes first, then the zoom controls, then Rotate, then Duplicate and Remove all, into a "⋯" list ("More tools") that opens in rows under the strip with the same names, tooltips and messages. At 1120 px only Sensitivity is in it; below 900 px the zoom controls are too. Order from the start side:
 
 | Group | Control | Widget | Behaviour |
 |---|---|---|---|
@@ -775,7 +775,7 @@ Parts: `.label`, `.hint`, `.tooltip`, `.title`, `.body`, `.action`, `.a11y` (a n
 
 ## Preferences
 
-A custom dialog ("Preferences", 560 × 880). Built so far (WP-PLT-25, WP-PLT-27, PLT-151, PLT-156 and PLT-200 to PLT-206): one page with theme (Follow the system, Light, Charcoal, Dark, Afterglow, Classic), the active theme, the colour override (applied or why not, and Reset), default destination folder (`FilePicker`), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
+A custom dialog ("Preferences", 560 × 600, the body scrolls, 24 px between sections and 8 px under a heading; PLT-421). Built so far (WP-PLT-25, WP-PLT-27, PLT-151, PLT-156 and PLT-200 to PLT-206): one page with theme (Follow the system, Light, Charcoal, Dark, Afterglow, Classic), the active theme, the colour override (applied or why not, and Reset), default folder (`FilePicker` under a visible "Default folder" caption), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
 
 - **Presets** (built, WP-PLT-20): the first four saved names, read-only, and Manage presets….
 - **General**: theme (System · the ladder · Classic); units (mm · in); start in (Basic · Advanced); ask before quitting during a scan.

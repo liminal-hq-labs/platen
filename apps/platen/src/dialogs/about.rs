@@ -13,6 +13,7 @@ use lintel_core::element::Element;
 use lintel_core::layout::{Align, Dim, Space, column};
 use lintel_core::reference::{Label, LabelTone};
 use lintel_core::task::{Command, Task};
+use lintel_core::widget::TextAlign;
 use lintel_core::window_controls::WindowAction;
 use lintel_i18n::UiText;
 use lintel_widgets::button::ButtonVariant;
@@ -70,8 +71,14 @@ impl AboutDialog {
 	}
 
 	fn line(text: UiText, style: &'static str, tone: LabelTone) -> Element<Msg> {
-		Element::from(Label::new(text).style(style).tone(tone).wrap(true))
-			.width(Dim::Percent(100.0))
+		Element::from(
+			Label::new(text)
+				.style(style)
+				.tone(tone)
+				.wrap(true)
+				.align(TextAlign::Center),
+		)
+		.width(Dim::Percent(100.0))
 	}
 
 	fn content(&self) -> Element<Msg> {
@@ -110,7 +117,7 @@ impl AboutDialog {
 		]);
 		column(body)
 			.gap(Space::S3)
-			.align(Align::Start)
+			.align(Align::Center)
 			.width(Dim::Px(super::body_width(SIZE, self.scale)))
 	}
 }

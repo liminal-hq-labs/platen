@@ -13,7 +13,7 @@ use std::sync::Arc;
 use lintel_core::app::App;
 use lintel_core::appearance::Appearance;
 use lintel_core::element::Element;
-use lintel_core::layout::{Align, Dim, Space, column};
+use lintel_core::layout::{Align, Dim, Space, column, row};
 use lintel_core::reference::{Label, LabelTone};
 use lintel_core::task::{Command, Task};
 use lintel_core::window_controls::WindowAction;
@@ -33,7 +33,10 @@ use crate::settings::{Format, Units};
 use crate::theme::{self, OverrideState, Report, Reset, ThemeChoice};
 
 /// The window's logical size.
-pub const SIZE: (f64, f64) = (560.0, 880.0);
+pub const SIZE: (f64, f64) = (560.0, 600.0);
+
+/// The room the title bar, the button row and the padding take from the window; the scrolling body gets the rest.
+const CHROME: f64 = 150.0;
 
 /// Where the dialog tells the main window what the preferences are now.
 pub type Sink = Arc<dyn Fn(Preferences) + Send + Sync>;
@@ -163,7 +166,7 @@ impl PreferencesDialog {
 		.selected(Some(self.prefs.theme.index()))
 		.on_select(Msg::Theme);
 		let folder = FilePicker::new(ui(keys::PLATEN_PREFS_FOLDER_LABEL), self.folder.clone())
-			.placeholder(UiText::data(self.prefs.folder_or_default()))
+			.placeholder(UiText::data_ltr(self.prefs.folder_or_default()))
 			.description(ui(keys::PLATEN_PREFS_FOLDER_HINT))
 			.on_change(Msg::Folder)
 			.on_browse(Msg::Browse);
@@ -184,7 +187,8 @@ impl PreferencesDialog {
 			Msg::Format,
 		);
 		let showing = theme::resolved(self.prefs.theme, self.scheme);
-		let mut appearance = vec![
+		// Sections are 24 px apart and each heading sits 8 px above its content (P32).
+		let appearance = vec![
 			heading(keys::PLATEN_PREFS_SECTION_APPEARANCE),
 			Element::from(theme),
 			hint(keys::PLATEN_PREFS_THEME_HINT),
@@ -195,36 +199,42 @@ impl PreferencesDialog {
 				LabelTone::Secondary,
 			),
 		];
-		appearance.extend(self.override_block(showing));
-		let mut body = appearance;
-		body.extend([
+		let saving = vec![
 			heading(keys::PLATEN_PREFS_SECTION_SAVING),
+			caption(keys::PLATEN_PREFS_FOLDER_LABEL),
 			Element::from(folder).width(Dim::Percent(100.0)),
 			caption(keys::PLATEN_PREFS_FORMAT_LABEL),
 			format,
 			hint(keys::PLATEN_PREFS_FORMAT_HINT),
+		];
+		let scanning = vec![
 			heading(keys::PLATEN_PREFS_SECTION_SCANNING),
 			caption(keys::PLATEN_PREFS_UNITS_LABEL),
 			units,
 			hint(keys::PLATEN_PREFS_UNITS_HINT),
-		]);
-		body.extend(self.presets_block());
+		];
+		let section = |items: Vec<Element<Msg>>| {
+			column(items)
+				.gap(Space::S2)
+				.align(Align::Stretch)
+				.width(Dim::Percent(100.0))
+		};
 		let width = super::body_width(SIZE, self.scale);
-		let list = column(body)
-			.gap(Space::S2)
-			.align(Align::Stretch)
-			// The dialog's body takes its width from its content, so the content is given the window's width less the padding.
-			.width(Dim::Px(width));
-		if self.scale <= 1.0 {
-			return list;
-		}
-		// Larger text needs more room than a window the height of a screen has: the list scrolls (PLT-343).
-		scroll_view(
-			ui(keys::PLATEN_PREFS_LIST),
-			list.width(Dim::Px(width - 24.0)),
-		)
-		.width(Dim::Px(width))
-		.height(Dim::Px((super::scaled(SIZE, self.scale).1 - 150.0) as f32))
+		let list = column([
+			section(appearance),
+			section(self.override_block(showing)),
+			section(saving),
+			section(scanning),
+			section(self.presets_block()),
+		])
+		.gap(Space::S6)
+		.align(Align::Stretch)
+		// The dialog's body takes its width from its content, so the content is given the window's width less the padding.
+		.width(Dim::Px(width - 24.0));
+		// The body scrolls: the window is the height of a small screen, and larger text needs more room still (PLT-343).
+		scroll_view(ui(keys::PLATEN_PREFS_LIST), list)
+			.width(Dim::Px(width))
+			.height(Dim::Px((super::scaled(SIZE, self.scale).1 - CHROME) as f32))
 	}
 }
 
@@ -265,7 +275,7 @@ impl PreferencesDialog {
 			);
 		}
 		if self.manage.is_some() {
-			out.push(Element::from(
+			out.push(natural(
 				Button::new(ui(keys::PLATEN_PREFS_PRESETS_MANAGE)).on_press(Msg::ManagePresets),
 			));
 		}
@@ -308,13 +318,18 @@ impl PreferencesDialog {
 		};
 		out.push(line(text, tone));
 		if self.over.resettable() {
-			out.push(Element::from(
+			out.push(natural(
 				Button::new(ui(keys::PLATEN_PREFS_OVERRIDE_RESET)).on_press(Msg::ResetOverride),
 			));
 			out.push(hint(keys::PLATEN_PREFS_OVERRIDE_RESET_HINT));
 		}
 		out
 	}
+}
+
+/// A button at its own width, at the start of its line, not stretched across the column (P32).
+fn natural(button: Button<Msg>) -> Element<Msg> {
+	row([Element::from(button).shrink(0.0)])
 }
 
 fn folder_of(path: &std::path::Path) -> String {
