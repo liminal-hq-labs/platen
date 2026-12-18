@@ -15,6 +15,24 @@
 "platen.prefs.theme.label" = "Theme"
 # translator: a hint under the theme choices; "Follow the system" is the first choice's label.
 "platen.prefs.theme.hint" = "Follow the system uses the light or dark setting of the desktop and changes when it does."
+# translator: the line naming the theme in use; {theme} is a theme's name, such as "Dark".
+"platen.prefs.theme.active" = "Active theme: {theme}"
+# translator: the heading of the group describing the optional colour override file.
+"platen.prefs.override.heading" = "Colour override"
+# translator: shown when there is no override file.
+"platen.prefs.override.none" = "No colour override. To change colours, put a theme-override.toml file in the settings folder."
+# translator: shown when the override file is applied; {count} is how many colours it sets, {file} its name.
+"platen.prefs.override.applied" = "Applied: {count} colours from {file}."
+# translator: shown when the override file was not applied; {error} lists what is wrong with it.
+"platen.prefs.override.rejected" = "{file} is not applied: {error}"
+# translator: the button that turns the override off.
+"platen.prefs.override.reset" = "Reset override"
+# translator: a hint under the Reset button.
+"platen.prefs.override.reset.hint" = "Renames the file to theme-override.toml.off. Nothing is deleted."
+# translator: shown after Reset; {file} is the new file name and {folder} the settings folder.
+"platen.prefs.override.off" = "The override is off. The file was kept as {file} in {folder}: rename it back to use it again, or delete it to remove it for good."
+# translator: shown after Reset when the file could not be renamed; {error} is the reason.
+"platen.prefs.override.off.failed" = "The override is off for now, but {file} could not be renamed ({error}). Delete it to remove the override for good."
 # translator: the label of the field holding the folder new scans are saved to unless another is chosen.
 "platen.prefs.folder.label" = "Default destination folder"
 # translator: a hint under the default folder field.

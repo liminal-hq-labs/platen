@@ -50,7 +50,7 @@ fn every_interactive_node_has_a_name_in_both_details_and_all_widths() {
 		for (width, height) in [(1120.0, 720.0), (760.0, 600.0), (480.0, 480.0)] {
 			let mut ui = shown_at(
 				app(detail, height),
-				ThemeId::Afterglow,
+				ThemeId::AfterglowDark,
 				"en-CA",
 				width,
 				height,
@@ -122,7 +122,7 @@ fn a_section_says_whether_it_is_expanded() {
 fn advanced_holds_every_control_basic_holds() {
 	let mut basic = shown_at(
 		app(Detail::Basic, 720.0),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		1120.0,
 		720.0,
@@ -160,7 +160,7 @@ fn advanced_holds_every_control_basic_holds() {
 fn switching_the_detail_adds_controls_and_never_moves_one() {
 	let mut ui = shown_at(
 		app(Detail::Basic, 720.0),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		1120.0,
 		720.0,

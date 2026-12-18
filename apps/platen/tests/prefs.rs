@@ -48,7 +48,7 @@ fn ground(id: ThemeId) -> lintel_tokens::Rgba {
 fn window(dir: &Config) -> Harness<platen_app::Platen> {
 	shown_at(
 		app(Detail::Advanced, 720.0).with_config_dir(dir.0.clone()),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		1120.0,
 		720.0,
@@ -65,7 +65,7 @@ fn now(ui: &mut Harness<platen_app::Platen>) -> lintel_tokens::Rgba {
 fn the_values_round_trip_through_the_file() {
 	let dir = Config::new("round");
 	let wanted = Preferences {
-		theme: ThemeChoice::Violet,
+		theme: ThemeChoice::Dark,
 		folder: Some("/srv/scans".to_string()),
 		units: Units::Px,
 		format: Format::Tiff,
@@ -76,7 +76,7 @@ fn the_values_round_trip_through_the_file() {
 	assert!(problem.is_none());
 	assert_eq!(read, wanted);
 	let text = std::fs::read_to_string(prefs::file(&dir.0)).unwrap();
-	assert!(text.contains("theme = \"violet\""), "{text}");
+	assert!(text.contains("theme = \"dark\""), "{text}");
 	assert!(text.contains("units = \"px\""), "{text}");
 }
 
@@ -229,9 +229,10 @@ fn a_format_the_depth_cannot_hold_waits() {
 #[test]
 fn each_theme_choice_changes_the_theme_and_is_remembered() {
 	let expected = [
-		(ThemeChoice::Dark, ThemeId::Afterglow),
+		(ThemeChoice::Afterglow, ThemeId::Afterglow),
 		(ThemeChoice::Light, ThemeId::AfterglowLight),
-		(ThemeChoice::Violet, ThemeId::AfterglowDark),
+		(ThemeChoice::Charcoal, ThemeId::AfterglowCharcoal),
+		(ThemeChoice::Dark, ThemeId::AfterglowDark),
 		(ThemeChoice::Classic, ThemeId::AfterglowClassic),
 	];
 	for (choice, id) in expected {
@@ -273,10 +274,11 @@ fn the_theme_submenu_is_driven_from_the_keyboard() {
 	let names = ui.names();
 	for label in [
 		"Follow the system",
-		"Dark",
-		"Light",
-		"Dark violet",
-		"Classic",
+		"Light (warm paper)",
+		"Charcoal (neutral grey)",
+		"Dark (indigo)",
+		"Afterglow (near black)",
+		"Classic (navy and gold)",
 	] {
 		assert!(
 			names.iter().any(|name| name == label),
@@ -284,8 +286,7 @@ fn the_theme_submenu_is_driven_from_the_keyboard() {
 		);
 	}
 	assert_shown(&mut ui, "prefs/theme-menu", &[1.0]);
-	// Follow the system is highlighted on opening; Dark is next, then Light.
-	ui.press(Key::ArrowDown);
+	// Follow the system is highlighted on opening; Light is next.
 	ui.press(Key::ArrowDown);
 	ui.press(Key::Enter);
 	ui.pump();
@@ -343,8 +344,8 @@ fn dialog(theme: ThemeId, locale: &str) -> (Harness<PreferencesDialog>, Heard) {
 #[test]
 fn the_dialog_tells_the_window_after_each_choice() {
 	let _turn = locale_turn();
-	let (mut ui, heard) = dialog(ThemeId::Afterglow, "en-CA");
-	ui.click_named("Light");
+	let (mut ui, heard) = dialog(ThemeId::AfterglowDark, "en-CA");
+	ui.click_named("Light (warm paper)");
 	ui.click_named("in");
 	ui.click_named("PDF");
 	let seen = heard.lock().unwrap().clone();
@@ -363,14 +364,14 @@ fn the_dialog_tells_the_window_after_each_choice() {
 #[test]
 fn the_dialog_follows_the_theme_it_sets() {
 	let _turn = locale_turn();
-	let (mut ui, _heard) = dialog(ThemeId::Afterglow, "en-CA");
-	ui.click_named("Light");
+	let (mut ui, _heard) = dialog(ThemeId::AfterglowDark, "en-CA");
+	ui.click_named("Light (warm paper)");
 	ui.pump();
 	assert_eq!(
 		ui.runtime().theme().ground(),
 		ground(ThemeId::AfterglowLight)
 	);
-	ui.click_named("Classic");
+	ui.click_named("Classic (navy and gold)");
 	ui.pump();
 	assert_eq!(
 		ui.runtime().theme().ground(),
@@ -381,7 +382,7 @@ fn the_dialog_follows_the_theme_it_sets() {
 #[test]
 fn typing_a_folder_is_heard_and_an_empty_field_means_the_default() {
 	let _turn = locale_turn();
-	let (mut ui, heard) = dialog(ThemeId::Afterglow, "en-CA");
+	let (mut ui, heard) = dialog(ThemeId::AfterglowDark, "en-CA");
 	ui.click_named("Default destination folder");
 	ui.type_text("/srv/scans");
 	assert_eq!(
@@ -398,7 +399,7 @@ fn typing_a_folder_is_heard_and_an_empty_field_means_the_default() {
 fn the_dialog_opens_on_what_is_stored_and_closing_keeps_it() {
 	let _turn = locale_turn();
 	let stored = Preferences {
-		theme: ThemeChoice::Violet,
+		theme: ThemeChoice::Dark,
 		folder: Some("/srv/scans".to_string()),
 		units: Units::Px,
 		format: Format::Png,
@@ -419,10 +420,10 @@ fn the_dialog_draws_in_both_schemes_and_both_pseudo_locales() {
 	let _turn = locale_turn();
 	let mut failures = Vec::new();
 	let cases = [
-		(ThemeId::Afterglow, "en-CA", "dark"),
+		(ThemeId::AfterglowDark, "en-CA", "dark"),
 		(ThemeId::AfterglowLight, "en-CA", "light"),
-		(ThemeId::Afterglow, "en-XA", "en-xa"),
-		(ThemeId::Afterglow, "ar-XB", "ar-xb"),
+		(ThemeId::AfterglowDark, "en-XA", "en-xa"),
+		(ThemeId::AfterglowDark, "ar-XB", "ar-xb"),
 	];
 	for (theme, locale, name) in cases {
 		let stored = Preferences {
@@ -451,6 +452,6 @@ fn the_dialog_draws_in_both_schemes_and_both_pseudo_locales() {
 #[test]
 fn the_empty_folder_field_shows_the_default_folder() {
 	let _turn = locale_turn();
-	let (mut ui, _heard) = dialog(ThemeId::Afterglow, "en-CA");
+	let (mut ui, _heard) = dialog(ThemeId::AfterglowDark, "en-CA");
 	assert_shown(&mut ui, "prefs/dialog-default-folder", &[1.0]);
 }

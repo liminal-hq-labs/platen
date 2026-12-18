@@ -244,7 +244,7 @@ fn the_status_bar_says_when_the_scanners_are_demo_ones() {
 	for (demo, words) in [(false, false), (true, true)] {
 		let mut ui = shown_at(
 			app(Detail::Advanced, 720.0).with_demo_scanners(demo),
-			ThemeId::Afterglow,
+			ThemeId::AfterglowDark,
 			"en-CA",
 			1120.0,
 			720.0,

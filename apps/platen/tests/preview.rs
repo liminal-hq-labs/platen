@@ -160,7 +160,7 @@ fn the_picture_fills_in_row_by_row_with_the_scan_line() {
 	let source = app(Detail::Advanced, 720.0);
 	let (params, data) = mock_scan(&source);
 	let height = params.height.unwrap();
-	let mut ui = shown_at(source, ThemeId::Afterglow, "en-CA", 1120.0, 720.0);
+	let mut ui = shown_at(source, ThemeId::AfterglowDark, "en-CA", 1120.0, 720.0);
 	page_started(&mut ui, params);
 	assert_eq!(state(&ui).phase(), Phase::Previewing);
 	let mut last = 0;
@@ -194,7 +194,7 @@ fn the_picture_fills_in_row_by_row_with_the_scan_line() {
 fn the_glass_is_in_millimetres_and_the_readout_says_so() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -281,7 +281,7 @@ fn escape_cancels_a_running_preview() {
 fn a_failed_preview_says_so_and_can_be_tried_again() {
 	let mut ui = shown_at(
 		app(Detail::Advanced, 720.0),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		1120.0,
 		720.0,
@@ -303,7 +303,7 @@ fn a_failed_preview_says_so_and_can_be_tried_again() {
 fn drawing_on_empty_glass_makes_a_selection_with_progress_and_one_settled_change() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -330,7 +330,7 @@ fn drawing_on_empty_glass_makes_a_selection_with_progress_and_one_settled_change
 fn dragging_a_handle_resizes_with_progress_messages_and_exactly_one_settled() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -383,7 +383,7 @@ fn dragging_a_handle_resizes_with_progress_messages_and_exactly_one_settled() {
 fn dragging_inside_moves_and_escape_during_a_drag_puts_it_back() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -410,7 +410,7 @@ fn dragging_inside_moves_and_escape_during_a_drag_puts_it_back() {
 fn clicking_empty_glass_deselects_and_escape_deselects() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -444,7 +444,7 @@ fn clicking_empty_glass_deselects_and_escape_deselects() {
 fn arrow_keys_move_the_selection_and_alt_arrows_resize_it() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -484,7 +484,7 @@ fn arrow_keys_move_the_selection_and_alt_arrows_resize_it() {
 fn tab_walks_the_selections_space_ticks_and_delete_removes() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -525,7 +525,7 @@ fn tab_walks_the_selections_space_ticks_and_delete_removes() {
 fn the_area_numbers_edit_the_active_selection_and_back() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -571,7 +571,7 @@ fn the_area_numbers_edit_the_active_selection_and_back() {
 fn choosing_a_paper_size_resizes_the_selection_or_makes_one() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -599,7 +599,7 @@ fn choosing_a_paper_size_resizes_the_selection_or_makes_one() {
 fn tool_strip_duplicate_remove_rotate_and_remove_all() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -634,7 +634,7 @@ fn tool_strip_duplicate_remove_rotate_and_remove_all() {
 fn there_is_a_limit_of_fifty_and_the_readout_says_so() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -649,7 +649,7 @@ fn there_is_a_limit_of_fifty_and_the_readout_says_so() {
 fn zoom_steps_fit_and_the_wheel() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -680,7 +680,7 @@ fn zoom_steps_fit_and_the_wheel() {
 fn the_keyboard_shortcuts_reach_the_preview() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -716,7 +716,7 @@ fn two(ui: &mut Harness<Platen>) {
 fn two_selections_and_one_with_chips_and_handles() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -749,7 +749,7 @@ fn basic_and_the_light_theme() {
 fn the_narrow_window_and_the_pseudo_locales() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(480.0, 480.0),
 	);
@@ -758,7 +758,12 @@ fn the_narrow_window_and_the_pseudo_locales() {
 	assert_shown(&mut ui, "preview/two-narrow", &[1.0]);
 	let _turn = common::locale_turn();
 	for (tag, name) in [("en-XA", "en-xa"), ("ar-XB", "ar-xb")] {
-		let mut ui = done(Detail::Advanced, ThemeId::Afterglow, tag, (1120.0, 720.0));
+		let mut ui = done(
+			Detail::Advanced,
+			ThemeId::AfterglowDark,
+			tag,
+			(1120.0, 720.0),
+		);
 		two(&mut ui);
 		assert_shown(&mut ui, &format!("preview/two-{name}"), &[1.0]);
 		assert!(
@@ -774,7 +779,7 @@ fn the_narrow_window_and_the_pseudo_locales() {
 fn removing_offers_undo_in_a_toast_and_the_button_brings_it_back() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);
@@ -798,7 +803,7 @@ fn removing_offers_undo_in_a_toast_and_the_button_brings_it_back() {
 fn a_drag_with_fifty_selections_redraws_within_budget() {
 	let mut ui = done(
 		Detail::Advanced,
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		(1120.0, 720.0),
 	);

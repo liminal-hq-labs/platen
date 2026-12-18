@@ -106,13 +106,7 @@ fn word_schema(about: &str, words: &[&str]) -> Schema {
 
 /// The word a theme goes by: the one Preferences keeps in `preferences.toml`.
 fn word(choice: ThemeChoice) -> &'static str {
-	match choice {
-		ThemeChoice::System => "system",
-		ThemeChoice::Dark => "dark",
-		ThemeChoice::Light => "light",
-		ThemeChoice::Violet => "violet",
-		ThemeChoice::Classic => "classic",
-	}
+	choice.word()
 }
 
 /// The mock scanners a scenario can pull the cable of, by short name.
@@ -195,6 +189,8 @@ pub fn state(app: &Platen) -> Value {
 		"view": format!("{:?}", app.view).to_lowercase(),
 		"pane": format!("{:?}", app.pane()).to_lowercase(),
 		"theme": word(app.theme_choice()),
+		"active_theme": crate::theme::resolved(app.theme_choice(), app.appearance().scheme).as_str(),
+		"theme_override": override_state(app),
 		"layout": format!("{:?}", app.layout()).to_lowercase(),
 		"scanner": {
 			"state": format!("{:?}", app.state()).to_lowercase(),
@@ -282,6 +278,21 @@ fn job_state(app: &Platen) -> Value {
 		})),
 		"toasts": app.toast_count(),
 	})
+}
+
+/// The colour override: whether it is applied, how many colours it sets, and what is wrong with it.
+fn override_state(app: &Platen) -> Value {
+	use crate::theme::{Report, Reset};
+	let id = crate::theme::resolved(app.theme_choice(), app.appearance().scheme);
+	let report = app.override_state().report(id);
+	let (status, detail) = match report {
+		Report::NoFile => ("none", Value::Null),
+		Report::Applied(count) => ("applied", json!(count)),
+		Report::NotApplied(error) => ("rejected", json!(error)),
+		Report::Off(Reset::Renamed(path)) => ("reset", json!(path.display().to_string())),
+		Report::Off(Reset::Failed(error)) => ("reset-failed", json!(error)),
+	};
+	json!({"status": status, "detail": detail})
 }
 
 /// Platen's registry.

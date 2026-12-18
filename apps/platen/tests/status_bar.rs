@@ -30,7 +30,7 @@ fn rect_of(
 #[test]
 fn the_status_bar_spans_the_window_at_every_width() {
 	for (width, height) in [(480.0, 480.0), (720.0, 560.0), (1120.0, 720.0)] {
-		for theme in [ThemeId::Afterglow, ThemeId::AfterglowLight] {
+		for theme in [ThemeId::AfterglowDark, ThemeId::AfterglowLight] {
 			let mut ui = shown_at(app(Detail::Advanced, height), theme, "en-CA", width, height);
 			for (role, name) in [
 				(accesskit::Role::Status, None),

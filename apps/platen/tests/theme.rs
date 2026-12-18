@@ -37,7 +37,7 @@ fn now(ui: &mut Harness<Platen>) -> lintel_tokens::Rgba {
 fn opened(choice: ThemeChoice) -> Harness<Platen> {
 	shown_at(
 		app(Detail::Advanced, 720.0).with_theme_choice(choice),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		1120.0,
 		720.0,
@@ -48,7 +48,7 @@ fn opened(choice: ThemeChoice) -> Harness<Platen> {
 fn follow_the_system_reacts_to_the_desktop_scheme_live() {
 	let mut ui = opened(ThemeChoice::System);
 	desktop(&mut ui, Some(Scheme::Dark));
-	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow));
+	assert_eq!(now(&mut ui), ground(ThemeId::AfterglowDark));
 	desktop(&mut ui, Some(Scheme::Light));
 	assert_eq!(
 		now(&mut ui),
@@ -56,12 +56,16 @@ fn follow_the_system_reacts_to_the_desktop_scheme_live() {
 		"light desktop"
 	);
 	desktop(&mut ui, Some(Scheme::Dark));
-	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow), "and back to dark");
+	assert_eq!(
+		now(&mut ui),
+		ground(ThemeId::AfterglowDark),
+		"and back to dark"
+	);
 }
 
 #[test]
 fn a_fixed_theme_ignores_the_desktop() {
-	let mut ui = opened(ThemeChoice::Dark);
+	let mut ui = opened(ThemeChoice::Afterglow);
 	desktop(&mut ui, Some(Scheme::Light));
 	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow));
 	ui.dispatch(Msg::Theme(ThemeChoice::Light));
@@ -73,20 +77,20 @@ fn a_fixed_theme_ignores_the_desktop() {
 
 #[test]
 fn choosing_follow_the_system_after_a_fixed_theme_takes_the_desktop_now() {
-	let mut ui = opened(ThemeChoice::Dark);
+	let mut ui = opened(ThemeChoice::Afterglow);
 	desktop(&mut ui, Some(Scheme::Light));
 	ui.dispatch(Msg::Theme(ThemeChoice::System));
 	ui.pump();
 	assert_eq!(now(&mut ui), ground(ThemeId::AfterglowLight));
 	desktop(&mut ui, Some(Scheme::Dark));
-	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow));
+	assert_eq!(now(&mut ui), ground(ThemeId::AfterglowDark));
 }
 
 #[test]
 fn a_desktop_that_does_not_say_means_dark() {
 	let mut ui = opened(ThemeChoice::System);
 	desktop(&mut ui, None);
-	assert_eq!(now(&mut ui), ground(ThemeId::Afterglow));
+	assert_eq!(now(&mut ui), ground(ThemeId::AfterglowDark));
 }
 
 /// The whole chain except the compositor: Lintel's real Linux watcher reads fake `gdbus` and `dbus-monitor` tools standing
@@ -143,7 +147,7 @@ fn follow_the_system_through_lintels_linux_watcher() {
 	ui.pump();
 	assert_eq!(
 		now(&mut ui),
-		ground(ThemeId::Afterglow),
+		ground(ThemeId::AfterglowDark),
 		"the desktop starts dark"
 	);
 	std::fs::write(&state, "2").unwrap();
