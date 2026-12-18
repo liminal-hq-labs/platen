@@ -1,0 +1,793 @@
+{
+	"scenario": "19-adjustments-basic-and-scope",
+	"description": "The scope row and the canvas are one state: pick Selection 1 in the row, type a brightness for it, type a contrast for Selection 2, then pick Default and type a contrast there. Only selections without their own contrast follow the default (platen.state and the tile checksums), and switching to Basic and back changes no picture and loses no value. Screenshots in the dark and light themes.",
+	"status": "ready",
+	"timeout_ms": 300000,
+	"session": {
+		"size": [
+			1120,
+			1300
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "kind",
+							"value": "photo"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "format",
+							"value": "1"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "resolution",
+							"value": "0"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "preview.start",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "items found",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "selection.none",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 400,
+							"y": 200
+						},
+						"to": {
+							"x": 620,
+							"y": 380
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 770,
+							"y": 560
+						},
+						"to": {
+							"x": 980,
+							"y": 800
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "section.toggle",
+						"params": {
+							"value": "scan"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "section.toggle",
+						"params": {
+							"value": "area"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "section.toggle",
+						"params": {
+							"value": "output"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "base"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "01-selection-2-scope"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Editing",
+							"role": "ComboBox"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Selection 1"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "scope1"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "02-scope-row-follows-to-selection-1"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Brightness value"
+						}
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Backspace",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Delete",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "type",
+						"text": "20"
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Enter"
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "s1-brightness"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "03-selection-1-brightness"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Editing",
+							"role": "ComboBox"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Selection 2"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Contrast value"
+						}
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Backspace",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Delete",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "type",
+						"text": "10"
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Enter"
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "s2-contrast"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Editing",
+							"role": "ComboBox"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Default"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "default"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "04-default-scope-dark"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Contrast value"
+						}
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Backspace",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Delete",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "type",
+						"text": "40"
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Enter"
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "default-contrast"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "05-default-contrast-changed"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Basic"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "basic"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "06-basic-dark"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "light"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "07-basic-light"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Advanced"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "advanced-again"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "08-advanced-light"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "base",
+			"path": "adjust.scope",
+			"equals": "selection-2"
+		},
+		{
+			"as": "scope1",
+			"path": "adjust.scope",
+			"equals": "selection-1"
+		},
+		{
+			"as": "s1-brightness",
+			"path": "preview.selections.0.adjust.manual_values.brightness",
+			"equals": 20
+		},
+		{
+			"as": "s1-brightness",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"equals": null
+		},
+		{
+			"as": "s1-brightness",
+			"path": "preview.selections.0.tile.checksum",
+			"differs_from": {
+				"as": "base",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "s1-brightness",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "base",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "s2-contrast",
+			"path": "adjust.scope",
+			"equals": "selection-2"
+		},
+		{
+			"as": "s2-contrast",
+			"path": "preview.selections.1.adjust.manual_values.contrast",
+			"equals": 10
+		},
+		{
+			"as": "s2-contrast",
+			"path": "preview.selections.0.adjust.manual_values.contrast",
+			"equals": null
+		},
+		{
+			"as": "default",
+			"path": "adjust.scope",
+			"equals": "default"
+		},
+		{
+			"as": "default",
+			"path": "adjust.defaults.contrast",
+			"equals": 0
+		},
+		{
+			"as": "default-contrast",
+			"path": "adjust.defaults.contrast",
+			"equals": 40
+		},
+		{
+			"as": "default-contrast",
+			"path": "preview.selections.0.adjust.effective.contrast",
+			"equals": 40
+		},
+		{
+			"as": "default-contrast",
+			"path": "preview.selections.1.adjust.effective.contrast",
+			"equals": 10
+		},
+		{
+			"as": "default-contrast",
+			"path": "preview.selections.0.adjust.manual_values.contrast",
+			"equals": null
+		},
+		{
+			"as": "default-contrast",
+			"path": "preview.selections.0.tile.checksum",
+			"differs_from": {
+				"as": "s2-contrast",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "default-contrast",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "s2-contrast",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "basic",
+			"path": "detail",
+			"equals": "basic"
+		},
+		{
+			"as": "basic",
+			"path": "preview.selections.0.tile.checksum",
+			"same_as": {
+				"as": "default-contrast",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "basic",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "default-contrast",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "advanced-again",
+			"path": "detail",
+			"equals": "advanced"
+		},
+		{
+			"as": "advanced-again",
+			"path": "preview.selections.0.adjust.manual_values.brightness",
+			"equals": 20
+		},
+		{
+			"as": "advanced-again",
+			"path": "adjust.defaults.contrast",
+			"equals": 40
+		},
+		{
+			"as": "advanced-again",
+			"path": "adjust.scope",
+			"equals": "default"
+		},
+		{
+			"as": "advanced-again",
+			"path": "render.idle",
+			"equals": true
+		}
+	]
+}

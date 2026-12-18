@@ -1,0 +1,805 @@
+{
+	"scenario": "18-adjustments-advanced",
+	"description": "Advanced detail with two selections on the mock photo: drag the Brightness slider thumb, type a Contrast number, reset it with its glyph, switch Auto off and on, hold Before, and Reset all, all through the real controls. platen.state and the tile checksums show that only the active selection changed, and that each undo-able step returns the picture the earlier state had. Screenshots in the dark and light themes.",
+	"status": "ready",
+	"timeout_ms": 300000,
+	"session": {
+		"size": [
+			1120,
+			1300
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Ready",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"call": {
+						"name": "detail.set",
+						"params": {
+							"value": "advanced"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "kind",
+							"value": "photo"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "format",
+							"value": "1"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "setting.set",
+						"params": {
+							"name": "resolution",
+							"value": "0"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "preview.start",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "Previewing",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "absent"
+						},
+						"timeout_ms": 30000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"name": "items found",
+								"match": "contains",
+								"role": "Status"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "selection.none",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 400,
+							"y": 200
+						},
+						"to": {
+							"x": 620,
+							"y": 380
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"x": 770,
+							"y": 560
+						},
+						"to": {
+							"x": 980,
+							"y": 800
+						},
+						"steps": 8
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "section.toggle",
+						"params": {
+							"value": "scan"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "section.toggle",
+						"params": {
+							"value": "area"
+						}
+					}
+				},
+				{
+					"call": {
+						"name": "section.toggle",
+						"params": {
+							"value": "output"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "base"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "01-advanced-selection-2-dark"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "drag",
+						"target": {
+							"name": "Brightness",
+							"role": "Slider"
+						},
+						"to": {
+							"x": 158,
+							"y": 644
+						},
+						"steps": 6
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"stamp_at_least": "@base.render.stamp+1"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "dragged"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "02-brightness-dragged"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Contrast value"
+						}
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Backspace",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Delete",
+						"repeat": 8
+					}
+				},
+				{
+					"keys": {
+						"action": "type",
+						"text": "35"
+					}
+				},
+				{
+					"keys": {
+						"action": "press",
+						"key": "Enter"
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 200
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"stamp_at_least": "@dragged.render.stamp+1"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "typed"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "03-contrast-typed"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Reset Contrast",
+							"match": "prefix"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"stamp_at_least": "@typed.render.stamp+1"
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "glyph"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "04-contrast-reset-by-glyph"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Auto",
+							"role": "Switch",
+							"match": "prefix"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "auto-off"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "05-auto-off"
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Auto",
+							"role": "Switch",
+							"match": "prefix"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "auto-on"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "press",
+						"target": {
+							"name": "Hold to compare with the unadjusted picture"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "held"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "06-before-held"
+					}
+				},
+				{
+					"act": {
+						"action": "release",
+						"target": {
+							"name": "Hold to compare with the unadjusted picture"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "released"
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"name": "Reset all"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "reset-all"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "07-reset-all"
+					}
+				},
+				{
+					"call": {
+						"name": "theme.set",
+						"params": {
+							"value": "light"
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "08-light-theme-after-reset"
+					}
+				},
+				{
+					"call": {
+						"name": "adjust.set",
+						"params": {
+							"selection": 1,
+							"field": "brightness",
+							"value": 30
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 400
+						},
+						"timeout_ms": 10000
+					}
+				},
+				{
+					"screenshot": {
+						"name": "09-light-theme-one-change"
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "base",
+			"path": "preview.selections.0.tile.stage",
+			"equals": "full"
+		},
+		{
+			"as": "base",
+			"path": "preview.selections.1.tile.stage",
+			"equals": "full"
+		},
+		{
+			"as": "base",
+			"path": "preview.selections.1.adjust.badge",
+			"equals": "A"
+		},
+		{
+			"as": "base",
+			"path": "adjust.scope",
+			"equals": "selection-2"
+		},
+		{
+			"as": "base",
+			"path": "adjust.histogram.before_pixels",
+			"min": 1000
+		},
+		{
+			"as": "dragged",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"min": 1
+		},
+		{
+			"as": "dragged",
+			"path": "preview.selections.0.adjust.manual_values.brightness",
+			"equals": null
+		},
+		{
+			"as": "dragged",
+			"path": "preview.selections.1.tile.checksum",
+			"differs_from": {
+				"as": "base",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "dragged",
+			"path": "preview.selections.0.tile.checksum",
+			"same_as": {
+				"as": "base",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "dragged",
+			"path": "preview.selections.0.tile.generation",
+			"same_as": {
+				"as": "base",
+				"path": "preview.selections.0.tile.generation"
+			}
+		},
+		{
+			"as": "dragged",
+			"path": "preview.selections.1.adjust.badge",
+			"equals": "A+"
+		},
+		{
+			"as": "typed",
+			"path": "preview.selections.1.adjust.manual_values.contrast",
+			"equals": 35
+		},
+		{
+			"as": "typed",
+			"path": "preview.selections.0.adjust.manual_values.contrast",
+			"equals": null
+		},
+		{
+			"as": "typed",
+			"path": "preview.selections.0.tile.checksum",
+			"same_as": {
+				"as": "base",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "typed",
+			"path": "preview.selections.1.tile.checksum",
+			"differs_from": {
+				"as": "dragged",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "glyph",
+			"path": "preview.selections.1.adjust.manual_values.contrast",
+			"equals": null
+		},
+		{
+			"as": "glyph",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"min": 1
+		},
+		{
+			"as": "glyph",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "dragged",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "auto-off",
+			"path": "preview.selections.1.auto",
+			"equals": false
+		},
+		{
+			"as": "auto-off",
+			"path": "preview.selections.0.auto",
+			"equals": true
+		},
+		{
+			"as": "auto-off",
+			"path": "preview.selections.1.adjust.badge",
+			"equals": "M"
+		},
+		{
+			"as": "auto-off",
+			"path": "preview.selections.1.tile.checksum",
+			"differs_from": {
+				"as": "dragged",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "auto-off",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"same_as": {
+				"as": "dragged",
+				"path": "preview.selections.1.adjust.manual_values.brightness"
+			}
+		},
+		{
+			"as": "auto-on",
+			"path": "preview.selections.1.auto",
+			"equals": true
+		},
+		{
+			"as": "auto-on",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "dragged",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "held",
+			"path": "adjust.before",
+			"equals": true
+		},
+		{
+			"as": "held",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "auto-on",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "released",
+			"path": "adjust.before",
+			"equals": false
+		},
+		{
+			"as": "released",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "auto-on",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "reset-all",
+			"path": "preview.selections.1.adjust.manual_values.brightness",
+			"equals": null
+		},
+		{
+			"as": "reset-all",
+			"path": "preview.selections.1.adjust.badge",
+			"equals": "A"
+		},
+		{
+			"as": "reset-all",
+			"path": "preview.selections.1.tile.checksum",
+			"same_as": {
+				"as": "base",
+				"path": "preview.selections.1.tile.checksum"
+			}
+		},
+		{
+			"as": "reset-all",
+			"path": "preview.selections.0.tile.checksum",
+			"same_as": {
+				"as": "base",
+				"path": "preview.selections.0.tile.checksum"
+			}
+		},
+		{
+			"as": "reset-all",
+			"path": "render.idle",
+			"equals": true
+		}
+	]
+}
