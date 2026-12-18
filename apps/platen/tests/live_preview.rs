@@ -357,8 +357,10 @@ fn a_burst_of_fifty_changes_ends_on_the_last_value_with_a_handful_of_renders() {
 		started - started0,
 		cancelled - cancelled0
 	);
+	// A burst of 50 may start a handful of renders, never one per message. How many depends on how busy the machine is (9 were
+	// started once under a full test run), so the bound is generous: 50 queued renders would be four times it.
 	assert!(
-		started - started0 <= 8,
+		started - started0 <= 12,
 		"superseded renders were replaced, not queued"
 	);
 }
