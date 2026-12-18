@@ -373,3 +373,17 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 - **Finish line.** Undo and Redo cover everything a person does to the items: drawing, moving, resizing, turning, removing and ticking a selection, and every adjustment change (a slider drag is one step, as are Auto, a reset and a correction). One history, not two. Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo, both in the shortcuts table and the menu, and a change of state is said aloud. A new preview clears the history. The existing selection undo and the adjustment undo stack of 64 (PLT-238) become parts of it. Disabled when there is nothing to do. This is what the title bar's Undo and Redo buttons will run (owner decision 45).
 - **Files owned.** `apps/platen/src/preview/**` (selection edits), `src/render/edit.rs` (adjustments), a new `src/history.rs`, `src/shortcuts.rs` and `src/view/menu.rs` entries.
 - **Tests.** Goldens of the menu with Undo and Redo enabled and disabled; a mixed sequence (draw, adjust, turn, remove) undone and redone back to the same pixels, checked by tile checksums; a scenario `28-undo-redo` through real keys and menu clicks.
+
+### WP-ASYNC-PLAN — Plan the async-first design (document only)
+
+- **Finish line.** `docs/async.md` says how Lintel and Platen become async first, so a fresh builder can do WP-UIK-33 and WP-PLT-34 from it alone. It decides the executor (own small one or a runtime, and why, with the size and dependency cost against the 24 MB and 12 MB budgets), the `Task` API (`Task::future`, `Task::stream`, `Task::blocking`, cancellation by drop or by handle, ordering and latest-wins helpers), how the render worker and the backend thread fit, how tests drive futures deterministically (no sleeps), and the migration order with a risk list. No code.
+- **Files owned.** `docs/async.md`, the two package entries below.
+
+### WP-UIK-33 — Async tasks in Lintel (planned)
+
+- Stacks on WP-UIK-32 in the Lintel stack. Contents come from `docs/async.md`.
+
+### WP-PLT-34 — Move Platen onto async tasks (planned)
+
+- After WP-UIK-33 and WP-PLT-33. Contents come from `docs/async.md`.
+
