@@ -289,13 +289,14 @@ impl Run<'_> {
 		if self.first_thumb.is_none() {
 			self.first_thumb = Some(thumb.clone());
 		}
-		let side = self.opts.duplex.then(|| {
-			if self.arrived % 2 == 0 {
+		let side = self
+			.opts
+			.duplex
+			.then_some(if self.arrived.is_multiple_of(2) {
 				Side::Front
 			} else {
 				Side::Back
-			}
-		});
+			});
 		if self.opts.one_file {
 			if self.writer.is_none() {
 				self.writer = Some(self.new_writer().map_err(Stop::Failed)?);
