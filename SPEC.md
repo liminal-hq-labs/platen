@@ -80,7 +80,8 @@ One window. The settings column is at the start side (left in left-to-right loca
 ### Detection (P5)
 
 - With Size set to Automatic, Platen looks for items after each preview and proposes a selection for each (one for Document, several for Photo). Detect items runs it on request, at a chosen sensitivity. Hand-made selections are kept; proposals can be undone.
-- Straighten rotates each output by the small angle found.
+- Straighten rotates each output by the small angle found: with it on a detected selection keeps its tilt and the output is upright; with it off the selection is the item's upright bounding box (PLT-215).
+- Detection runs off the UI thread. A re-detect keeps hand-made selections; a new find over a proposal it replaces keeps that one's manual adjustments and Auto switch (PLT-212). The toast says "n items found" with Undo; changing the sensitivity looks again. Photos laid edge to edge come out as one rectangle (PLT-114).
 
 ### Scanning and saving (P4)
 
