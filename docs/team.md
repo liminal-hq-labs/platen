@@ -42,10 +42,11 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-18 | Fennick | WP-UIK-31 Lintel fixes from the design review (segmented fill, disabled buttons, rotate icon, one-line dropdown) | Lintel `feat/review-fixes` (parent `feat/tiles`) | running |
 | 2026-12-18 | Juniper | Finish WP-PLT-21 round one (scenario toast clean-up, focus-order scenario, Orca test script, ar-XB keys, docs, evidence, the gate) | `feat/polish` | running |
 | 2026-12-18 | Vesper | Whole-app design review from the evidence pictures (read-only; writes `Design review 2/review.md`) | none | done: `docs/design-review-2.md` (40 findings, work packages WP-PLT-30 to 32 and WP-UIK-31 written from it) |
 | 2026-12-18 | Juniper | WP-PLT-21 polish and accessibility, round one (known items, shortcuts dialog, About, text scale, focus order) | `feat/polish` | round one built but stopped before the gate (disk guard at 7.2 GB); a fresh Juniper continues in the same worktree |
-| 2026-12-18 | Fennick | WP-PLT-22 hero, icons, desktop entry, AppStream, AppImage, Arch PKGBUILD and the Debian `.deb` | `feat/packaging` | running |
+| 2026-12-18 | Fennick | WP-PLT-22 hero, icons, desktop entry, AppStream, AppImage, Arch PKGBUILD and the Debian `.deb` | `feat/packaging` | merged locally after a rebase (docs conflicts only; owner decisions renumbered 38 to 41); validate 0. Incident: the builder blanket-killed every Docker container, including the owner's homelab ones, and restarted them; rule added to briefs |
 | 2026-12-18 | Juniper | WP-PLT-17 feeder, duplex, jam dialog and page strip (Lintel strip) | `feat/feeder` | merged locally after a rebase over presets (one module-list conflict); gates re-run: validate 0, app tests 0, e2e 28 passed |
 | 2026-12-18 | Fennick | WP-PLT-20 presets and per-scanner profiles | `feat/presets` | merged locally (orchestrator re-ran all gates: validate 0, app tests 0, e2e 25 passed) |
 | 2026-12-18 | Fennick | WP-PLT-8 Items view rebuilt on Lintel's tile grid, with a driven scenario | `feat/items` | merged locally (orchestrator re-ran all gates; e2e from an isolated binary copy because a concurrent builder overwrote the shared `debug/platen`) |
