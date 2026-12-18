@@ -74,6 +74,7 @@ One window. The settings column is at the start side (left in left-to-right loca
 - While a selection is active, the Area section, Size, orientation and Rotate describe it and edit it; with none active they edit the scan area.
 - Removing selections offers Undo (one level) in a toast and with Ctrl+Z. There are at most 50 selections.
 - The Glass view shows the whole area; the Items view shows each selection as it will be saved.
+- **Items view (built, WP-PLT-8).** One tile per selection in output order, each showing the selection's own adjusted picture as the scan saves it, captioned "Item n" with its output size in millimetres. A click selects the tile and makes that selection active; the tick is the scan tick; Rotate turns the output a quarter; Remove (or Delete) removes it with the Undo toast; Enter or a double-click returns to Glass fitted to the selection. The tiles are not reorderable: their order is the output order.
 - Position, size in millimetres, inches or pixels, output pixels and an estimated file size are shown for the active selection.
 - A feeder source has no selections.
 

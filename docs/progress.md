@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-8: Items view on the tile grid (2026-12-18)
+
+**Done.** The Items view is Lintel's `TileGrid`: one tile per selection with the render worker's adjusted Items picture, caption "Item n", the output size in millimetres, a tick (the scan tick), Rotate and Remove buttons, and the adjustment badge slot (`adjustment_badge`, empty until WP-PLT-24). A click selects and activates, Space or a click on the tick flips the tick, Enter or a double-click opens Glass fitted to the selection, Delete and Remove take it away with the Undo toast. Not reorderable (PLT-263). `tests/items.rs` and scenario `20-items-view`.
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-8/` (README there).
+
+**Found.** The tile detail line cannot hold a file name (PLT-264); Lintel's Rotate button glyph reads as an open padlock at 24 px (a Lintel matter, not changed here).
+
+**Next.** WP-PLT-24 fills the badge slot.
+
 ## WP-PLT-23: area corrections, crate side (2026-12-18)
 
 **Done.** Sharpen, reduce print pattern, remove dust, fix backlighting, remove background and enhance text are pure functions in `crates/platen-imaging/src/adjust/{sharpen,descreen,dust,backlight,background,text}.rs` with a private shared `area.rs`, run inside `render` at their places in the order (backlight inside the point stage, which splits into two tables only when it is on; the other five after saturation), sizes in millimetres converted with the raster's dpi, Off byte-exact at 8 and 16 bits, in colour and grey, cancelled every 32 rows (PLT-220 to PLT-230). `platen-core` gained the values (`Emphasis`, `PrintPattern`, five fields on `Adjustments`, `AdjustmentPatch` and `ResolvedAdjustments`, additive with `serde(default)`); WP-PLT-24 only has to bind controls to them. `CHAIN` marks all twelve steps on.
