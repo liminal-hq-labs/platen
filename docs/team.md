@@ -42,8 +42,13 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
-| 2026-12-18 | Juniper | WP-PLT-30 settings column: one-row sliders, flush sections, one-line headings, Adjustments order, corrections grid, Output fixes, 720 px fit | `feat/column` | running |
-| 2026-12-18 | Fennick | WP-PLT-31 chips, tile badges, toast inset, state panels, honest footer, icons, and the first-search race | `feat/chips` | running |
+| 2026-12-18 | Juniper | WP-UIK-33 async tasks in Lintel (executor, `Task` API, `App::started`, idle tracking, `run_until_idle`) | Lintel `feat/async-tasks` | running |
+| 2026-12-18 | Fennick | WP-PLT-37 adopt the new Lintel title bar, quick actions (New scan, Save, Undo, Redo) and chips | `feat/quick-actions` | running |
+| 2026-12-18 | Juniper | WP-UIK-32 instance titles, title bar quick actions and the review gaps | Lintel `feat/title-quick-actions` (PR #18) | merged |
+| 2026-12-18 | Fennick | WP-PLT-33 one undo and redo history | `feat/history` | merged |
+| 2026-12-18 | Corbel | WP-ASYNC-PLAN the async-first design | `docs/async.md` | merged |
+| 2026-12-18 | Juniper | WP-PLT-30 settings column: one-row sliders, flush sections, one-line headings, Adjustments order, corrections grid, Output fixes, 720 px fit | `feat/column` | merged |
+| 2026-12-18 | Fennick | WP-PLT-31 chips, tile badges, toast inset, state panels, honest footer, icons, and the first-search race | `feat/chips` | merged |
 | 2026-12-18 | Fennick | WP-UIK-31 Lintel fixes from the design review (segmented fill, disabled buttons, rotate icon, one-line dropdown) | Lintel `feat/review-fixes` (PR #17, stack #3) | merged locally; validate re-run: exit 0; Platen goldens regenerated and verified twice |
 | 2026-12-18 | Juniper | Finish WP-PLT-21 round one (scenario toast clean-up, focus-order scenario, Orca test script, ar-XB keys, docs, evidence, the gate) | `feat/polish` | merged locally after a rebase (docs conflicts, duplicates removed); validate 0, app tests twice, e2e 29 passed |
 | 2026-12-18 | Vesper | Whole-app design review from the evidence pictures (read-only; writes `Design review 2/review.md`) | none | done: `docs/design-review-2.md` (40 findings, work packages WP-PLT-30 to 32 and WP-UIK-31 written from it) |

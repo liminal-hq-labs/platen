@@ -405,4 +405,3 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 - **Files owned.** `src/view/{mod,menu,preview,footer}.rs`, `src/app.rs` (title and start-up only), a new `src/quick_actions.rs`, `src/preview/chip*` if present, the catalogues for the new strings, goldens, `docs/lintel-gaps.md`.
 - **Must not touch.** `src/view/{column,adjust,options}.rs`, `dialogs/**` (WP-PLT-32), `src/history.rs`, `src/render/**`, the Lintel tree.
 - **Tests.** Title bar goldens with and without a scanner, the strip enabled and disabled at 1120 and at a narrow width (collapsed), keys and tooltips, a test that each button sends the same message as its menu row, the first-search tests unchanged, a scenario `29-quick-actions` through real clicks. Regenerate the goldens Lintel's changes moved (verify twice, no flag), and look at a sample.
-
