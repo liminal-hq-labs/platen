@@ -1,0 +1,225 @@
+{
+	"scenario": "03-change-settings",
+	"description": "Change settings by name and by the controls, and check the model, the status line and the form agree.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		]
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Platen Mock Flatbed"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "kind",
+					"value": "document"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "doc"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution.dpi",
+					"value": "600"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "dpi"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Status",
+						"name": "600 dpi",
+						"match": "contains"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "png"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "template",
+					"value": "e2e_{n}"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "template"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "settings-changed"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Tab",
+					"name": "Photo"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "photo"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "TextInput",
+						"name": "File name"
+					},
+					"expect": [
+						{
+							"text": {
+								"field": "value",
+								"equals": "e2e_{n}"
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "settings-photo-again"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "doc",
+			"path": "settings.kind",
+			"equals": "document"
+		},
+		{
+			"as": "dpi",
+			"path": "settings.resolution",
+			"equals": 600
+		},
+		{
+			"as": "png",
+			"path": "settings.format",
+			"equals": "png"
+		},
+		{
+			"as": "template",
+			"path": "settings.template",
+			"equals": "e2e_{n}"
+		},
+		{
+			"as": "photo",
+			"path": "settings.kind",
+			"equals": "photo"
+		}
+	]
+}

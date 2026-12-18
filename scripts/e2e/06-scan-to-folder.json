@@ -1,0 +1,24 @@
+{
+	"scenario": "06-scan-to-folder",
+	"description": "Scan to a temporary folder on the mock backend and check the file's name, size and format.",
+	"status": "pending",
+	"pending_reason": "WP-PLT-12 (the scan job) is not built: Msg::Scan does nothing yet, so there is no file to check.",
+	"session": {
+		"size": [
+			1120,
+			720
+		]
+	},
+	"intended_steps": [
+		"scanner.refresh and wait for the scanner",
+		"setting.set folder to a folder under the session's temporary directory",
+		"setting.set template to e2e_{n}, format PNG",
+		"preview.start, selection.all",
+		"scan.start",
+		"wait_for a toast or the status line saying the scan finished",
+		"check the file exists in the folder with the expected name and decodes at the expected size (the runner's `files` check, to be added with WP-PLT-12)",
+		"screenshot the finished state"
+	],
+	"steps": [],
+	"expect": []
+}

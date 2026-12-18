@@ -1,0 +1,225 @@
+{
+	"scenario": "05-detail-and-view",
+	"description": "Switch Basic and Advanced and Glass and Items, checking the controls that come and go.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		]
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"role": "ComboBox",
+						"name": "Scanner",
+						"value": "Platen Mock Flatbed"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "detail.set",
+				"params": {
+					"value": "basic"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "basic"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Preset"
+					},
+					"expect": [
+						{
+							"absent": true
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Bit depth"
+					},
+					"expect": [
+						{
+							"absent": true
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "basic-mode"
+			}
+		},
+		{
+			"call": {
+				"name": "detail.set",
+				"params": {
+					"value": "advanced"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "advanced"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Preset"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "ComboBox",
+						"name": "Bit depth"
+					},
+					"expect": [
+						{
+							"count": {
+								"eq": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"screenshot": {
+				"name": "advanced-mode"
+			}
+		},
+		{
+			"call": {
+				"name": "view.set",
+				"params": {
+					"value": "items"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "items"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "items-view"
+			}
+		},
+		{
+			"call": {
+				"name": "view.set",
+				"params": {
+					"value": "glass"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"as": "glass"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "basic",
+			"path": "detail",
+			"equals": "basic"
+		},
+		{
+			"as": "advanced",
+			"path": "detail",
+			"equals": "advanced"
+		},
+		{
+			"as": "items",
+			"path": "view",
+			"equals": "items"
+		},
+		{
+			"as": "glass",
+			"path": "view",
+			"equals": "glass"
+		}
+	]
+}

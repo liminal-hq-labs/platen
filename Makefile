@@ -3,7 +3,7 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-.PHONY: validate fmt clippy test headers deny markdown actionlint banner
+.PHONY: validate fmt clippy test headers deny markdown actionlint banner e2e
 
 validate: fmt clippy test headers deny markdown
 
@@ -35,3 +35,11 @@ actionlint:
 # `validate`: it needs tools a plain checkout lacks.
 banner:
 	bash scripts/check-banner.sh
+
+# The end-to-end scenarios (docs/e2e.md): builds the app with the `drive` feature, then replays scripts/e2e/*.json through
+# Lintel's `lintel-mcp` on the mock backend, headless. Not part of `validate`: it needs Lintel's checkout beside this one
+# with `lintel-mcp` built (`cargo build -p lintel-mcp` there) and python3.
+E2E_TARGET ?= $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(CURDIR)/apps/platen/target)
+e2e:
+	cd apps/platen && cargo build --features drive
+	python3 -I $(CURDIR)/scripts/e2e/run.py --bin $(E2E_TARGET)/debug/platen
