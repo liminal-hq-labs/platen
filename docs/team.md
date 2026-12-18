@@ -42,8 +42,8 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
-| 2026-12-18 | Juniper | WP-PLT-9b wire SANE into the app, verified on the SANE `test` device only | `feat/sane` | running |
-| 2026-12-18 | Fennick | WP-PLT-12 the scan job in the app, real driven scan scenario | `feat/scanjob` | running |
+| 2026-12-18 | Juniper | WP-PLT-9b wire SANE into the app, verified on the SANE `test` device only | `feat/sane` | merged locally (gate re-run by the orchestrator; same 3 theme-test failures, from Lintel's new mapping) |
+| 2026-12-18 | Fennick | WP-PLT-12 the scan job in the app, real driven scan scenario | `feat/scanjob` | merged locally after a rebase onto SANE (gate re-run by the orchestrator: validate, e2e exit 0; app tests fail only the 3 theme tests) |
 | 2026-12-18 | Juniper | WP-UIK-30 Afterglow ladder, Charcoal, system mapping and theme overrides (Lintel part) | Lintel `feat/themes` (PR #13, stack #3) | merged locally; Charcoal grey awaiting the owner's pick |
 | 2026-12-18 | Fennick | WP-PLT-10 scanner chooser and device states, SetAuto wiring, status bar width fix | `feat/chooser` | merged locally (gate re-run by the orchestrator: validate, app tests, e2e all exit 0; 10 scenarios pass, 2 pending) |
 | 2026-12-18 | Fennick | WP-PLT-26 drive hook, MCP registration, end-to-end scenarios | `feat/drive` | merged locally (gate re-run by the orchestrator: both exit 0; 5 scenarios pass, 2 pending) |
