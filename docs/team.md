@@ -42,7 +42,7 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
-| 2026-12-18 | Fennick | WP-PLT-27 Platen's side of the Afterglow ladder; clears the 3 red theme tests | `feat/platen-themes` | running |
+| 2026-12-18 | Fennick | WP-PLT-27 Platen's side of the Afterglow ladder; clears the 3 red theme tests | `feat/platen-themes` | merged locally (gate re-run by the orchestrator: all three exit 0, main is green again) |
 | 2026-12-18 | Juniper | WP-UIK-26 Lintel two-axis scrolling | Lintel `feat/scroll2` (parent `feat/themes`) | running |
 | 2026-12-18 | Juniper | WP-PLT-9b wire SANE into the app, verified on the SANE `test` device only | `feat/sane` | merged locally (gate re-run by the orchestrator; same 3 theme-test failures, from Lintel's new mapping) |
 | 2026-12-18 | Fennick | WP-PLT-12 the scan job in the app, real driven scan scenario | `feat/scanjob` | merged locally after a rebase onto SANE (gate re-run by the orchestrator: validate, e2e exit 0; app tests fail only the 3 theme tests) |
