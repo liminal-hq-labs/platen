@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Replays the end-to-end scenarios through Lintel's MCP server (`lintel-mcp`) on the mock backend.
+# Replays the end-to-end scenarios through Lintel's MCP server (`lintel-mcp`) on the mock backend (or SANE's `test` device).
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -122,7 +122,11 @@ def run_scenario(mcp, path, binary, out):
 	session = scenario.get("session", {})
 	# `{tmp}` in an env value is a fresh folder for this scenario (removed after), so a scenario that keeps settings starts clean.
 	scratch = tempfile.mkdtemp(prefix="platen-e2e-")
-	env = {key: value.replace("{tmp}", scratch) for key, value in session.get("env", {}).items()}
+	# Every scenario runs on the mock unless it says otherwise: the app's default is `auto`, which would use the machine's real
+	# SANE scanners (PLT-190). A SANE scenario sets `PLATEN_BACKEND` and a private `SANE_CONFIG_DIR` itself.
+	env = {"PLATEN_BACKEND": "mock"}
+	# `{here}` is this folder (`scripts/e2e`), where `sane-test-config/dll.conf` enables only SANE's software `test` device.
+	env.update({key: value.replace("{tmp}", scratch).replace("{here}", HERE) for key, value in session.get("env", {}).items()})
 	start = {"action": "start", "command": binary, "args": session.get("args", []), "env": env}
 	for key in ("size", "scale", "display"):
 		if key in session:
