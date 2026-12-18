@@ -39,7 +39,7 @@ Default size 1120 × 720 logical pixels; minimum 480 × 480. Title Case title: "
 
 | Region | Lintel | Notes |
 |---|---|---|
-| Title bar | `title_bar` | App menu button at the start (where the desktop's control style puts it), centred title, window buttons at the end. While a preview exists the title is "Platen" only; the scanner's name lives in the column and status bar |
+| Title bar | `title_bar` | App menu button at the start (where the desktop's control style puts it), then the quick actions (a `quick_actions` strip of New scan, Save, Undo and Redo, left out when the window is narrow, PLT-391 and PLT-392), the open scanner's name in the centre (the window's own title too; the app's name is on the menu button, PLT-390), window buttons at the end |
 | App menu | `app_menu` | Choose scanner… · Refresh scanners · Presets ▸ · View ▸ (Basic, Advanced; Glass, Items; Zoom; Theme ▸; Units ▸) · Preferences… · Keyboard shortcuts · About Platen · Quit. No menu bar by default; "Show menu bar" in View adds File, Edit, View, Scan, Help with the same commands |
 | Settings column | `Column` in a region named `settings` (landmark: navigation), on the `bg-sidebar` role, 340 px wide | Fixed width until Lintel has a split pane; then resizable between 300 and 460 px |
 | Preview | `Column` in a region named `preview` (landmark: main) | Tool strip, canvas, readout row |
@@ -702,7 +702,8 @@ Everything works without a pointer. Shortcuts are shown in tooltips and in the a
 
 | Keys | Action |
 |---|---|
-| Ctrl+P | Preview |
+| Ctrl+P | Preview (the strip's and the menu's New scan) |
+| Ctrl+S | Save the pages a feeder scan is holding (the strip's and the menu's Save; does nothing with none) |
 | Ctrl+Enter | Scan |
 | Escape | Cancel the running preview or scan; cancel a drag; close a toast's focus |
 | Ctrl+D | Detect items |

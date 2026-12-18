@@ -15,6 +15,7 @@ use lintel_i18n::UiText;
 use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::dropdown::{Dropdown, DropdownOption};
 use lintel_widgets::image_view::{ImageView, Zoom};
+use lintel_widgets::marquee::{ChipPlacement, ChipStyle};
 use lintel_widgets::ribbon::RibbonIcon;
 use lintel_widgets::segmented::segmented;
 use lintel_widgets::separator::Separator;
@@ -254,7 +255,7 @@ fn detect_button(app: &Platen) -> Element<Msg> {
 		None
 	};
 	let mut content = TooltipContent::new(ui(keys::PLATEN_PREVIEW_TOOL_DETECT)).shortcut(
-		lintel_i18n::UiText::data(lintel_widgets::shortcuts::Shortcut::ctrl('d').label()),
+		lintel_i18n::UiText::data_ltr(lintel_widgets::shortcuts::Shortcut::ctrl('d').label()),
 	);
 	if let Some(reason) = reason {
 		content = content.reason(ui(reason));
@@ -382,6 +383,11 @@ fn canvas(app: &Platen) -> Element<Msg> {
 	))
 	.nudge_steps(1.0, 10.0, step)
 	.dim_outside(Some(0.35))
+	// The chip is dark with light text in every theme, lifted above a small selection, and a left-out selection's outline
+	// is muted (G-PLT-31a, PLT-395).
+	.chip_style(ChipStyle::Dark)
+	.chip_placement(ChipPlacement::OutsideWhenSmall)
+	.muted_unticked(true)
 	.show_marquees(!previewing)
 	.marquees(app.marquees())
 	.overlays(crate::preview::adjusted::overlays(app))

@@ -2,11 +2,21 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-37: the new Lintel title bar and quick actions (2026-12-18)
+
+**Done.** The window follows Lintel's names rule (`instance_title`), the title bar has a strip of New scan, Save, Undo and Redo beside the app menu button, each made from the app menu's row by one table in `src/quick_actions.rs` (PLT-390 to PLT-393). Ctrl+S saves held feeder pages. Workaround PLT-360 (the start-up appearance nudge) is removed and PLT-340 narrowed (PLT-396, PLT-397). The marquee chip is dark, lifted when small, with a muted unticked outline; toasts clear the readout and status bar; the state panel's centring and the footer's key names use Lintel's `Label::align` and `UiText::data_ltr` (PLT-394, PLT-395, PLT-398). Gaps G-PLT-31a to e, G-PLT-S7 and S8 are marked in [lintel-gaps.md](lintel-gaps.md).
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-37/` (README there). Goldens: `tests/quick_actions.rs`, `scripts/e2e/29-quick-actions.json`, and every golden that shows the title bar, a tile caption, a chip or a toast re-recorded.
+
+**Not verified.** The strip in a real window on a real desktop (headless harness only); the stacked footer height used for the toast inset; right-to-left strip order beyond the `ar-XB` golden.
+
+**Next.** WP-PLT-32 moves the dialogs onto `data_ltr` and a centred About; the strip's own setting (which actions) when Lintel offers one.
+
 ## WP-PLT-33: one undo and redo history (2026-12-18)
 
 **Done.** `src/history.rs` replaces the one-level selection undo and the 64-step adjustment stack with one history of snapshots taken around `update` (PLT-380 to PLT-389). Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y, the app menu's Undo and Redo (disabled when empty) and the toasts' Undo all run `Msg::History`; each change of state is announced. `can_undo`, `can_redo` and the messages are ready for the title bar's buttons, which wait for a Lintel package. Tests: `tests/history.rs` (a test per kind of edit, a mixed sequence checked by tile checksums, the keys, the menu goldens), scenario `28-undo-redo`. Goldens moved by this package: the shortcuts window (`polish/shortcuts-*`, `text-*-shortcuts`) and `prefs/theme-menu`.
 
-**Next.** The title bar's Undo and Redo buttons (after the Lintel title bar package) and a "Undo {step}" label in the menu if wanted.
+**Next.** (Done in WP-PLT-37: the title bar's Undo and Redo buttons.) Still open: a "Undo {step}" label in the menu if wanted.
 
 ## WP-ASYNC-PLAN: the async-first plan (2026-12-18)
 

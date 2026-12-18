@@ -25,6 +25,8 @@
 
 "platen.shortcuts.preview" = "Preview"
 "platen.shortcuts.scan" = "Scan"
+# translator: saves the pages a feeder scan is holding (the Save button under the page strip).
+"platen.shortcuts.save-pages" = "Save the scanned pages"
 "platen.shortcuts.escape" = "Cancel the running preview or scan, or a drag; with nothing running, deselect"
 "platen.shortcuts.detect" = "Detect items"
 

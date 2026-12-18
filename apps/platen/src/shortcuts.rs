@@ -19,6 +19,7 @@ use lintel_widgets::shortcuts::{NamedKey, Shortcut, ShortcutKey, Shortcuts};
 
 use crate::history::HistoryMsg;
 use crate::i18n::{Key, keys, ui};
+use crate::job::feeder::PagesMsg;
 use crate::msg::{Msg, Section};
 use crate::presets::PresetMsg;
 use crate::preview::CanvasMsg;
@@ -179,6 +180,12 @@ pub fn rows() -> Vec<Row> {
 			keys::PLATEN_SHORTCUTS_SCAN,
 			&[plain(NamedKey::Enter).with_ctrl()],
 			Act::Press(Msg::Scan),
+		),
+		row(
+			Scan,
+			keys::PLATEN_SHORTCUTS_SAVE_PAGES,
+			&[ctrl('s')],
+			Act::Press(Msg::Pages(PagesMsg::Save)),
 		),
 		row(
 			Scan,
@@ -427,12 +434,21 @@ pub fn text(label: Key) -> String {
 
 /// The table the window dispatches from: every pressed and held row's keys.
 pub fn window_shortcuts() -> Shortcuts<Msg> {
+	window_shortcuts_except(&[])
+}
+
+/// [`window_shortcuts`] without the keys in `shown`: the keys the app menu shows beside its items, which Lintel's `Menus`
+/// binds itself (and leaves inert while the item is off), so they must not be bound a second time (PLT-396).
+pub fn window_shortcuts_except(shown: &[Shortcut]) -> Shortcuts<Msg> {
 	let mut table = Shortcuts::new();
 	for row in rows() {
 		for chord in &row.chords {
 			let Chord::Key(shortcut) = chord else {
 				continue;
 			};
+			if shown.contains(shortcut) {
+				continue;
+			}
 			table = match &row.act {
 				Act::Press(message) => table.bind(*shortcut, message.clone()),
 				Act::Hold(start, end) => table.bind_hold(*shortcut, start.clone(), end.clone()),

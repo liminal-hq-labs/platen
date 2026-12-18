@@ -7,6 +7,10 @@
 "platen.app.title" = "Platen"
 # translator: the accessible name of the button that opens the app menu.
 "platen.app.menu.button" = "Menu"
+# translator: the app menu's first row and the first quick action in the title bar: starts a new preview of the glass.
+"platen.app.menu.new-scan" = "New scan"
+# translator: saves the pages a feeder scan is holding to one file. It is also a quick action in the title bar.
+"platen.app.menu.save" = "Save"
 "platen.app.menu.undo" = "Undo"
 "platen.app.menu.redo" = "Redo"
 "platen.app.menu.choose-scanner" = "Choose scanner…"
@@ -41,6 +45,8 @@
 "platen.app.menu.shortcuts" = "Keyboard shortcuts"
 "platen.app.menu.about" = "About Platen"
 "platen.app.menu.quit" = "Quit"
+# translator: the accessible name of the strip of icon buttons beside the app menu button in the title bar.
+"platen.app.quick-actions" = "Quick actions"
 "platen.app.region.settings" = "Settings"
 "platen.app.region.preview" = "Preview"
 "platen.app.region.status" = "Status bar"

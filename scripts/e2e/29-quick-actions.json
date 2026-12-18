@@ -1,0 +1,330 @@
+{
+	"scenario": "29-quick-actions",
+	"description": "The title bar's quick actions beside the app menu button, driven by real clicks. Before a preview the strip shows New scan on and Save, Undo and Redo dimmed; New scan runs Preview and detection finds three items; Undo (the strip's, not the menu's) takes the detection back and Redo does it again; a click on the dimmed Save changes nothing; Ctrl+S with no held pages does nothing. Pictures: the strip before a preview, with items (Undo on), after Undo (Redo on) and after Redo.",
+	"status": "ready",
+	"timeout_ms": 240000,
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12"
+		}
+	},
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Ready",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "detail.set",
+				"params": {
+					"value": "advanced"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "kind",
+					"value": "photo"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "before"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "01-strip-before-a-preview"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "New scan (Ctrl+P)",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "3 items found",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "items found",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "found"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "02-new-scan-ran-items-found-undo-on"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Save (Ctrl+S)",
+					"match": "exact"
+				},
+				"force": true
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"keys": {
+				"action": "press",
+				"key": "s",
+				"modifiers": [
+					"ctrl"
+				]
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "after_save"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Undo (Ctrl+Z)",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "undone"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03-undo-from-the-strip-redo-on"
+			}
+		},
+		{
+			"act": {
+				"action": "click",
+				"target": {
+					"role": "Button",
+					"name": "Redo (Ctrl+Shift+Z)",
+					"match": "exact"
+				}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "redone"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "04-redo-from-the-strip"
+			}
+		}
+	],
+	"expect": [
+		{
+			"as": "before",
+			"path": "preview.selections.0",
+			"equals": null
+		},
+		{
+			"as": "found",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "found",
+			"path": "preview.detect.can_undo",
+			"equals": true
+		},
+		{
+			"as": "found",
+			"path": "preview.detect.can_redo",
+			"equals": false
+		},
+		{
+			"as": "after_save",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "undone",
+			"path": "preview.selections.0",
+			"equals": null
+		},
+		{
+			"as": "undone",
+			"path": "preview.detect.can_undo",
+			"equals": false
+		},
+		{
+			"as": "undone",
+			"path": "preview.detect.can_redo",
+			"equals": true
+		},
+		{
+			"as": "redone",
+			"path": "preview.selections.2.id",
+			"min": 1
+		},
+		{
+			"as": "redone",
+			"path": "preview.detect.can_redo",
+			"equals": false
+		}
+	]
+}

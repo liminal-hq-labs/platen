@@ -14,8 +14,9 @@ use lintel_tokens::ThemeId;
 use platen_app::Platen;
 use platen_app::msg::Detail;
 
+/// What the task bar and Alt+Tab show: the instance, else the app's name (Lintel's `window_title`).
 fn resolved(app: &Platen) -> String {
-	app.title().resolve()
+	app.window_title().resolve()
 }
 
 #[test]
@@ -67,8 +68,8 @@ fn the_app_menu_button_holds_the_app_name_and_the_bar_centre_does_not() {
 		720.0,
 	);
 	let text = ui.a11y_text();
-	assert!(text.contains("Label value=\"\""), "{text}");
 	assert!(!text.contains("Label value=\"Platen\""), "{text}");
+	assert!(!text.contains("Mock Flatbed"), "{text}");
 	assert!(menu_button_width(&text) >= 70, "{text}");
 	// With a scanner open the centre shows its name.
 	let mut ui = shown_at(
@@ -79,7 +80,11 @@ fn the_app_menu_button_holds_the_app_name_and_the_bar_centre_does_not() {
 		720.0,
 	);
 	let text = ui.a11y_text();
-	assert!(text.contains("Label value=\"Platen Mock Flatbed\""), "{text}");
+	assert!(
+		// The scanner's name is a data run read left to right in any locale, so it sits in a left-to-right isolate.
+		text.contains("Label value=\"\\u{2066}Platen Mock Flatbed\\u{2069}\""),
+		"{text}"
+	);
 	assert!(!text.contains("Label value=\"Platen\""), "{text}");
 	assert!(menu_button_width(&text) >= 70, "{text}");
 }
