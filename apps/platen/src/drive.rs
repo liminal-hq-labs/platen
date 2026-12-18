@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use crate::app::Platen;
 use crate::msg::{Detail, Kind, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::CanvasMsg;
+use crate::preview::detect::DetectMsg;
 use crate::settings::AreaField;
 use crate::theme::ThemeChoice;
 
@@ -220,7 +221,22 @@ pub fn state(app: &Platen) -> Value {
 				"id": item.id,
 				"x": item.sel.rect.x, "y": item.sel.rect.y, "w": item.sel.rect.w, "h": item.sel.rect.h,
 				"angle": item.sel.angle_deg, "included": item.sel.included,
+				"auto": item.sel.adjust.auto.enabled,
+				"manual": !item.sel.adjust.manual.is_empty(),
+				// Whether detection proposed it and nobody has moved it since.
+				"detected": preview.detect_state().proposal(item.id, &item.sel).is_some(),
+				// What Auto measured from the selection's own pixels, while it holds the rectangle it was measured for.
+				"measured": preview.detect_state().measured(item.id, &item.sel).map(|m| json!({
+					"black": m.black, "white": m.white, "mid": m.mid, "paper": m.paper,
+					"quality": format!("{:?}", m.quality).to_lowercase(),
+				})),
 			})).collect::<Vec<_>>(),
+			"detect": {
+				"running": preview.detect_state().running(),
+				"can_detect": app.can_detect(),
+				"sensitivity": format!("{:?}", app.sensitivity()).to_lowercase(),
+				"can_undo": preview.can_undo(),
+			},
 			"active": selections.active_id(),
 		},
 		"settings": {
@@ -435,6 +451,35 @@ pub fn actions() -> DriveActions<Platen> {
 			"Remove every selection.",
 			Schema::empty_object(),
 			|_: Value| Ok(Msg::Canvas(CanvasMsg::RemoveAll)),
+		)
+		.command(
+			"detect.run",
+			"Detect items, as the button does: on the preview there is, replacing detected selections and keeping hand-made ones. The answer arrives a moment later (wait for `detect.running` to be false).",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Detect(DetectMsg::Run)),
+		)
+		.command(
+			"sensitivity.set",
+			"The detection sensitivity, as its dropdown does. A preview that is there is looked at again.",
+			word_schema("The sensitivity.", &["low", "normal", "high"]),
+			|params: Word| match params.value.as_str() {
+				"low" => Ok(Msg::Pick(Pick::Sensitivity, 0)),
+				"normal" => Ok(Msg::Pick(Pick::Sensitivity, 1)),
+				"high" => Ok(Msg::Pick(Pick::Sensitivity, 2)),
+				other => Err(format!("{other:?} is not low, normal or high")),
+			},
+		)
+		.command(
+			"selection.undo",
+			"Undo the last removal or detection, as the toast's Undo button does.",
+			Schema::empty_object(),
+			|_: Value| Ok(Msg::Canvas(CanvasMsg::Undo)),
+		)
+		.command(
+			"selection.tick",
+			"Tick or untick the selection at this position in the list, from 0 (the tick on its chip).",
+			schema(json!({"type": "object", "required": ["index"], "properties": {"index": {"type": "integer", "minimum": 0}}})),
+			|params: Index| Ok(Msg::Canvas(CanvasMsg::TickAt(params.index))),
 		)
 		.command(
 			"setting.set",
