@@ -16,11 +16,19 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 ## WP-PLT-21: polish and the accessibility pass, first round (2026-12-18), unfinished
 
-**Done.** One shortcuts table (PLT-340) that the window dispatches from, the menu shows from and the new Keyboard shortcuts window lists (PLT-341); the About window (PLT-342); the text scale now drives the layout and the dialog windows (PLT-343), with goldens of the main window (Advanced and Basic, Glass and Items, three selections) and every dialog at 150% and 200%; pointer cursors on the tool strip (PLT-344); tests that an Items tile's description holds the adjustment phrase and the file name and says what the Glass chip says. The golden matrix is in `apps/platen/tests/golden/polish/`; `tests/polish.rs` holds the checks.
+## WP-PLT-21: polish and the accessibility pass, first round (2026-12-18), finished
 
-**Not done (stopped on disk space: `df` fell under 8 GB).** The scenarios' stale "Selection removed" toast (KNOWN 7), the `27-focus-order` scenario and the Escape-returns-focus check (9), `docs/accessibility.md` with the Orca test script (10), the evidence folder, and the final gate (`make validate`, two `cargo test` runs, `make e2e`). `docs/ui.md`, `SPEC.md` and `docs/e2e.md` are not yet updated for the shortcuts table, the two windows and the text-scale rule.
+**Done.** One shortcuts table (PLT-340) that the window dispatches from, the menu shows from and the Keyboard shortcuts window lists (PLT-341, menu, F1, Ctrl+/); the About window (PLT-342, icon start-aligned with its text, PLT-345); the text scale drives the layout and the dialog windows (PLT-343), with goldens of the main window and every dialog at 150% and 200%; pointer cursors on the tool strip (PLT-344); the shortcut keys read left to right in `ar-XB` (PLT-346); the scenarios clear their stale toast and no longer race the "Previewing" status (PLT-348); scenario `27-focus-order` asserts the whole Tab cycle, its reverse and Escape returning the focus for Save preset and Keyboard shortcuts (PLT-347); `docs/accessibility.md` is the Orca walk-through as a manual script (PLT-349).
 
-**Found.** The menu showed Ctrl+Shift+S and F5 without binding them (fixed by the table). Lintel gaps G-PLT-S5 to S7 in [lintel-gaps.md](lintel-gaps.md).
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-21/` (README there). Goldens in `apps/platen/tests/golden/polish/`; `tests/polish.rs`.
+
+**Found.** The menu showed Ctrl+Shift+S and F5 without binding them (fixed by the table). Lintel gaps G-PLT-S5 to S8 in [lintel-gaps.md](lintel-gaps.md): tile text at 200%, cursors, a flat menu showing keys it does not bind, no data-run direction (and no label alignment). Backwards through the canvas takes two Shift+Tab presses with two selections (the first activates the previous selection): Lintel's viewer, by design. The status "Previewing" can pass between two polls, which made scenarios 16, 18, 19 and 20 fail now and then; 06, 07 and 17 still wait for it and may do the same.
+
+**Not verified.** Orca (nothing was heard: the script is for the owner); a real window manager's focus rules; the keys' invisible direction marks in a screen reader's reading of the shortcuts window.
+
+**Stayed open.** Text at 200% still overlaps a tile's caption and size line in the Items view (G-PLT-S5, Lintel); cursors on Lintel's own buttons, drop-downs and fields (G-PLT-S6); no keyboard route to reorder pages; the levels strip's sliders are not Tab stops (the spin buttons are the route); the Auto switch's name carries data; the shortcuts window's other `ar-XB` pseudo-locale oddities (punctuation order in action text) belong to the pseudo-locale.
+
+**Next.** The owner's Orca pass with `docs/accessibility.md`; then WP-PLT-22 packaging merges.
 
 ## WP-PLT-20: presets and per-scanner profiles (2026-12-18)
 

@@ -45,7 +45,7 @@ See [docs/architecture.md](docs/architecture.md).
 
 ### Window (P0)
 
-One window. The settings column is at the start side (left in left-to-right locales, right in right-to-left ones) and the preview at the end side, with a title bar above and a status bar below. Under 640 logical pixels wide the two become tabs. Preview and Scan are always visible at the foot of the column. The full plan is [docs/ui.md](docs/ui.md).
+One window. The settings column is at the start side (left in left-to-right locales, right in right-to-left ones) and the preview at the end side, with a title bar above and a status bar below. Under 640 logical pixels wide, counted after dividing by the system's text scale, the two become tabs, so 200% text makes a 1120 px window lay out as 560 px. Preview and Scan are always visible at the foot of the column. The full plan is [docs/ui.md](docs/ui.md).
 
 ### Scanners (P1 mock, P3 real)
 
@@ -119,6 +119,13 @@ A feeder job scans until the feeder is empty, both sides when asked. Pages can b
 ### Searchable PDF, presets (P8)
 
 When Tesseract is installed, PDF can carry an invisible text layer. Named presets hold a set of settings and apply to any scanner as far as it supports them: what the scanner lacks is skipped and listed, a number it has only near is moved to the nearest and listed (built, WP-PLT-20). Each scanner remembers its own last settings, and a scanner never used starts from the last settings used on any scanner.
+
+### Shortcuts, About and polish (WP-PLT-21)
+
+- **Keyboard shortcuts.** One table of shortcuts is what the window dispatches from, what the app menu shows and what the Keyboard shortcuts window lists (menu, F1 or Ctrl+/). Keys read left to right in every locale.
+- **About.** A window with the icon, name, version, licence, repository (plain text) and "Built on Lintel".
+- **Text scale.** The layout holds at 150% and 200% text: the width rules, the settings column, the tool strip, the status bar and the dialog windows all follow the scale.
+- **Keyboard and screen reader.** Every control is a Tab stop in reading order and Shift+Tab reverses it; Escape closes a dialog and returns the focus to the control that opened it. The Orca walk-through is a manual script in [docs/accessibility.md](docs/accessibility.md); it has not been run.
 
 ### Errors
 
