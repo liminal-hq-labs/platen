@@ -58,6 +58,54 @@ pub fn start(factory: Factory, proxy: Proxy<Msg>) {
 	proxy.send(Msg::BackendStarted(Handoff::new(thread)));
 }
 
+/// Which backend the person asked for: `PLATEN_BACKEND` or `--backend` (PLT-190).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum Choice {
+	/// The mock scanners, no hardware.
+	Mock,
+	/// SANE through libsane, whatever is configured in its `dll.conf`.
+	Sane,
+	/// SANE when libsane loads, otherwise the mock scanners, said so in the status bar.
+	#[default]
+	Auto,
+}
+
+impl Choice {
+	/// Reads `mock`, `sane` or `auto` (any case, spaces around ignored).
+	pub fn parse(text: &str) -> Result<Choice, String> {
+		match text.trim().to_ascii_lowercase().as_str() {
+			"mock" => Ok(Choice::Mock),
+			"sane" => Ok(Choice::Sane),
+			"auto" | "" => Ok(Choice::Auto),
+			other => Err(format!(
+				"{other:?} is not a backend; use mock, sane or auto"
+			)),
+		}
+	}
+}
+
+/// The backend a [`Choice`] comes to once it is known whether libsane loads.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Kind {
+	/// The mock scanners; `demo` when they stand in for a scanning system that is not installed.
+	Mock {
+		/// `auto` found no libsane.
+		demo: bool,
+	},
+	/// SANE; a missing libsane then shows as the "No scanning system" state, as the person asked for it by name.
+	Sane,
+}
+
+/// What `choice` comes to. `sane_present` is only asked for by `auto`.
+pub fn resolve(choice: Choice, sane_present: impl FnOnce() -> bool) -> Kind {
+	match choice {
+		Choice::Mock => Kind::Mock { demo: false },
+		Choice::Sane => Kind::Sane,
+		Choice::Auto if sane_present() => Kind::Sane,
+		Choice::Auto => Kind::Mock { demo: true },
+	}
+}
+
 /// A scanner's name as the dropdown shows it: the maker and the model, unless the model already starts with the maker.
 pub fn display_name(info: &DeviceInfo) -> String {
 	let (vendor, model) = (info.vendor.trim(), info.model.trim());
@@ -102,7 +150,9 @@ pub fn explain(error: &ScanError, now: State) -> (Notice, Option<State>) {
 		ScanError::Busy if now != State::Ready => (Notice::Busy, Some(State::Busy)),
 		ScanError::Busy => (Notice::Busy, None),
 		// A scanner that was ready and now says nothing was lost mid-use; one that never opened is not responding.
-		ScanError::Offline | ScanError::NoDevices if now == State::Ready => {
+		// SANE has no "unplugged" status: a scanner pulled from its port answers `IO_ERROR` to the next call, which the
+		// backend maps to `Io` once it has been read from (PLT-93), so an I/O error while Ready is a lost scanner too (PLT-192).
+		ScanError::Offline | ScanError::NoDevices | ScanError::Io { .. } if now == State::Ready => {
 			(Notice::Offline, Some(State::Lost))
 		}
 		ScanError::Offline | ScanError::NoDevices if settling => {

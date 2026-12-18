@@ -72,6 +72,10 @@ pub struct Platen {
 	mock: Option<MockControl>,
 	factory: Option<Factory>,
 	config_dir: Option<PathBuf>,
+	/// `auto` found no libsane and the scanners are the mock's, so the status bar says so (PLT-190).
+	pub(crate) demo: bool,
+	/// How many more times a reload may send saved option values to the scanner (PLT-193).
+	resync: u8,
 	quit: bool,
 }
 
@@ -116,6 +120,8 @@ impl Platen {
 			mock: None,
 			factory: None,
 			config_dir: None,
+			demo: false,
+			resync: 0,
 			quit: false,
 		}
 	}
@@ -195,6 +201,13 @@ impl Platen {
 	#[must_use]
 	pub fn with_mock_control(mut self, control: MockControl) -> Platen {
 		self.mock = Some(control);
+		self
+	}
+
+	/// The scanners are the mock's because the scanning system is not installed: the status bar says so (PLT-190).
+	#[must_use]
+	pub fn with_demo_scanners(mut self, demo: bool) -> Platen {
+		self.demo = demo;
 		self
 	}
 
@@ -588,7 +601,9 @@ impl Platen {
 				Err(Problem::Io(_)) => self.form.notice = Some(Notice::Problem),
 			}
 		}
-		let sync = self.form.sync_commands();
+		let mut sync = self.form.sync_commands();
+		sync.extend(self.form.option_sync_commands());
+		self.resync = 3;
 		self.send(sync);
 		if let (Some(dir), Some(info)) = (
 			&self.config_dir,
@@ -608,6 +623,15 @@ impl Platen {
 			BackendEvent::Opened(caps) => self.opened(caps),
 			BackendEvent::Capabilities(caps) => {
 				self.form.reload(caps);
+				// A reload may have switched on options the person had set (a saved `enable-test-options` or a mode that
+				// unlocks others): hand them over, a few times at most so a scanner that rounds a value cannot loop (PLT-193).
+				if self.resync > 0 {
+					let more = self.form.option_sync_commands();
+					if !more.is_empty() {
+						self.resync -= 1;
+						self.send(more);
+					}
+				}
 				self.save();
 			}
 			BackendEvent::OptionSet { option, outcome } => {

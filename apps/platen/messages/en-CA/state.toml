@@ -10,6 +10,9 @@
 # translator: what a screen reader says for the whole status bar; {state} is the scanner line and {output} the output summary, both already formatted.
 "platen.state.status.spoken" = "{state}. {output}"
 
+# translator: {state} is the scanner line (name and state); shown when libsane is not installed and Platen offers demo scanners instead.
+"platen.state.status.demo" = "{state} · Demo scanners (no scanning system)"
+
 # The scanner states shown in the preview pane's empty area: a title, a line of help and the actions (docs/ui.md, "States").
 # translator: shown while the first search runs, before any scanner is chosen.
 "platen.state.searching.title" = "Looking for scanners…"

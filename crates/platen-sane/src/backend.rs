@@ -81,6 +81,12 @@ impl SaneBackend {
 		}
 	}
 
+	/// Whether the system's libsane can be loaded. Loads the library (running its loader initialisers, not `sane_init`) and
+	/// keeps it mapped; the app asks this once to choose between SANE and the mock when `PLATEN_BACKEND` is `auto`.
+	pub fn library_present() -> bool {
+		Libsane::load(&DEFAULT_LIBRARY_NAMES).is_ok()
+	}
+
 	/// How many devices are open now. After every device is dropped this is zero.
 	pub fn open_handles(&self) -> usize {
 		self.shared

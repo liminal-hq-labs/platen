@@ -23,10 +23,36 @@ use crate::msg::Kind;
 /// The file layout's version, so a later change can still read an older file.
 const VERSION: u32 = 1;
 
-/// A stable file name for a scanner: its maker and model, lowercase, with every run of other characters as one hyphen.
+/// A stable file name for a scanner: its maker and model, lowercase, with every run of other characters as one hyphen. Two
+/// SANE backends name one scanner differently (`epsonds` says "EPSON" and "Perfection V600 Photo", `airscan` may repeat the
+/// maker inside the model or add "Series"), so the maker is dropped from the front of the model, a trailing "Series" is
+/// dropped and the placeholder maker `Noname` counts as none. A replugged scanner, or the same one through another backend,
+/// then finds its settings (PLT-191). The device id is never part of the name: it changes with the port.
 pub fn slug(info: &DeviceInfo) -> String {
+	let vendor = info.vendor.trim();
+	let vendor = if vendor.eq_ignore_ascii_case("noname") || vendor.eq_ignore_ascii_case("unknown")
+	{
+		""
+	} else {
+		vendor
+	};
+	let mut model = info.model.trim();
+	if !vendor.is_empty()
+		&& model.len() > vendor.len()
+		&& model.is_char_boundary(vendor.len())
+		&& model[..vendor.len()].eq_ignore_ascii_case(vendor)
+		&& !model[vendor.len()..].starts_with(|c: char| c.is_alphanumeric())
+	{
+		model = model[vendor.len()..].trim_start_matches(|c: char| !c.is_alphanumeric());
+	}
+	if model.len() > 6 && model.is_char_boundary(model.len() - 6) {
+		let (head, tail) = model.split_at(model.len() - 6);
+		if tail.eq_ignore_ascii_case("series") && head.ends_with(|c: char| !c.is_alphanumeric()) {
+			model = head;
+		}
+	}
 	let mut out = String::new();
-	for c in format!("{} {}", info.vendor, info.model).chars() {
+	for c in format!("{vendor} {model}").chars() {
 		if c.is_alphanumeric() {
 			out.extend(c.to_lowercase());
 		} else if !out.is_empty() && !out.ends_with('-') {

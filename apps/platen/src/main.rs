@@ -6,7 +6,8 @@
 //! The Platen binary. `--version` and `--help` answer without opening a window. `--locale TAG` picks a locale (`en-CA`,
 //! `en-XA`, `ar-XB`), `--theme system|dark|light` picks a theme for this run (Preferences keeps the usual one) and `--detail basic|advanced` the depth of detail.
 //! `PLATEN_RENDERER=auto|cpu|gpu` picks the renderer (auto: the GPU when a hardware adapter works, else the CPU) and
-//! `PLATEN_TIMING=1` prints how long the window took to be ready.
+//! `PLATEN_TIMING=1` prints how long the window took to be ready. `PLATEN_BACKEND=mock|sane|auto` (or `--backend`, which wins)
+//! picks the scanners: the mock's, SANE's, or SANE when libsane loads and the mock's otherwise (the default, PLT-190).
 
 #[cfg(all(feature = "drive", not(debug_assertions)))]
 compile_error!("the `drive` feature is for debug builds only: it must never ship in a release");
@@ -16,6 +17,7 @@ use std::process::ExitCode;
 use lintel_shell::app::ShellOptions;
 use lintel_shell::window::WindowConfig;
 use lintel_tokens::Theme;
+use platen_app::backend::{self as scanning, Choice};
 use platen_app::i18n::{self, keys};
 use platen_app::layout::{DEFAULT_SIZE, MIN_SIZE};
 use platen_app::msg::Detail;
@@ -30,6 +32,7 @@ fn usage() -> String {
 	format!(
 		"{NAME} {} — a scanning app for Linux, built on Lintel\n\n\
 		 Usage: {NAME} [--locale TAG] [--theme system|dark|light] [--detail basic|advanced]\n\
+		        {NAME} [--backend mock|sane|auto]   (or PLATEN_BACKEND; default auto)\n\
 		        {NAME} [--version | --help]\n",
 		env!("CARGO_PKG_VERSION")
 	)
@@ -39,6 +42,7 @@ struct Options {
 	locale: Option<String>,
 	theme: Option<ThemeChoice>,
 	detail: Option<Detail>,
+	backend: Option<Choice>,
 }
 
 fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> {
@@ -46,6 +50,7 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> 
 		locale: None,
 		theme: None,
 		detail: None,
+		backend: None,
 	};
 	let mut args = args;
 	while let Some(arg) = args.next() {
@@ -81,6 +86,7 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> 
 					}
 				});
 			}
+			"--backend" => options.backend = Some(Choice::parse(&value("--backend")?)?),
 			other => return Err(format!("unknown argument {other:?}")),
 		}
 	}
@@ -113,18 +119,44 @@ fn main() -> ExitCode {
 		i18n::set_locale(tag);
 		let _ = lintel_i18n::set_locale(tag);
 	}
-	// The mock backend until WP-PLT-9 brings SANE: three devices, no hardware (PLT-4). Settings are kept per scanner under
-	// the config folder, and `PLATEN_CONFIG_DIR` points them elsewhere (evidence runs use a throwaway folder).
+	// Settings are kept per scanner under the config folder, and `PLATEN_CONFIG_DIR` points them elsewhere (evidence runs
+	// use a throwaway folder).
 	let config = std::env::var_os("PLATEN_CONFIG_DIR")
 		.map(std::path::PathBuf::from)
 		.or_else(platen_app::settings::persist::default_config_dir);
-	// The mock's cable and busy flag are shared with the app so a driven scenario can unplug a scanner (PLT-172).
+	// Which scanners: the flag, else `PLATEN_BACKEND`, else auto (PLT-190).
+	let choice = match options.backend {
+		Some(choice) => choice,
+		None => match std::env::var("PLATEN_BACKEND") {
+			Ok(value) => match Choice::parse(&value) {
+				Ok(choice) => choice,
+				Err(error) => {
+					eprintln!("{NAME}: PLATEN_BACKEND: {error}");
+					return ExitCode::from(2);
+				}
+			},
+			Err(_) => Choice::Auto,
+		},
+	};
+	let kind = scanning::resolve(choice, platen_sane::SaneBackend::library_present);
+	if let scanning::Kind::Mock { demo: true } = kind {
+		eprintln!("{NAME}: libsane is not installed: showing the demo scanners");
+	}
+	// The mock's cable and busy flag are shared with the app so a driven scenario can unplug a scanner (PLT-177).
 	let control = platen_backend::MockControl::new();
 	let mock_control = control.clone();
 	let mut app = Platen::new()
 		.with_date(platen_app::settings::naming::today())
 		.with_mock_control(control)
-		.with_backend_factory(move || mock(mock_control));
+		.with_demo_scanners(kind == scanning::Kind::Mock { demo: true });
+	// The backend is built on the task that starts the thread but does nothing there: `SaneBackend` loads libsane and
+	// calls `sane_init` on its first `discover`, which runs on the backend thread, so every SANE call is made there (PLT-6).
+	app = match kind {
+		scanning::Kind::Sane => {
+			app.with_backend_factory(|| Box::new(platen_sane::SaneBackend::new()))
+		}
+		scanning::Kind::Mock { .. } => app.with_backend_factory(move || mock(mock_control)),
+	};
 	if let Some(dir) = config {
 		app = app.with_config_dir(dir);
 	}
@@ -157,6 +189,9 @@ fn main() -> ExitCode {
 			..WindowConfig::default()
 		},
 		theme,
+		// The choice names the theme (the app sets it itself at start), and there is no app-level colour override.
+		follow_system_theme: false,
+		theme_override: None,
 		on_ready: Some(Box::new(move |proxy| {
 			let _ = shell_slot.set(proxy);
 			if timing {

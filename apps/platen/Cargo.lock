@@ -1983,6 +1983,7 @@ dependencies = [
  "lintel-widgets",
  "platen-backend",
  "platen-core",
+ "platen-sane",
  "png 0.18.1",
  "serde",
  "serde_json",
@@ -2002,6 +2003,15 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "platen-sane"
+version = "0.0.0"
+dependencies = [
+ "libloading",
+ "platen-backend",
+ "platen-core",
 ]
 
 [[package]]
