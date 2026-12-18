@@ -22,9 +22,9 @@
 # translator: the status bar's word while a preview runs; {percent} is a whole number.
 "platen.job.status.previewing" = "Previewing {percent}%"
 "platen.job.progress.name" = "Preview progress"
-# translator: the line under Scan when one selection is ticked; {folder} is the folder's name, data.
+# translator: the line under Scan when one item is ticked; {folder} is the folder's name, data.
 "platen.job.summary.one" = "Scan 1 item to {folder}"
-# translator: the line under Scan; {count} is how many selections are ticked, at least 2; {folder} is the folder's name.
+# translator: the line under Scan; {count} is how many items are ticked, at least 2; {folder} is the folder's name.
 "platen.job.summary.many" = "Scan {count} items to {folder}"
 "platen.job.scan.progress.name" = "Scan progress"
 # translator: footer line while the scanner moves. {percent} is a whole number.

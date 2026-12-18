@@ -26,7 +26,7 @@ use super::panel;
 use super::parts::{Ground, Mark, Surface, ToolButton, panel_ruled};
 use crate::app::Platen;
 use crate::i18n::{Key, keys, t, ui};
-use crate::layout::{Layout, TOOL_STRIP_HEIGHT};
+use crate::layout::TOOL_STRIP_HEIGHT;
 use crate::msg::{Detail, Msg, Pick, View};
 use crate::preview::{CanvasMsg, Phase, selections, transform};
 
@@ -53,11 +53,32 @@ pub fn pane(app: &Platen) -> Element<Msg> {
 		)
 }
 
-/// One group of the tool strip and the width it takes, estimated so the groups can be packed into rows.
-struct Group {
+/// One control of the tool strip, the width it takes (estimated, at the text scale 1) and when it goes into the overflow
+/// list: `rank` 0 never does; a higher rank goes later, so rank 1 is the first to go when the strip runs out of room.
+struct Item {
 	width: f32,
-	items: Vec<Element<Msg>>,
+	rank: u8,
+	element: Element<Msg>,
 }
+
+impl Item {
+	fn new(width: f32, rank: u8, element: Element<Msg>) -> Item {
+		Item {
+			width,
+			rank,
+			element,
+		}
+	}
+}
+
+/// A group of the tool strip: controls that belong together, with a hairline between groups.
+type Group = Vec<Item>;
+
+/// What the "⋯" button and its hairline cost.
+const OVERFLOW_WIDTH: f32 = 36.0 + SEPARATOR;
+
+/// A tool button's width with its gap, estimated.
+const TOOL_WIDTH: f32 = 31.0;
 
 /// A tool button with its tooltip: the action's name, and why it is disabled when it is.
 fn tool(mark: Mark, name: Key, message: Msg, reason: Option<Key>) -> Element<Msg> {
@@ -69,12 +90,15 @@ fn tool(mark: Mark, name: Key, message: Msg, reason: Option<Key>) -> Element<Msg
 	tooltip(button.disabled(reason.is_some()), content)
 }
 
+/// The tool strip's groups, each control with its width and when it makes way for the "⋯" list (`Item::rank`): Sensitivity
+/// first, then the zoom controls, then Rotate, then Duplicate and Remove all (PLT-420).
 fn groups(app: &Platen) -> Vec<Group> {
 	let advanced = app.detail == Detail::Advanced;
-	let mut groups = vec![
-		Group {
-			width: 124.0,
-			items: vec![segmented(
+	let mut groups: Vec<Group> = vec![
+		vec![Item::new(
+			124.0,
+			0,
+			segmented(
 				ui(keys::PLATEN_PREVIEW_VIEW_LABEL),
 				[
 					ui(keys::PLATEN_PREVIEW_VIEW_GLASS),
@@ -82,55 +106,51 @@ fn groups(app: &Platen) -> Vec<Group> {
 				],
 				usize::from(app.view == View::Items),
 				|index| Msg::View(if index == 0 { View::Glass } else { View::Items }),
-			)],
-		},
-		Group {
-			width: 112.0,
-			items: vec![detect_button(app)],
-		},
+			),
+		)],
+		vec![Item::new(112.0, 0, detect_button(app))],
 	];
 	if advanced {
-		groups.push(Group {
-			width: 172.0,
-			items: vec![
-				Element::from(
-					Dropdown::new(
-						ui(keys::PLATEN_PREVIEW_TOOL_SENSITIVITY),
-						options(app, Pick::Sensitivity)
-							.into_iter()
-							.map(DropdownOption::new),
-					)
-					// The closed value says what it is a value of ("Sensitivity: Normal"); Lintel's dropdown shows the
-					// chosen option's own text, so the closed label is the placeholder (`docs/lintel-gaps.md`).
-					.selected(None)
-					.placeholder(
-						t(keys::PLATEN_PREVIEW_TOOL_SENSITIVITY_VALUE)
-							.arg(
-								"level",
-								options(app, Pick::Sensitivity)
-									.get(app.pick(Pick::Sensitivity))
-									.map(UiText::resolve)
-									.unwrap_or_default(),
-							)
-							.ui(),
-					)
-					.open(app.open_pick == Some(Pick::Sensitivity))
-					.on_open_change(|open| Msg::Open(Pick::Sensitivity, open))
-					.on_select(|index| Msg::Pick(Pick::Sensitivity, index)),
+		groups.push(vec![Item::new(
+			172.0,
+			1,
+			Element::from(
+				Dropdown::new(
+					ui(keys::PLATEN_PREVIEW_TOOL_SENSITIVITY),
+					options(app, Pick::Sensitivity)
+						.into_iter()
+						.map(DropdownOption::new),
 				)
-				.width(Dim::Px(170.0 * app.text_scale())),
-			],
-		});
+				// The closed value says what it is a value of ("Sensitivity: Normal"); Lintel's dropdown shows the
+				// chosen option's own text, so the closed label is the placeholder (`docs/lintel-gaps.md`).
+				.selected(None)
+				.placeholder(
+					t(keys::PLATEN_PREVIEW_TOOL_SENSITIVITY_VALUE)
+						.arg(
+							"level",
+							options(app, Pick::Sensitivity)
+								.get(app.pick(Pick::Sensitivity))
+								.map(UiText::resolve)
+								.unwrap_or_default(),
+						)
+						.ui(),
+				)
+				.open(app.open_pick == Some(Pick::Sensitivity))
+				.on_open_change(|open| Msg::Open(Pick::Sensitivity, open))
+				.on_select(|index| Msg::Pick(Pick::Sensitivity, index)),
+			)
+			.width(Dim::Px(170.0 * app.text_scale())),
+		)]);
 	}
 	let pv = &app.preview;
 	let busy = pv.busy() || app.job.busy();
 	let has_active = pv.selections().active().is_some();
-	// A feeder takes whole sheets: it has no selections to make (S2).
+	// A feeder takes whole sheets: it has no items to make (S2).
 	let feeder = app
 		.form
 		.feeder()
 		.then_some(keys::PLATEN_PREVIEW_TOOL_FEEDER);
-	// Why a selection tool is off, if it is: the preview is running, or there is nothing to act on.
+	// Why an item tool is off, if it is: the preview is running, or there is nothing to act on.
 	let needs_selection = if feeder.is_some() {
 		feeder
 	} else if busy {
@@ -159,85 +179,80 @@ fn groups(app: &Platen) -> Vec<Group> {
 		None
 	};
 	let pane = Msg::Canvas;
-	groups.push(Group {
-		width: 124.0,
-		items: vec![
-			tool(
-				Mark::Plus,
-				keys::PLATEN_PREVIEW_TOOL_ADD,
-				pane(CanvasMsg::Add),
-				add_reason,
-			),
-			tool(
-				Mark::Duplicate,
-				keys::PLATEN_PREVIEW_TOOL_DUPLICATE,
-				pane(CanvasMsg::Duplicate),
-				needs_selection.or(add_reason.filter(|_| has_active)),
-			),
-			tool(
-				Mark::Icon(RibbonIcon::Remove),
-				keys::PLATEN_PREVIEW_TOOL_REMOVE,
-				pane(CanvasMsg::Remove),
-				needs_selection,
-			),
-			tool(
-				Mark::IconAll(RibbonIcon::Remove),
-				keys::PLATEN_PREVIEW_TOOL_REMOVE_ALL,
-				pane(CanvasMsg::RemoveAll),
-				needs_any,
-			),
-		],
-	});
-	groups.push(Group {
-		width: 60.0,
-		items: vec![
-			tool(
-				Mark::Icon(RibbonIcon::RotateLeft),
-				keys::PLATEN_PREVIEW_TOOL_ROTATE_LEFT,
-				pane(CanvasMsg::Turn(false)),
-				needs_selection,
-			),
-			tool(
-				Mark::Icon(RibbonIcon::RotateRight),
-				keys::PLATEN_PREVIEW_TOOL_ROTATE_RIGHT,
-				pane(CanvasMsg::Turn(true)),
-				needs_selection,
-			),
-		],
-	});
-	let level = zoom_level(app);
+	let icon = |rank, mark, name, message, reason| {
+		Item::new(TOOL_WIDTH, rank, tool(mark, name, message, reason))
+	};
+	groups.push(vec![
+		icon(
+			0,
+			Mark::Plus,
+			keys::PLATEN_PREVIEW_TOOL_ADD,
+			pane(CanvasMsg::Add),
+			add_reason,
+		),
+		icon(
+			4,
+			Mark::Duplicate,
+			keys::PLATEN_PREVIEW_TOOL_DUPLICATE,
+			pane(CanvasMsg::Duplicate),
+			needs_selection.or(add_reason.filter(|_| has_active)),
+		),
+		icon(
+			0,
+			Mark::Icon(RibbonIcon::Remove),
+			keys::PLATEN_PREVIEW_TOOL_REMOVE,
+			pane(CanvasMsg::Remove),
+			needs_selection,
+		),
+		icon(
+			4,
+			Mark::IconAll(RibbonIcon::Remove),
+			keys::PLATEN_PREVIEW_TOOL_REMOVE_ALL,
+			pane(CanvasMsg::RemoveAll),
+			needs_any,
+		),
+	]);
+	groups.push(vec![
+		icon(
+			3,
+			Mark::Icon(RibbonIcon::RotateLeft),
+			keys::PLATEN_PREVIEW_TOOL_ROTATE_LEFT,
+			pane(CanvasMsg::Turn(false)),
+			needs_selection,
+		),
+		icon(
+			3,
+			Mark::Icon(RibbonIcon::RotateRight),
+			keys::PLATEN_PREVIEW_TOOL_ROTATE_RIGHT,
+			pane(CanvasMsg::Turn(true)),
+			needs_selection,
+		),
+	]);
 	let zoom_reason = (!has_active).then_some(keys::PLATEN_PREVIEW_TOOL_NO_SELECTION);
-	if app.layout() == Layout::Wide {
-		groups.push(Group {
-			width: 176.0,
-			items: vec![
-				tool(
-					Mark::Icon(RibbonIcon::ZoomOut),
-					keys::PLATEN_PREVIEW_TOOL_ZOOM_OUT,
-					pane(CanvasMsg::ZoomOut),
-					None,
-				),
-				level,
-				tool(
-					Mark::Icon(RibbonIcon::ZoomIn),
-					keys::PLATEN_PREVIEW_TOOL_ZOOM_IN,
-					pane(CanvasMsg::ZoomIn),
-					None,
-				),
-				tool(
-					Mark::Icon(RibbonIcon::ZoomSelection),
-					keys::PLATEN_PREVIEW_TOOL_ZOOM_SELECTION,
-					pane(CanvasMsg::ZoomSelection),
-					zoom_reason,
-				),
-			],
-		});
-	} else {
-		groups.push(Group {
-			width: 88.0,
-			items: vec![level],
-		});
-	}
+	groups.push(vec![
+		icon(
+			2,
+			Mark::Icon(RibbonIcon::ZoomOut),
+			keys::PLATEN_PREVIEW_TOOL_ZOOM_OUT,
+			pane(CanvasMsg::ZoomOut),
+			None,
+		),
+		Item::new(80.0, 2, zoom_level(app)),
+		icon(
+			2,
+			Mark::Icon(RibbonIcon::ZoomIn),
+			keys::PLATEN_PREVIEW_TOOL_ZOOM_IN,
+			pane(CanvasMsg::ZoomIn),
+			None,
+		),
+		icon(
+			2,
+			Mark::Icon(RibbonIcon::ZoomSelection),
+			keys::PLATEN_PREVIEW_TOOL_ZOOM_SELECTION,
+			pane(CanvasMsg::ZoomSelection),
+			zoom_reason,
+		),
+	]);
 	groups
 }
 
@@ -302,15 +317,47 @@ pub(crate) fn pane_width(app: &Platen) -> f32 {
 	}
 }
 
-/// The tool strip: the groups, in as many 36 px rows as the pane's width asks for.
-fn strip(app: &Platen) -> Element<Msg> {
-	let room = pane_width(app) - PAD * 2.0 - 16.0;
+/// The width a list of groups takes at the text scale: the controls, a hairline between groups.
+fn span(groups: &[Group], scale: f32) -> f32 {
+	let shown: Vec<f32> = groups
+		.iter()
+		.map(|group| group.iter().map(|item| item.width).sum::<f32>())
+		.filter(|width| *width > 0.0)
+		.collect();
+	let rules = shown.len().saturating_sub(1) as f32;
+	(shown.iter().sum::<f32>() + rules * SEPARATOR) * scale
+}
+
+/// Splits the groups into what stays on the strip and what goes into the overflow list. Controls leave by rank (the lowest
+/// rank above 0 first) until the strip, with its "⋯" button, fits on one row (PLT-420).
+fn shed(mut groups: Vec<Group>, room: f32, scale: f32) -> (Vec<Group>, Vec<Group>) {
+	let mut gone: Vec<Group> = groups.iter().map(|_| Vec::new()).collect();
+	let mut any = false;
+	for rank in 1..=4 {
+		let needed = span(&groups, scale) + if any { OVERFLOW_WIDTH * scale } else { 0.0 };
+		if needed <= room {
+			break;
+		}
+		for (group, away) in groups.iter_mut().zip(gone.iter_mut()) {
+			let (out, keep): (Vec<Item>, Vec<Item>) = std::mem::take(group)
+				.into_iter()
+				.partition(|item| item.rank == rank);
+			any |= !out.is_empty();
+			*group = keep;
+			away.extend(out);
+		}
+	}
+	(groups, gone)
+}
+
+/// Packs groups into rows no wider than `room`, a hairline between neighbours, one 36 px row each.
+fn pack(groups: Vec<Group>, room: f32, scale: f32, height: f32) -> Vec<Element<Msg>> {
 	let mut rows: Vec<Vec<Element<Msg>>> = vec![Vec::new()];
 	let mut used = 0.0_f32;
-	for group in groups(app) {
+	for group in groups.into_iter().filter(|group| !group.is_empty()) {
+		let width: f32 = group.iter().map(|item| item.width).sum::<f32>() * scale;
 		let first = rows.last().is_some_and(Vec::is_empty);
-		let scale = app.text_scale();
-		if !first && used + SEPARATOR + group.width * scale > room {
+		if !first && used + SEPARATOR + width > room {
 			rows.push(Vec::new());
 			used = 0.0;
 		}
@@ -323,22 +370,55 @@ fn strip(app: &Platen) -> Element<Msg> {
 			);
 		}
 		current.push(
-			row(group.items)
+			row(group.into_iter().map(|item| item.element))
 				.gap(Space::S1)
 				.align(Align::Center)
 				.shrink(0.0),
 		);
-		used += SEPARATOR + group.width * scale;
+		used += SEPARATOR + width;
 	}
-	let lines: Vec<Element<Msg>> = rows
-		.into_iter()
+	rows.into_iter()
+		.filter(|items| !items.is_empty())
 		.map(|items| {
 			row(items)
 				.gap(Space::S2)
 				.align(Align::Center)
-				.height(Dim::Px(TOOL_STRIP_HEIGHT * app.text_scale()))
+				.height(Dim::Px(height))
 		})
-		.collect();
+		.collect()
+}
+
+/// The tool strip, on one row. Controls that do not fit go into a list the "⋯" button opens under the strip (the same
+/// controls, so the same messages, tooltips and accessible names), in as many rows as the pane's width asks for.
+fn strip(app: &Platen) -> Element<Msg> {
+	let room = pane_width(app) - PAD * 2.0 - 16.0;
+	let scale = app.text_scale();
+	let height = TOOL_STRIP_HEIGHT * scale;
+	let (mut shown, gone) = shed(groups(app), room, scale);
+	let overflow = gone.iter().any(|group| !group.is_empty());
+	let open = overflow && app.strip_open;
+	let more = tooltip(
+		Element::from(
+			Button::new(ui(keys::PLATEN_PREVIEW_TOOL_MORE))
+				.icon_only(RibbonIcon::More)
+				.toggled(Some(open))
+				.on_press(Msg::StripMore(!open)),
+		)
+		.shrink(0.0),
+		TooltipContent::new(ui(keys::PLATEN_PREVIEW_TOOL_MORE)),
+	);
+	if overflow {
+		shown.push(vec![Item::new(36.0, 0, more)]);
+	}
+	let mut lines = pack(shown, room, scale, height);
+	if open {
+		lines.push(
+			Element::from(Separator::horizontal())
+				.height(Dim::Px(1.0))
+				.shrink(0.0),
+		);
+		lines.extend(pack(gone, room, scale, height));
+	}
 	panel_ruled(
 		Surface::Panel,
 		false,

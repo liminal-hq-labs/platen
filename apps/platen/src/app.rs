@@ -57,6 +57,8 @@ pub struct Platen {
 	pub(crate) corrections: Option<bool>,
 	pub(crate) picks: [usize; Pick::COUNT],
 	pub(crate) open_pick: Option<Pick>,
+	/// Whether the tool strip's overflow list is open (PLT-420).
+	pub(crate) strip_open: bool,
 	pub(crate) open_option: Option<OptionId>,
 	pub(crate) width: f32,
 	pub(crate) height: f32,
@@ -135,6 +137,7 @@ impl Platen {
 			corrections: None,
 			picks,
 			open_pick: None,
+			strip_open: false,
 			open_option: None,
 			width: layout::DEFAULT_SIZE.0 as f32,
 			height: layout::DEFAULT_SIZE.1 as f32,
@@ -1190,6 +1193,11 @@ impl App for Platen {
 			Msg::Open(pick, open) => {
 				self.open_pick = open.then_some(pick);
 				self.open_option = None;
+				Task::none()
+			}
+			Msg::StripMore(open) => {
+				self.strip_open = open;
+				self.open_pick = None;
 				Task::none()
 			}
 			Msg::OpenOption(id, open) => {

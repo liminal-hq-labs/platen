@@ -125,6 +125,11 @@ fn the_tool_strip_keeps_every_tool_in_a_narrow_pane() {
 		if ui.app().layout() == Layout::Stacked {
 			send(&mut ui, Msg::Pane(Pane::Preview));
 		}
+		// What does not fit on the strip is in the "⋯" list (PLT-420): open it.
+		if ui.names().iter().any(|name| name == "More tools") {
+			ui.click_named("More tools");
+			ui.run_until_idle();
+		}
 		let names = ui.names();
 		for tool in [
 			"Detect items",

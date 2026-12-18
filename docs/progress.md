@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-32: dialogs, right to left and long text (2026-12-18)
+
+**Done.** Preferences is 560 by 600 with a scrolling body, 24 px between sections, a visible "Default folder" caption and natural-width buttons (PLT-421); Save preset has a visible Name label and a plainer hint, Manage presets has quiet row buttons and renames in place (PLT-422); the shortcuts window's keys and Preferences' folder use `UiText::data_ltr` and About is centred with `Label::align` (PLT-423, PLT-424); the `ar-XB` Adjustments golden is built in its locale and so is mirrored (PLT-425); "Selection" is "Item" in the remaining catalogues. The preview's tool strip is one row at every width: tools make way, by rank, for a "⋯" "More tools" list under the strip (PLT-420; 1120 px loses only Sensitivity from the strip). New `tests/tool_strip.rs` and goldens `tool-strip/`.
+
+**Evidence.** `~/Documents/Liminal HQ/Platen/WP-PLT-32/` (README there).
+
+**Not verified.** A real window and a real screen reader; Arabic text (only the pseudo-locale); the P38 plural-in-`en-XA` toast in `ar-XB` (a pseudo-locale generator matter, not touched); the `en-XA` clips of P39 were fixed by WP-PLT-30 and are only re-looked at here.
+
+**Next.** WP-PLT-36 and the final gate.
+
 ## WP-PLT-34: start-up, the backend stream and detection on tasks (2026-12-18)
 
 **Done.** `Platen::started` starts the backend as a stream of its events plus a blocking start job (PLT-400); the nudge-free start in `appearance_changed` and the start in Refresh are gone. The backend keeps its one thread; its events are a Lintel channel read as a stream, and `EventSink::busy` and `idle` make `run_until_idle` and the drive interface's `settled` exact while it works (PLT-401). A second Refresh while a search runs does nothing (PLT-402). Detection is a keyed blocking task and `with_detect_sink` is replaced by `with_detection_held` (PLT-403). The chooser and Preferences windows use `Task::with_proxy` (PLT-404). `tests/{first_search,detect}.rs` and `tests/common` run through the harness with no sleeps in the code this package owns (PLT-405).

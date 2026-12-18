@@ -192,7 +192,7 @@ fn the_shortcuts_window_lists_every_row_under_its_group() {
 	let text = ui.a11y_text();
 	for group in [
 		"Scan",
-		"Selection",
+		"Items",
 		"View",
 		"Adjustments",
 		"Presets",

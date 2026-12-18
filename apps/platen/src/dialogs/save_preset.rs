@@ -139,7 +139,18 @@ impl SavePresetDialog {
 			field = field.invalid(true).error(error);
 		}
 		let mut body = vec![
-			Element::from(field).width(Dim::Percent(100.0)),
+			// The label sits above the field, where a person looks for it (P33).
+			column([
+				Element::from(
+					Label::new(ui(keys::PLATEN_PRESETS_SAVE_NAME))
+						.style("ui-sm")
+						.tone(LabelTone::Secondary),
+				)
+				.width(Dim::Percent(100.0)),
+				Element::from(field).width(Dim::Percent(100.0)),
+			])
+			.gap(Space::S1)
+			.align(Align::Stretch),
 			Element::from(
 				Checkbox::new(ui(keys::PLATEN_PRESETS_SAVE_DESTINATION), self.destination)
 					.on_change(Msg::Destination),

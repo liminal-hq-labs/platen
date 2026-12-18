@@ -347,6 +347,9 @@ fn the_dialog_tells_the_window_after_each_choice() {
 	let _turn = locale_turn();
 	let (mut ui, heard) = dialog(ThemeId::AfterglowDark, "en-CA");
 	ui.click_named("Light (warm paper)");
+	// The body scrolls: Format and Units are below the fold.
+	ui.wheel(280.0, 300.0, 0.0, 2000.0);
+	ui.pump();
 	ui.click_named("in");
 	ui.click_named("PDF");
 	let seen = heard.lock().unwrap().clone();
@@ -384,7 +387,7 @@ fn the_dialog_follows_the_theme_it_sets() {
 fn typing_a_folder_is_heard_and_an_empty_field_means_the_default() {
 	let _turn = locale_turn();
 	let (mut ui, heard) = dialog(ThemeId::AfterglowDark, "en-CA");
-	ui.click_named("Default destination folder");
+	ui.click_named("Default folder");
 	ui.type_text("/srv/scans");
 	assert_eq!(
 		heard.lock().unwrap().last().unwrap().folder.as_deref(),

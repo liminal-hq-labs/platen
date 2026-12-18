@@ -34,7 +34,7 @@
 # translator: shown after Reset when the file could not be renamed; {error} is the reason.
 "platen.prefs.override.off.failed" = "The override is off for now, but {file} could not be renamed ({error}). Delete it to remove the override for good."
 # translator: the label of the field holding the folder new scans are saved to unless another is chosen.
-"platen.prefs.folder.label" = "Default destination folder"
+"platen.prefs.folder.label" = "Default folder"
 # translator: a hint under the default folder field.
 "platen.prefs.folder.hint" = "New scans are saved here until another folder is chosen. Leave it empty to use the Pictures folder."
 # translator: the title of the folder chooser the Browse button opens.

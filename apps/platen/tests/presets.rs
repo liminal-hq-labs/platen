@@ -683,7 +683,7 @@ fn the_manage_dialog_renames_duplicates_and_deletes_with_undo() {
 		ui.press(Key::Backspace);
 	}
 	ui.type_text("Gamma");
-	ui.click_named("Rename");
+	ui.click_named("Save");
 	assert_eq!(ui.app().names(), ["Alpha", "Alpha copy", "Gamma"]);
 	ui.click_named("Delete Alpha copy");
 	assert_eq!(ui.app().names(), ["Alpha", "Gamma"]);
@@ -718,7 +718,7 @@ fn a_rename_onto_another_name_is_refused_in_the_dialog() {
 		ui.press(Key::Backspace);
 	}
 	ui.type_text("alpha");
-	ui.click_named("Rename");
+	ui.click_named("Save");
 	assert!(said.lock().unwrap().is_empty());
 	assert_eq!(ui.app().names(), ["Alpha", "Beta"]);
 	ui.click_named("Cancel");
@@ -892,6 +892,8 @@ fn the_preferences_dialog_lists_presets_read_only() {
 		ui.names()
 	);
 	assert_shown(&mut ui, "presets/preferences-list", &[1.0]);
+	ui.wheel(280.0, 300.0, 0.0, 2000.0);
+	ui.pump();
 	ui.click_named("Manage presets…");
 	assert_eq!(*asked.lock().unwrap(), 1);
 }

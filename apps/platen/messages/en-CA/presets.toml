@@ -89,7 +89,7 @@
 # translator: the checkbox that keeps the destination folder in the preset.
 "platen.presets.save.destination" = "Include the destination folder"
 # translator: a hint under the destination checkbox.
-"platen.presets.save.destination.hint" = "Left clear, applying the preset leaves the destination as it is."
+"platen.presets.save.destination.hint" = "When this is off, applying the preset leaves the folder as it is."
 # translator: the error under the name field when it is empty.
 "platen.presets.save.error.empty" = "Enter a name for the preset."
 # translator: the error when the name is one the Preset dropdown keeps for itself, such as "Last used"; {name} is what was typed.
@@ -116,7 +116,7 @@
 # translator: the label of the field that holds a preset's new name; {name} is the preset.
 "platen.presets.manage.rename.field" = "New name for {name}"
 # translator: the button that confirms a new name.
-"platen.presets.manage.rename.ok" = "Rename"
+"platen.presets.manage.rename.ok" = "Save"
 # translator: the button that makes a copy of a preset.
 "platen.presets.manage.duplicate" = "Duplicate"
 # translator: the accessible name of a row's Duplicate button; {name} is the preset.

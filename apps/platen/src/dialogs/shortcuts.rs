@@ -91,7 +91,7 @@ impl ShortcutsDialog {
 				.shrink(1.0)
 				.min_width(Dim::Px(0.0));
 				let keys = Element::from(
-					Label::new(UiText::data(isolate_ltr(&entry.keys_text())))
+					Label::new(UiText::data_ltr(entry.keys_text()))
 						.style("code-inline")
 						.tone(LabelTone::Bright)
 						.wrap(true),
@@ -116,18 +116,6 @@ impl ShortcutsDialog {
 			.width(Dim::Px(super::body_width(SIZE, self.scale)))
 			.height(Dim::Px((super::scaled(SIZE, self.scale).1 - CHROME) as f32))
 	}
-}
-
-/// Keys are Latin text and punctuation, so in a right-to-left locale the paragraph's direction would reorder them
-/// ("+CtrlP"), and the toolkit's own key names arrive wrapped in right-to-left embeddings (U+202B ... U+202C) that
-/// reverse "Ctrl+" on its own. The embeddings are removed and the run starts with a left-to-right isolate (U+2066), which
-/// Platen's text shaper reads as "shape this paragraph left to right" (`text.rs`; G-PLT-S8 in `docs/lintel-gaps.md`).
-fn isolate_ltr(text: &str) -> String {
-	let bare: String = text
-		.chars()
-		.filter(|c| !matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
-		.collect();
-	format!("{}{bare}\u{2069}", crate::text::LTR_ISOLATE)
 }
 
 impl App for ShortcutsDialog {

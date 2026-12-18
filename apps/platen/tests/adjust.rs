@@ -72,16 +72,22 @@ impl Live {
 
 	/// [`Live::new`] in a window `height` high.
 	fn sized(render_frames: bool, height: f64) -> Live {
+		Live::sized_in(render_frames, height, "en-CA")
+	}
+
+	/// [`Live::sized`] built in `locale`: the layout direction is set when the window is built, so a right-to-left locale is
+	/// mirrored only if it is given here (P36).
+	fn sized_in(render_frames: bool, height: f64, locale: &str) -> Live {
 		// Detection is WP-PLT-14's: its answer is dropped, so the selections are the ones the test makes.
 		let source = app_with(MOCK_FLATBED, Detail::Advanced, height).with_detection_held(true);
 		let (params, data) = mock_scan(&source);
 		let mut ui = Harness::builder()
 			.size(1120.0, height)
 			.theme(ThemeId::AfterglowDark)
-			.locale("en-CA")
+			.locale(locale)
 			.render_frames(render_frames)
 			.build(source);
-		platen_app::i18n::set_locale("en-CA");
+		platen_app::i18n::set_locale(locale);
 		ui.pump();
 		let mut live = Live { ui, params, data };
 		live.play();
@@ -785,10 +791,8 @@ fn staged(theme: ThemeId, locale: &str) -> Live {
 }
 
 fn staged_at(theme: ThemeId, locale: &str, height: f64) -> Live {
-	let mut live = Live::sized(false, height);
+	let mut live = Live::sized_in(false, height, locale);
 	live.ui.set_theme(theme);
-	live.ui.set_locale(locale);
-	platen_app::i18n::set_locale(locale);
 	live.add(10.0, 10.0, 80.0, 60.0);
 	live.add(120.0, 120.0, 60.0, 80.0);
 	live.settle();

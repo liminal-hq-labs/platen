@@ -221,6 +221,8 @@ pub enum Msg {
 	Corrections,
 	/// A dropdown's list opened or closed.
 	Open(Pick, bool),
+	/// The tool strip's "⋯" overflow list opened or closed (PLT-420).
+	StripMore(bool),
 	/// A dropdown's option was chosen.
 	Pick(Pick, usize),
 	/// The file name template was edited.

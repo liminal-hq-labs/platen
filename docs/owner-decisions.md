@@ -60,6 +60,12 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 - **51.** OPEN (defaults taken, 2026-12-18): Size of the shared blocking pool | cores minus one, between 1 and 4 | the pool setting in Lintel
 - **52.** OPEN (defaults taken, 2026-12-18): Closing the window mid-scan | ask first; on Quit cancel and wait up to 2 s, then exit | WP-PLT-36
 - **53.** OPEN (defaults taken, 2026-12-18): Deprecate `Task::spawn`? | no, it keeps working | `docs/async.md`, compatibility
+- **54.** OWNER DECISION: Is the tool strip's "⋯" list inline under the strip, or a floating menu? | Inline rows under the strip (as the Adjustments "More" list), toggled by the button | `strip` in `src/view/preview.rs`; PLT-420
+- **55.** OWNER DECISION: In what order do tools make way for "⋯"? | Sensitivity, then the zoom group, then Rotate, then Duplicate and Remove all; Add and Remove stay | `rank` in `groups` in `src/view/preview.rs`
+- **56.** OWNER DECISION: Is Sensitivity (and not the zoom controls) the one tool off the strip at 1120 px? | Yes: it is the least used, and the zoom controls fit | its `rank` in `groups`
+- **57.** OWNER DECISION: Preferences' size and body | 560 × 600, always scrolling (the review's numbers) | `SIZE` in `src/dialogs/preferences.rs`; PLT-421
+- **58.** OWNER DECISION: What is the rename confirm button called in Manage presets? | "Save" (it was "Rename", which twinned the row's own button) | `platen.presets.manage.rename.ok` in `messages/en-CA/presets.toml`
+- **59.** OWNER DECISION: Is a preset's name isolated left to right like keys and paths? | No: it is the person's own text and may be Arabic | the label in `name_row` in `src/dialogs/manage_presets.rs`; PLT-423
 - **Backlog (orchestrator):** edge-to-edge photos merge into one detected rectangle (PLT-114); a splitter (watershed or line-based) is a possible later package if it matters in daily use. PNG and lossless PDF encode times and memory sit close to their budgets (PLT-100 to PLT-108): revisit with real scans.
 
 ## Open (from packaging, WP-PLT-22)
