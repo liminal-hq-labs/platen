@@ -330,7 +330,7 @@ fn the_chain_is_in_the_fixed_order() {
 		.filter(|(_, on)| *on)
 		.map(|(s, _)| *s)
 		.collect();
-	assert_eq!(on.len(), 6, "WP-PLT-23's steps are off until it lands");
+	assert_eq!(on.len(), 12, "every step runs since WP-PLT-23");
 }
 
 #[test]

@@ -5,12 +5,20 @@
 
 //! `render` and `render_in_place`: the only functions that make an output picture (PLT-62).
 
-use platen_core::{ColourSpace, MM_PER_INCH, OutputMode, Raster, ResolvedAdjustments, Selection};
+use platen_core::{
+	ColourSpace, Level, MM_PER_INCH, OutputMode, Raster, ResolvedAdjustments, Selection,
+};
 
 use crate::geometry::{Edge, PixelRect, crop, extract_selection};
 
+use super::background::remove_background;
+use super::backlight::fix_backlight;
 use super::colour::{saturate, saturation_factor};
+use super::descreen::descreen;
+use super::dust::remove_dust;
 use super::lut::{Lut, S8, S16, Sample};
+use super::sharpen::sharpen;
+use super::text::enhance_text;
 use super::threshold::{convert, widen_1bit};
 use super::{BAND_ROWS, Cancel, RenderError};
 
@@ -78,7 +86,11 @@ pub fn render(
 		return Err(RenderError::Empty);
 	}
 	let p = src.params();
-	if p.depth == 1 && resolved.mode == OutputMode::Lineart && resolved.tone_is_neutral() {
+	if p.depth == 1
+		&& resolved.mode == OutputMode::Lineart
+		&& resolved.tone_is_neutral()
+		&& resolved.area_is_neutral()
+	{
 		return Ok(src.clone());
 	}
 	let mut work = if p.depth == 1 {
@@ -88,23 +100,53 @@ pub fn render(
 	};
 
 	// Levels, restore faded colour, brightness, contrast and gamma are one table per channel;
-	// saturation follows in the same pass (the steps are in `CHAIN` order, so the area
-	// corrections of WP-PLT-23 that sit between them split this pass there).
-	if !resolved.tone_is_neutral() {
-		point_stage(&mut work, resolved, cancel)?;
+	// saturation follows in the same pass. Fix backlighting sits between restore and brightness
+	// in the order, so when it is on the pass splits there: levels, backlight, then the rest.
+	if resolved.backlight == Level::Off {
+		if !resolved.tone_is_neutral() {
+			point_stage(&mut work, resolved, cancel)?;
+		}
+	} else {
+		let first = ResolvedAdjustments {
+			black: resolved.black,
+			white: resolved.white,
+			mid: resolved.mid,
+			..ResolvedAdjustments::NEUTRAL
+		};
+		let second = ResolvedAdjustments {
+			brightness: resolved.brightness,
+			contrast: resolved.contrast,
+			gamma: resolved.gamma,
+			saturation: resolved.saturation,
+			restore_colour: resolved.restore_colour,
+			..ResolvedAdjustments::NEUTRAL
+		};
+		if !first.tone_is_neutral() {
+			point_stage(&mut work, &first, cancel)?;
+		}
+		fix_backlight(&mut work, resolved.backlight, p.dpi, cancel)?;
+		if !second.tone_is_neutral() {
+			point_stage(&mut work, &second, cancel)?;
+		}
 	}
 	area_corrections(&mut work, resolved, cancel)?;
 	convert(work, resolved, cancel)
 }
 
-/// The places of the area corrections (backlight, background, print pattern, dust, sharpen and
-/// text): WP-PLT-23 fills them in. Until then they are off.
+/// The area corrections after saturation, in the fixed order: remove background, reduce print
+/// pattern, remove dust, sharpen, enhance text. Each is a no-op when off. (Fix backlighting runs
+/// inside the point stage.) The resolution is the raster's own.
 fn area_corrections(
-	_work: &mut Raster,
-	_resolved: &ResolvedAdjustments,
-	_cancel: &Cancel,
+	work: &mut Raster,
+	r: &ResolvedAdjustments,
+	cancel: &Cancel,
 ) -> Result<(), RenderError> {
-	Ok(())
+	let dpi = work.params().dpi;
+	remove_background(work, r.background, r.paper, cancel)?;
+	descreen(work, r.print_pattern, dpi, cancel)?;
+	remove_dust(work, r.dust, dpi, cancel)?;
+	sharpen(work, r.sharpen, dpi, cancel)?;
+	enhance_text(work, r.text, dpi, cancel)
 }
 
 fn point_stage(
