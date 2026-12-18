@@ -59,6 +59,8 @@ pub struct Platen {
 	pub(crate) height: f32,
 	pub(crate) menus: MenuState,
 	pub(crate) choice: ThemeChoice,
+	/// The colour override from `theme-override.toml` and what became of it (WP-PLT-27).
+	pub(crate) over: theme::OverrideState,
 	pub(crate) prefs: Preferences,
 	pub(crate) shell: Arc<OnceLock<Arc<ShellProxy>>>,
 	pub(crate) appearance: Appearance,
@@ -124,6 +126,7 @@ impl Platen {
 			height: layout::DEFAULT_SIZE.1 as f32,
 			menus: MenuState::default(),
 			choice: ThemeChoice::System,
+			over: theme::OverrideState::default(),
 			prefs: Preferences::default(),
 			shell: Arc::new(OnceLock::new()),
 			appearance: Appearance::default(),
@@ -182,6 +185,7 @@ impl Platen {
 			self.form.notice = Some(Notice::SavedNotRead);
 		}
 		self.choice = prefs.theme;
+		self.over = theme::OverrideState::read(&dir);
 		prefs.apply(&mut self.form);
 		self.prefs = prefs;
 		self.config_dir = Some(dir);
@@ -388,6 +392,11 @@ impl Platen {
 		self.sections[section as usize]
 	}
 
+	/// What the desktop last said about its appearance.
+	pub fn appearance(&self) -> &Appearance {
+		&self.appearance
+	}
+
 	/// The theme choice.
 	pub fn theme_choice(&self) -> ThemeChoice {
 		self.choice
@@ -436,9 +445,7 @@ impl Platen {
 		let Some(shell) = self.shell.get().cloned() else {
 			return Task::none();
 		};
-		let Ok(theme) =
-			lintel_tokens::Theme::load(theme::resolved(self.choice, self.appearance.scheme))
-		else {
+		let Ok(theme) = self.theme_now() else {
 			return Task::none();
 		};
 		self.publish();
@@ -482,6 +489,30 @@ impl Platen {
 		}
 	}
 
+	/// The theme showing now, with the colour override when it passes the contrast gate (a dialog window is given this, as
+	/// it has no override of its own).
+	pub(crate) fn theme_now(&self) -> Result<lintel_tokens::Theme, lintel_tokens::TokenError> {
+		self.over
+			.theme(theme::resolved(self.choice, self.appearance.scheme))
+	}
+
+	/// The colour override in force, for the shell's options.
+	pub fn theme_override(&self) -> Option<&lintel_tokens::ThemeOverride> {
+		self.over.active.as_ref()
+	}
+
+	/// The override file's state, for Preferences and the drive interface.
+	pub fn override_state(&self) -> &theme::OverrideState {
+		&self.over
+	}
+
+	/// Checks the override against the theme the window opens with (`desktop` is the scheme as read at start). One that
+	/// breaks contrast is dropped and the reason returned (and kept, for Preferences). Call it once after
+	/// [`Platen::with_config_dir`].
+	pub fn verify_override(&mut self, desktop: Option<lintel_tokens::Scheme>) -> Option<String> {
+		self.over.verify(theme::resolved(self.choice, desktop))
+	}
+
 	/// The theme's request, for the runtime.
 	fn theme_task(&self) -> Task<Msg> {
 		Task::command(Command::set_theme(theme::request(self.choice)))
@@ -517,12 +548,11 @@ impl Platen {
 		let Some(shell) = self.shell.get().cloned() else {
 			return Task::none();
 		};
-		let Ok(theme) =
-			lintel_tokens::Theme::load(theme::resolved(self.choice, self.appearance.scheme))
-		else {
+		let Ok(theme) = self.theme_now() else {
 			return Task::none();
 		};
 		let prefs = self.prefs.clone();
+		let (over, scheme) = (self.over.clone(), self.appearance.scheme);
 		Task::spawn(move |proxy| {
 			use lintel_shell::dialog_window::{AnswerSlot, DialogWindow, open};
 			use lintel_widgets::dialog::DialogAnswer;
@@ -530,8 +560,12 @@ impl Platen {
 				.focus_on(PreferencesDialog::default_label());
 			// Every change goes to the main window as it happens; closing says nothing more.
 			let slot = AnswerSlot::new(|_: DialogAnswer| {});
+			let reset_proxy = proxy.clone();
 			let sink: crate::dialogs::preferences::Sink = Arc::new(move |prefs| {
 				proxy.send(Msg::Prefs(prefs));
+			});
+			let reset: crate::dialogs::preferences::ResetSink = Arc::new(move |outcome| {
+				reset_proxy.send(Msg::OverrideReset(outcome));
 			});
 			open(
 				&shell,
@@ -540,7 +574,10 @@ impl Platen {
 				crate::text::ShellText::new,
 				slot.clone(),
 				DialogAnswer::Dismissed,
-				move |_slot| PreferencesDialog::new(prefs, crate::view::STYLE, sink),
+				move |_slot| {
+					PreferencesDialog::new(prefs, crate::view::STYLE, sink)
+						.with_override(over, scheme, reset)
+				},
 			);
 		})
 	}
@@ -987,6 +1024,12 @@ impl App for Platen {
 				} else {
 					Task::none()
 				}
+			}
+			Msg::OverrideReset(outcome) => {
+				// The Preferences window has already renamed the file; the main window follows.
+				self.over.active = None;
+				self.over.reset = Some(outcome);
+				Task::command(Command::clear_theme_override())
 			}
 			Msg::Preview => {
 				// Starting a preview switches the stacked layout to its Preview tab.

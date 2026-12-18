@@ -16,7 +16,7 @@ use platen_app::msg::{Detail, Msg, Pane};
 fn at(width: f64, height: f64) -> lintel_test::Harness<platen_app::Platen> {
 	shown_at(
 		app(Detail::Advanced, height),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		width,
 		height,
@@ -158,7 +158,7 @@ fn nothing_reaches_past_the_window_at_any_size() {
 			for pane in [Pane::Settings, Pane::Preview] {
 				let mut ui = shown_at(
 					app(detail, height),
-					ThemeId::Afterglow,
+					ThemeId::AfterglowDark,
 					"en-CA",
 					width,
 					height,

@@ -18,7 +18,8 @@ use super::persist::{self, Problem};
 use crate::theme::ThemeChoice;
 
 /// The file layout's version.
-const VERSION: u32 = 1;
+/// Version 2 renamed the themes: before it `dark` was Afterglow and `violet` was Afterglow Dark (WP-PLT-27).
+const VERSION: u32 = 2;
 
 /// The file in the config folder.
 pub fn file(dir: &Path) -> PathBuf {
@@ -95,9 +96,9 @@ pub fn load(dir: &Path) -> (Preferences, Option<Problem>) {
 		}
 		Err(error) => return (Preferences::default(), Some(Problem::Io(error))),
 	};
-	match toml::from_str::<Preferences>(&text) {
-		Ok(prefs) => (prefs, None),
-		Err(_) => {
+	match parse(&text) {
+		Some(prefs) => (prefs, None),
+		None => {
 			let problem = match persist::set_aside(&path) {
 				Ok(aside) => Problem::SetAside(aside),
 				Err(error) => Problem::Io(error),
@@ -105,6 +106,24 @@ pub fn load(dir: &Path) -> (Preferences, Option<Problem>) {
 			(Preferences::default(), Some(problem))
 		}
 	}
+}
+
+/// Reads the file's text, bringing a version 1 theme word to its new meaning.
+fn parse(text: &str) -> Option<Preferences> {
+	let mut table: toml::Table = text.parse().ok()?;
+	let old = table
+		.get("version")
+		.and_then(toml::Value::as_integer)
+		.is_none_or(|version| version < 2);
+	if old && let Some(toml::Value::String(word)) = table.get_mut("theme") {
+		match word.as_str() {
+			"dark" => *word = "afterglow".to_string(),
+			"violet" => *word = "dark".to_string(),
+			_ => {}
+		}
+	}
+	table.insert("version".into(), toml::Value::Integer(i64::from(VERSION)));
+	table.try_into().ok()
 }
 
 /// Writes the preferences atomically.

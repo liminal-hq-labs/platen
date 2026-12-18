@@ -18,23 +18,26 @@ use lintel_core::task::{Command, Task};
 use lintel_core::window_controls::WindowAction;
 use lintel_i18n::UiText;
 use lintel_shell::dialog_window::{FileDialogRequest, FileKind, pick_in_background};
-use lintel_widgets::button::ButtonVariant;
+use lintel_widgets::button::{Button, ButtonVariant};
 use lintel_widgets::dialog::{Dialog, DialogAnswer, DialogButton, DialogSpec, OK};
 use lintel_widgets::file_picker::FilePicker;
 use lintel_widgets::radio::{RadioGroup, RadioOption};
 use lintel_widgets::segmented::segmented;
 use lintel_widgets::window_buttons::ControlsStyle;
 
-use crate::i18n::{Key, keys, ui};
+use crate::i18n::{Key, keys, t, ui};
 use crate::settings::prefs::Preferences;
 use crate::settings::{Format, Units};
-use crate::theme::{self, ThemeChoice};
+use crate::theme::{self, OverrideState, Report, Reset, ThemeChoice};
 
 /// The window's logical size.
-pub const SIZE: (f64, f64) = (560.0, 640.0);
+pub const SIZE: (f64, f64) = (560.0, 800.0);
 
 /// Where the dialog tells the main window what the preferences are now.
 pub type Sink = Arc<dyn Fn(Preferences) + Send + Sync>;
+
+/// Where the dialog tells the main window that Reset renamed the override file (or could not).
+pub type ResetSink = Arc<dyn Fn(Reset) + Send + Sync>;
 
 /// A message to the dialog.
 #[derive(Clone, Debug)]
@@ -45,6 +48,8 @@ pub enum Msg {
 	Units(usize),
 	/// A format, by position.
 	Format(usize),
+	/// Reset was pressed: the colour override goes off and its file is set aside.
+	ResetOverride,
 	/// The folder field was edited.
 	Folder(String),
 	/// Browse was pressed.
@@ -62,6 +67,10 @@ pub struct PreferencesDialog {
 	folder: String,
 	style: ControlsStyle,
 	sink: Sink,
+	/// The colour override and what became of it, with the desktop's scheme, for "Follow the system".
+	over: OverrideState,
+	scheme: Option<lintel_tokens::Scheme>,
+	reset_sink: Option<ResetSink>,
 }
 
 impl PreferencesDialog {
@@ -73,7 +82,30 @@ impl PreferencesDialog {
 			folder,
 			style,
 			sink,
+			over: OverrideState::default(),
+			scheme: None,
+			reset_sink: None,
 		}
+	}
+
+	/// The dialog also shows the colour override (`state`, with the desktop's `scheme`) and tells `reset` when Reset renamed
+	/// its file.
+	#[must_use]
+	pub fn with_override(
+		mut self,
+		state: OverrideState,
+		scheme: Option<lintel_tokens::Scheme>,
+		reset: ResetSink,
+	) -> PreferencesDialog {
+		self.over = state;
+		self.scheme = scheme;
+		self.reset_sink = Some(reset);
+		self
+	}
+
+	/// The override state the dialog shows.
+	pub fn override_state(&self) -> &OverrideState {
+		&self.over
 	}
 
 	/// What the dialog holds now.
@@ -103,7 +135,7 @@ impl PreferencesDialog {
 	fn content(&self) -> Element<Msg> {
 		let theme = RadioGroup::new(
 			ui(keys::PLATEN_PREFS_THEME_LABEL),
-			ThemeChoice::ALL.map(|choice| RadioOption::new(ui(theme_label(choice)))),
+			ThemeChoice::ALL.map(|choice| RadioOption::new(theme_label(choice))),
 		)
 		.selected(Some(self.prefs.theme.index()))
 		.on_select(Msg::Theme);
@@ -128,10 +160,21 @@ impl PreferencesDialog {
 			self.prefs.format.index(),
 			Msg::Format,
 		);
-		column([
+		let showing = theme::resolved(self.prefs.theme, self.scheme);
+		let mut appearance = vec![
 			heading(keys::PLATEN_PREFS_SECTION_APPEARANCE),
 			Element::from(theme),
 			hint(keys::PLATEN_PREFS_THEME_HINT),
+			line(
+				t(keys::PLATEN_PREFS_THEME_ACTIVE)
+					.arg("theme", theme_name(ThemeChoice::of(showing)))
+					.ui(),
+				LabelTone::Secondary,
+			),
+		];
+		appearance.extend(self.override_block(showing));
+		let mut body = appearance;
+		body.extend([
 			heading(keys::PLATEN_PREFS_SECTION_SAVING),
 			Element::from(folder).width(Dim::Percent(100.0)),
 			caption(keys::PLATEN_PREFS_FORMAT_LABEL),
@@ -141,23 +184,98 @@ impl PreferencesDialog {
 			caption(keys::PLATEN_PREFS_UNITS_LABEL),
 			units,
 			hint(keys::PLATEN_PREFS_UNITS_HINT),
-		])
-		.gap(Space::S2)
-		.align(Align::Stretch)
-		// The dialog's body takes its width from its content, so the content is given the window's width less the padding.
-		.width(Dim::Px((SIZE.0 - 40.0) as f32))
+		]);
+		column(body)
+			.gap(Space::S2)
+			.align(Align::Stretch)
+			// The dialog's body takes its width from its content, so the content is given the window's width less the padding.
+			.width(Dim::Px((SIZE.0 - 40.0) as f32))
 	}
 }
 
-/// The theme's label, shared with the View menu.
-pub fn theme_label(choice: ThemeChoice) -> Key {
-	match choice {
-		ThemeChoice::System => keys::PLATEN_APP_MENU_THEME_SYSTEM,
-		ThemeChoice::Dark => keys::PLATEN_APP_MENU_THEME_DARK,
-		ThemeChoice::Light => keys::PLATEN_APP_MENU_THEME_LIGHT,
-		ThemeChoice::Violet => keys::PLATEN_APP_MENU_THEME_VIOLET,
-		ThemeChoice::Classic => keys::PLATEN_APP_MENU_THEME_CLASSIC,
+impl PreferencesDialog {
+	/// The colour override's heading, its status line and the Reset button.
+	fn override_block(&self, showing: lintel_tokens::ThemeId) -> Vec<Element<Msg>> {
+		let mut out = vec![heading(keys::PLATEN_PREFS_OVERRIDE_HEADING)];
+		let (text, tone) = match self.over.report(showing) {
+			Report::NoFile => (ui(keys::PLATEN_PREFS_OVERRIDE_NONE), LabelTone::Muted),
+			Report::Applied(count) => (
+				t(keys::PLATEN_PREFS_OVERRIDE_APPLIED)
+					.arg("count", count)
+					.arg("file", theme::OVERRIDE_FILE)
+					.ui(),
+				LabelTone::Secondary,
+			),
+			Report::NotApplied(error) => (
+				t(keys::PLATEN_PREFS_OVERRIDE_REJECTED)
+					.arg("file", theme::OVERRIDE_FILE)
+					.arg("error", error)
+					.ui(),
+				LabelTone::Secondary,
+			),
+			Report::Off(Reset::Renamed(path)) => (
+				t(keys::PLATEN_PREFS_OVERRIDE_OFF)
+					.arg("file", theme::OVERRIDE_OFF)
+					.arg("folder", folder_of(&path))
+					.ui(),
+				LabelTone::Secondary,
+			),
+			Report::Off(Reset::Failed(error)) => (
+				t(keys::PLATEN_PREFS_OVERRIDE_OFF_FAILED)
+					.arg("file", theme::OVERRIDE_FILE)
+					.arg("error", error)
+					.ui(),
+				LabelTone::Secondary,
+			),
+		};
+		out.push(line(text, tone));
+		if self.over.resettable() {
+			out.push(Element::from(
+				Button::new(ui(keys::PLATEN_PREFS_OVERRIDE_RESET)).on_press(Msg::ResetOverride),
+			));
+			out.push(hint(keys::PLATEN_PREFS_OVERRIDE_RESET_HINT));
+		}
+		out
 	}
+}
+
+fn folder_of(path: &std::path::Path) -> String {
+	path.parent()
+		.map(|parent| parent.display().to_string())
+		.unwrap_or_default()
+}
+
+fn line(text: UiText, tone: LabelTone) -> Element<Msg> {
+	Element::from(Label::new(text).style("ui-sm").tone(tone)).width(Dim::Percent(100.0))
+}
+
+/// The theme's name alone, for "Active theme".
+pub fn theme_name(choice: ThemeChoice) -> String {
+	t(match choice {
+		ThemeChoice::System => keys::PLATEN_APP_MENU_THEME_SYSTEM,
+		ThemeChoice::Light => keys::PLATEN_APP_MENU_THEME_LIGHT,
+		ThemeChoice::Charcoal => keys::PLATEN_APP_MENU_THEME_CHARCOAL,
+		ThemeChoice::Dark => keys::PLATEN_APP_MENU_THEME_DARK,
+		ThemeChoice::Afterglow => keys::PLATEN_APP_MENU_THEME_AFTERGLOW,
+		ThemeChoice::Classic => keys::PLATEN_APP_MENU_THEME_CLASSIC,
+	})
+	.resolve()
+}
+
+/// The theme's label with its short hint ("Dark (indigo)"), shared with the View menu. "Follow the system" has no hint.
+pub fn theme_label(choice: ThemeChoice) -> UiText {
+	let hint = match choice {
+		ThemeChoice::System => return ui(keys::PLATEN_APP_MENU_THEME_SYSTEM),
+		ThemeChoice::Light => keys::PLATEN_APP_MENU_THEME_LIGHT_HINT,
+		ThemeChoice::Charcoal => keys::PLATEN_APP_MENU_THEME_CHARCOAL_HINT,
+		ThemeChoice::Dark => keys::PLATEN_APP_MENU_THEME_DARK_HINT,
+		ThemeChoice::Afterglow => keys::PLATEN_APP_MENU_THEME_AFTERGLOW_HINT,
+		ThemeChoice::Classic => keys::PLATEN_APP_MENU_THEME_CLASSIC_HINT,
+	};
+	t(keys::PLATEN_APP_MENU_THEME_WITH_HINT)
+		.arg("name", theme_name(choice))
+		.arg("hint", t(hint))
+		.ui()
 }
 
 fn format_label(format: Format) -> Key {
@@ -201,7 +319,23 @@ impl App for PreferencesDialog {
 				self.prefs.theme = ThemeChoice::from_index(index);
 				self.changed();
 				// This window is a runtime of its own: it takes the theme as the main window does.
-				return Task::command(Command::set_theme(theme::request(self.prefs.theme)));
+				let mut commands = Vec::new();
+				// The override is laid over the new theme: this window is a runtime of its own and holds its copy.
+				if let Some(over) = self.over.active.clone() {
+					commands.push(Task::command(Command::set_theme_override(over)));
+				}
+				commands.push(Task::command(Command::set_theme(theme::request(
+					self.prefs.theme,
+				))));
+				return Task::batch(commands);
+			}
+			Msg::ResetOverride => {
+				if let Some(outcome) = self.over.reset() {
+					if let Some(sink) = &self.reset_sink {
+						sink(outcome);
+					}
+					return Task::command(Command::clear_theme_override());
+				}
 			}
 			Msg::Units(index) => {
 				self.prefs.units = Units::from_index(index);

@@ -65,7 +65,7 @@ pub fn shown_at(
 pub fn idle() -> Harness<Platen> {
 	shown_at(
 		app(Detail::Advanced, SIZE.1),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		SIZE.0,
 		SIZE.1,

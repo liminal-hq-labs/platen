@@ -676,7 +676,7 @@ Height: under 560 px the column's header loses the preset row into the app menu;
 
 ## Light and dark
 
-- Follows the system: `afterglow` (dark) or `afterglow-light`; the View menu also offers `afterglow-dark` and `afterglow-classic`. The change applies at once (`Command::SetTheme`).
+- Follows the system: `afterglow-dark` (dark) or `afterglow-light`; the View menu and Preferences also list the rest of Lintel's ladder, lightest to darkest (Light, Charcoal, Dark, Afterglow), each with a hint ("warm paper", "neutral grey", "indigo", "near black"), then Classic. The change applies at once (`Command::SetTheme`). An optional `theme-override.toml` changes single colours ([theming.md](theming.md)).
 - Every colour is a theme role. The only values Platen defines are relative ones: the 35% dim outside selections and the two-line (light over dark) selection stroke.
 - The picture is never tinted. The preview surround is neutral in every theme so colour judgments are not skewed: the `bg-app` role in dark themes, a mid neutral from the panel family in light themes.
 - Goldens for every wireframe state in `afterglow` and `afterglow-light`.
@@ -759,9 +759,9 @@ Parts: `.label`, `.hint`, `.tooltip`, `.title`, `.body`, `.action`, `.a11y` (a n
 
 ## Preferences
 
-A custom dialog ("Preferences", 560 × 640). Built so far (WP-PLT-25, PLT-151 and PLT-156): one page with theme (Follow the system, Dark, Light, Dark violet, Classic), default destination folder (`FilePicker`), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
+A custom dialog ("Preferences", 560 × 800). Built so far (WP-PLT-25, WP-PLT-27, PLT-151, PLT-156 and PLT-200 to PLT-206): one page with theme (Follow the system, Light, Charcoal, Dark, Afterglow, Classic), the active theme, the colour override (applied or why not, and Reset), default destination folder (`FilePicker`), default format and units, every change applied and saved at once, and a Done button. The tabs below are the plan for the rest:
 
-- **General**: theme (System · the four themes); units (mm · in); start in (Basic · Advanced); ask before quitting during a scan.
+- **General**: theme (System · the ladder · Classic); units (mm · in); start in (Basic · Advanced); ask before quitting during a scan.
 - **Saving**: default destination (`FilePicker`); default template; digits; open folder after scanning.
 - **Preview**: preview resolution (Automatic · 50 · 75 · 100 · 150 dpi); detect items after preview (on); keep the last preview between runs (on); show adjustments in the preview (on).
 - **Scanners**: show other connections and cameras (off); forget saved scanner settings (a danger button with a confirmation).

@@ -14,7 +14,7 @@ use platen_app::msg::Detail;
 #[test]
 fn idle_in_advanced_at_both_scales_dark_and_light() {
 	for (theme, tone) in [
-		(ThemeId::Afterglow, "dark"),
+		(ThemeId::AfterglowDark, "dark"),
 		(ThemeId::AfterglowLight, "light"),
 	] {
 		let mut ui = shown_at(app(Detail::Advanced, 720.0), theme, "en-CA", 1120.0, 720.0);
@@ -29,7 +29,7 @@ fn idle_in_advanced_at_both_scales_dark_and_light() {
 #[test]
 fn idle_in_basic_at_both_scales_dark_and_light() {
 	for (theme, tone) in [
-		(ThemeId::Afterglow, "dark"),
+		(ThemeId::AfterglowDark, "dark"),
 		(ThemeId::AfterglowLight, "light"),
 	] {
 		let mut ui = shown_at(app(Detail::Basic, 720.0), theme, "en-CA", 1120.0, 720.0);
@@ -42,7 +42,7 @@ fn idle_at_the_other_window_sizes() {
 	for (width, height) in [(1600.0, 1000.0), (720.0, 560.0), (480.0, 480.0)] {
 		let mut ui = shown_at(
 			app(Detail::Advanced, height),
-			ThemeId::Afterglow,
+			ThemeId::AfterglowDark,
 			"en-CA",
 			width,
 			height,
@@ -59,7 +59,7 @@ fn idle_at_the_other_window_sizes() {
 fn the_narrow_window_shows_the_preview_tab() {
 	let mut ui = shown_at(
 		app(Detail::Advanced, 480.0),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		480.0,
 		480.0,

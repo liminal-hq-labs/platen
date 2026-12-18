@@ -393,7 +393,7 @@ fn the_column_of_each_device_in_basic_and_advanced() {
 		for (detail, label) in [(Detail::Basic, "basic"), (Detail::Advanced, "advanced")] {
 			let mut ui = shown_at(
 				app_with(device, detail, 1000.0),
-				ThemeId::Afterglow,
+				ThemeId::AfterglowDark,
 				"en-CA",
 				1120.0,
 				1000.0,
@@ -425,7 +425,7 @@ fn evidence_whole_columns() {
 		for (detail, label) in [(Detail::Basic, "basic"), (Detail::Advanced, "advanced")] {
 			let mut ui = shown_at(
 				app_with(device, detail, 3300.0),
-				ThemeId::Afterglow,
+				ThemeId::AfterglowDark,
 				"en-CA",
 				1120.0,
 				3300.0,

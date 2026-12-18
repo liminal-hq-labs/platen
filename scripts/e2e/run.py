@@ -14,7 +14,7 @@ A scenario is `{"scenario", "description", "status", "session", "setup", "steps"
 `phases`, a list of `{"steps"}`, each its own batch call), and
 `expect` checks the results of `call` steps that carry an `as` (`{"as", "path", "equals"|"min"|"max"}`), which is how the
 model is read through the `platen.state` action. `status: "pending"` marks a scenario written ahead of its package.
-`{tmp}` anywhere in a scenario is the run's own temporary folder. `setup` may name folders to make (`mkdir`) and folders to
+`{tmp}` anywhere in a scenario is the run's own temporary folder. `setup` may name folders to make (`mkdir`), files to write (`write`, path to text) and folders to
 make read-only (`readonly`) before the session starts. `files` checks what the app wrote after the steps ran, by glob:
 `{"glob", "count" or "min_count" and "max_count", "magic", "min_bytes", "min_size": [w, h]}` (`magic` is JPEG, PNG, TIFF or PDF; `min_size` is read from
 a PNG's header or a JPEG's frame header).
@@ -187,6 +187,12 @@ def run_scenario(mcp, path, binary, out):
 	scratch = tempfile.mkdtemp(prefix="platen-e2e-")
 	for folder in scenario.get("setup", {}).get("mkdir", []):
 		os.makedirs(folder.replace("{tmp}", scratch), exist_ok=True)
+	# `write` maps a path to the text of a file made before the session starts (`{tmp}` works in both).
+	for target, text in scenario.get("setup", {}).get("write", {}).items():
+		made = target.replace("{tmp}", scratch)
+		os.makedirs(os.path.dirname(made), exist_ok=True)
+		with open(made, "w") as handle:
+			handle.write(text)
 	for folder in scenario.get("setup", {}).get("readonly", []):
 		made = folder.replace("{tmp}", scratch)
 		os.makedirs(made, exist_ok=True)

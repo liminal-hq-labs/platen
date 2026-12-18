@@ -602,9 +602,7 @@ impl Platen {
 		else {
 			return Task::none();
 		};
-		let Ok(theme) =
-			lintel_tokens::Theme::load(crate::theme::resolved(self.choice, self.appearance.scheme))
-		else {
+		let Ok(theme) = self.theme_now() else {
 			return Task::none();
 		};
 		let spec = DialogSpec::confirm(

@@ -1,0 +1,154 @@
+{
+	"scenario": "14-theme-override-contrast",
+	"description": "An override whose text colour is almost the ground's breaks the contrast gate: the app starts without it, Preferences reports the failing pairs, and the file is left alone until Reset.",
+	"status": "ready",
+	"session": {
+		"size": [
+			1120,
+			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config"
+		}
+	},
+	"setup": {
+		"write": {
+			"{tmp}/config/theme-override.toml": "text.primary = \"#202030\"\ntext.secondary = \"#202030\"\n"
+		}
+	},
+	"phases": [
+		{
+			"steps": [
+				{
+					"call": {
+						"name": "scanner.refresh",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Status",
+								"name": "Ready",
+								"match": "contains"
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"call": {
+						"name": "platen.state",
+						"params": {},
+						"as": "start"
+					}
+				},
+				{
+					"screenshot": {
+						"name": "main-start"
+					}
+				},
+				{
+					"call": {
+						"name": "prefs.open",
+						"params": {}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		},
+		{
+			"steps": [
+				{
+					"wait_for": {
+						"condition": {
+							"node": {
+								"role": "Dialog",
+								"name": "Preferences",
+								"window": 2
+							},
+							"state": "present"
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 300
+						},
+						"timeout_ms": 5000
+					}
+				},
+				{
+					"assert": {
+						"query": {
+							"select": {
+								"role": "Label",
+								"value": "is not applied: the override breaks contrast on afterglow-dark",
+								"match": "contains",
+								"window": 2
+							},
+							"expect": [
+								{
+									"count": {
+										"min": 1
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"screenshot": {
+						"name": "preferences-before-reset",
+						"window": 2
+					}
+				},
+				{
+					"act": {
+						"action": "click",
+						"target": {
+							"role": "Button",
+							"name": "Done",
+							"window": 2
+						}
+					}
+				},
+				{
+					"wait_for": {
+						"condition": {
+							"settled": true,
+							"quiet_ms": 500
+						},
+						"timeout_ms": 5000
+					}
+				}
+			]
+		}
+	],
+	"expect": [
+		{
+			"as": "start",
+			"path": "theme_override.status",
+			"equals": "rejected"
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/config/theme-override.toml",
+			"count": 1
+		}
+	]
+}

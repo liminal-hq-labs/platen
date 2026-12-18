@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! The Platen binary. `--version` and `--help` answer without opening a window. `--locale TAG` picks a locale (`en-CA`,
-//! `en-XA`, `ar-XB`), `--theme system|dark|light` picks a theme for this run (Preferences keeps the usual one) and `--detail basic|advanced` the depth of detail.
+//! `en-XA`, `ar-XB`), `--theme system|light|charcoal|dark|afterglow|classic` picks a theme for this run (Preferences keeps the usual one) and `--detail basic|advanced` the depth of detail.
 //! `PLATEN_RENDERER=auto|cpu|gpu` picks the renderer (auto: the GPU when a hardware adapter works, else the CPU) and
 //! `PLATEN_TIMING=1` prints how long the window took to be ready. `PLATEN_BACKEND=mock|sane|auto` (or `--backend`, which wins)
 //! picks the scanners: the mock's, SANE's, or SANE when libsane loads and the mock's otherwise (the default, PLT-190).
@@ -16,7 +16,6 @@ use std::process::ExitCode;
 
 use lintel_shell::app::ShellOptions;
 use lintel_shell::window::WindowConfig;
-use lintel_tokens::Theme;
 use platen_app::backend::{self as scanning, Choice};
 use platen_app::i18n::{self, keys};
 use platen_app::layout::{DEFAULT_SIZE, MIN_SIZE};
@@ -31,7 +30,7 @@ const APP_ID: &str = "hq.liminal.Platen";
 fn usage() -> String {
 	format!(
 		"{NAME} {} — a scanning app for Linux, built on Lintel\n\n\
-		 Usage: {NAME} [--locale TAG] [--theme system|dark|light] [--detail basic|advanced]\n\
+		 Usage: {NAME} [--locale TAG] [--theme system|light|charcoal|dark|afterglow|classic] [--detail basic|advanced]\n\
 		        {NAME} [--backend mock|sane|auto]   (or PLATEN_BACKEND; default auto)\n\
 		        {NAME} [--version | --help]\n",
 		env!("CARGO_PKG_VERSION")
@@ -68,11 +67,14 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Option<Options>, String> 
 			"--theme" => {
 				options.theme = Some(match value("--theme")?.as_str() {
 					"system" => ThemeChoice::System,
-					"dark" => ThemeChoice::Dark,
 					"light" => ThemeChoice::Light,
+					"charcoal" => ThemeChoice::Charcoal,
+					"dark" => ThemeChoice::Dark,
+					"afterglow" => ThemeChoice::Afterglow,
+					"classic" => ThemeChoice::Classic,
 					other => {
 						return Err(format!(
-							"{other:?} is not a theme; use system, dark or light"
+							"{other:?} is not a theme; use system, light, charcoal, dark, afterglow or classic"
 						));
 					}
 				});
@@ -178,13 +180,25 @@ fn main() -> ExitCode {
 	}
 	// The first frame's theme: the choice, and for "Follow the system" the desktop's scheme as read now, so a light desktop
 	// does not open dark for a moment before the shell reports it.
-	let theme = match Theme::load(theme::resolved(app.theme_choice(), desktop_scheme())) {
+	let desktop = desktop_scheme();
+	// A colour override that breaks the minimum contrast on that theme is reported here and in Preferences, and the window
+	// starts without it (WP-PLT-27).
+	if let Some(problem) = app.verify_override(desktop) {
+		eprintln!("{}", theme::stderr_line(&problem));
+	} else if let Some(problem) = app.override_state().error.as_deref() {
+		eprintln!("{}", theme::stderr_line(problem));
+	}
+	let theme = match app
+		.override_state()
+		.theme(theme::resolved(app.theme_choice(), desktop))
+	{
 		Ok(theme) => theme,
 		Err(error) => {
 			eprintln!("{NAME}: {error}");
 			return ExitCode::FAILURE;
 		}
 	};
+	let theme_override = app.theme_override().cloned();
 	let shell_slot = app.shell_slot();
 	let timing = std::env::var_os("PLATEN_TIMING").is_some_and(|value| value != "0");
 	let shell_options = ShellOptions {
@@ -198,9 +212,10 @@ fn main() -> ExitCode {
 			..WindowConfig::default()
 		},
 		theme,
-		// The choice names the theme (the app sets it itself at start), and there is no app-level colour override.
-		follow_system_theme: false,
-		theme_override: None,
+		// Only "Follow the system" follows the desktop from the start; a fixed choice names its theme. The colour override is
+		// the one `theme-override.toml` held, when it read and passed the contrast gate.
+		follow_system_theme: theme::follows_system(app.theme_choice()),
+		theme_override,
 		on_ready: Some(Box::new(move |proxy| {
 			let _ = shell_slot.set(proxy);
 			if timing {

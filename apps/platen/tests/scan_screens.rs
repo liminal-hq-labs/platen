@@ -119,7 +119,7 @@ fn show(mut rig: Rig) -> lintel_test::Harness<Platen> {
 	] {
 		let _ = rig.app.update(Msg::Section(section));
 	}
-	shown_at(rig.app, ThemeId::Afterglow, "en-CA", SIZE.0, SIZE.1)
+	shown_at(rig.app, ThemeId::AfterglowDark, "en-CA", SIZE.0, SIZE.1)
 }
 
 /// The same in a tall window, so the whole Output section is in view.
@@ -132,7 +132,7 @@ fn show_tall(mut rig: Rig) -> lintel_test::Harness<Platen> {
 	}
 	shown_at(
 		rig.app.with_height(1100.0),
-		ThemeId::Afterglow,
+		ThemeId::AfterglowDark,
 		"en-CA",
 		SIZE.0,
 		1100.0,

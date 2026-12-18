@@ -195,6 +195,8 @@ pub enum Msg {
 	Preferences,
 	/// The Preferences dialog changed something: the preferences as they are now.
 	Prefs(crate::settings::prefs::Preferences),
+	/// Reset was pressed in Preferences: the override file was renamed (or could not be) and the override is off.
+	OverrideReset(crate::theme::Reset),
 	/// Preview was chosen.
 	Preview,
 	/// Scan was chosen.

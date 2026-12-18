@@ -36,7 +36,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 
 | Action | Does |
 |---|---|
-| `platen.state` | Read-only JSON: detail, view, pane, theme, layout, the scanner list and state, the preview phase, percent and every selection, and the form's main settings. |
+| `platen.state` | Read-only JSON: detail, view, pane, theme, `active_theme` (the theme id showing), `theme_override` (`status`: `none`, `applied`, `rejected`, `reset` or `reset-failed`, and `detail`), layout, the scanner list and state, the preview phase, percent and every selection, and the form's main settings. |
 | `scanner.refresh` | Search again. The first call also starts the backend in a runner with no appearance event (PLT-164), so every scenario begins with it. |
 | `scanner.choose` `{index}` | The Scanner dropdown. |
 | `scanner.retry`, `scanner.chooser`, `scanner.use` `{value}` | Try again; Choose scanner… (opens a window, so nothing in a headless session); the dialog's Use scanner by device id. |
@@ -45,7 +45,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `preview.start`, `preview.cancel`, `scan.start` | The buttons. `scan.start` does nothing until WP-PLT-12. |
 | `selection.add`, `selection.all`, `selection.none` | The tool strip's Add, a selection over the whole glass, and Remove all. |
 | `setting.set` `{name, value}` | One of 26 named settings with its value as text (`kind`, `colour`, `source`, `depth`, `resolution`, `resolution.dpi`, `size`, `orientation`, `rotate`, `area.x`, `area.y`, `area.width`, `area.height`, `units`, `duplex`, `straighten`, `lock`, `embed`, `open_after`, `format`, `compression`, `quality`, `template`, `digits`, `counter`, `folder`). Lists are by position. |
-| `theme.set`, `detail.set`, `view.set`, `pane.set` | The theme (`system`, `dark`, `light`, `violet`, `classic`), Basic or Advanced, Glass or Items, the stacked layout's tab. |
+| `theme.set`, `detail.set`, `view.set`, `pane.set` | The theme (`system`, `light`, `charcoal`, `dark`, `afterglow`, `classic`), Basic or Advanced, Glass or Items, the stacked layout's tab. |
 | `prefs.open` | Opens the Preferences window. Closing it is a click on its Done button with `"window": 2` (PLT-163). |
 
 ## A scenario file
@@ -70,7 +70,11 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `01-launch-and-preview` | ready | Headless start, the three mock scanners, names and enabled states of the main controls, a preview filling the glass. |
 | `02-selection-by-pointer` | ready | A pointer drag on the glass makes one selection; the tool strip enables; Select all; Remove all. |
 | `03-change-settings` | ready | Settings by name and by clicking a tab; the model, the status line and the file name field agree. |
-| `04-theme-and-preferences` | ready | The four themes by action; the Preferences window opened, read, a theme chosen in it, closed with Done; the main window works again. |
+| `04-theme-and-preferences` | ready | Three themes by action; the Preferences window opened, read (six theme choices), a theme chosen in it, closed with Done; the main window works again. |
+| `12-theme-ladder` | ready | View, Theme in the tree: Follow the system, Light, Charcoal, Dark, Afterglow, Classic in that order with their hints; each theme chosen by the menu, by action and in Preferences, with the main window and the Preferences window photographed under all six (WP-PLT-27). |
+| `13-theme-override-applied` | ready | A valid `theme-override.toml` in a temporary config folder is applied at start; Preferences says how many colours; Reset turns it off and renames the file to `theme-override.toml.off` (`files` checks both names). |
+| `14-theme-override-contrast` | ready | An override that breaks contrast is rejected at start and reported in Preferences, the file untouched. |
+| `15-theme-override-unknown-role` | ready | An unknown role is reported by name; Reset sets the file aside. |
 | `05-detail-and-view` | ready | Basic hides Preset and Bit depth, Advanced shows them; Glass and Items. |
 | `08-choose-each-scanner` | ready | Each of the three scanners chosen: name, state, enabled controls and the scanner's own options in the tree; a setting kept per scanner; the Auto box accepted (`SetAuto`). |
 | `09-unplug-and-replug` | ready | Lost mid-use, not responding, replugged; gone from the list, found again; busy then free. The controls that need a scanner are off in each state. |
@@ -89,4 +93,4 @@ The pictures are Lintel's CPU rasteriser, exact and independent of the GPU, so t
 
 ## File checks and setup
 
-A scenario may have `setup` (`mkdir` and `readonly`, lists of folders made before the session) and `files`, checked after the steps: `{"glob", "count" or "min_count" and "max_count", "magic" (JPEG, PNG, TIFF, PDF), "min_bytes", "min_size": [w, h]}`. `{tmp}` is expanded everywhere. `PLATEN_E2E_KEEP=1` keeps the folder. Drive actions added by the scan job: `scan.cancel`, `scan.confirm`, `folder.create`, `results.dismiss`, `section.toggle`.
+A scenario may have `setup` (`mkdir` and `readonly`, lists of folders made before the session, and `write`, a map of file path to text written first) and `files`, checked after the steps: `{"glob", "count" or "min_count" and "max_count", "magic" (JPEG, PNG, TIFF, PDF), "min_bytes", "min_size": [w, h]}`. `{tmp}` is expanded everywhere. `PLATEN_E2E_KEEP=1` keeps the folder. Drive actions added by the scan job: `scan.cancel`, `scan.confirm`, `folder.create`, `results.dismiss`, `section.toggle`.

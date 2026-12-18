@@ -20,11 +20,20 @@
 "platen.app.menu.zoom" = "Zoom"
 "platen.app.menu.theme" = "Theme"
 "platen.app.menu.theme.system" = "Follow the system"
-"platen.app.menu.theme.dark" = "Dark"
+# translator: the names of the themes, lightest to darkest, then Classic. Shown alone in Preferences ("Active theme") and with a hint in the menu.
 "platen.app.menu.theme.light" = "Light"
-# translator: the two other Afterglow themes: a dark one with a violet tint, and the navy, cream and gold boot palette.
-"platen.app.menu.theme.violet" = "Dark violet"
+"platen.app.menu.theme.charcoal" = "Charcoal"
+"platen.app.menu.theme.dark" = "Dark"
+"platen.app.menu.theme.afterglow" = "Afterglow"
 "platen.app.menu.theme.classic" = "Classic"
+# translator: a short hint beside each theme's name: what the theme looks like.
+"platen.app.menu.theme.light.hint" = "warm paper"
+"platen.app.menu.theme.charcoal.hint" = "neutral grey"
+"platen.app.menu.theme.dark.hint" = "indigo"
+"platen.app.menu.theme.afterglow.hint" = "near black"
+"platen.app.menu.theme.classic.hint" = "navy and gold"
+# translator: a theme's name followed by its hint in brackets, such as "Dark (indigo)".
+"platen.app.menu.theme.with-hint" = "{name} ({hint})"
 "platen.app.menu.units" = "Units"
 "platen.app.menu.preferences" = "Preferences…"
 "platen.app.menu.shortcuts" = "Keyboard shortcuts"

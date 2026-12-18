@@ -20,7 +20,7 @@ fn idle_draws_in_the_pseudo_locales_without_clipping() {
 		for (detail, name) in [(Detail::Advanced, "advanced"), (Detail::Basic, "basic")] {
 			let mut ui = shown_at(
 				app(detail, 720.0),
-				ThemeId::Afterglow,
+				ThemeId::AfterglowDark,
 				locale,
 				1120.0,
 				720.0,

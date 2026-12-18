@@ -27,7 +27,7 @@ use platen_backend::{
 use platen_core::{OptionId, ScanError};
 
 fn window(app: Platen) -> Harness<Platen> {
-	shown_at(app, ThemeId::Afterglow, "en-CA", 1120.0, 720.0)
+	shown_at(app, ThemeId::AfterglowDark, "en-CA", 1120.0, 720.0)
 }
 
 fn event(ui: &mut Harness<Platen>, event: BackendEvent) {
@@ -388,7 +388,7 @@ fn chooser_dialog(
 	let (width, height) = chooser::SIZE;
 	let mut ui = Harness::builder()
 		.size(width, height)
-		.theme(ThemeId::Afterglow)
+		.theme(ThemeId::AfterglowDark)
 		.locale(locale)
 		.build(dialog);
 	platen_app::i18n::set_locale(locale);

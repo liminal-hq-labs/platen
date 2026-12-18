@@ -91,6 +91,25 @@ fn radio(label: Key, selected: bool, message: Msg) -> MenuEntry<Msg> {
 	MenuItem::radio(ui(label), selected, message).into()
 }
 
+/// Follow the system, the ladder from lightest to darkest, then Classic, which is opt-in.
+fn theme_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
+	let mut entries = Vec::new();
+	for choice in ThemeChoice::ALL {
+		if matches!(choice, ThemeChoice::Light | ThemeChoice::Classic) {
+			entries.push(MenuEntry::Separator);
+		}
+		entries.push(
+			MenuItem::radio(
+				theme_label(choice),
+				app.choice == choice,
+				Msg::Theme(choice),
+			)
+			.into(),
+		);
+	}
+	entries
+}
+
 fn picks(app: &Platen, pick: Pick, labels: &[Key]) -> Vec<MenuEntry<Msg>> {
 	labels
 		.iter()
@@ -125,16 +144,7 @@ fn app_entries(app: &Platen) -> Vec<MenuEntry<Msg>> {
 			],
 		),
 	);
-	let theme = Menu::new(
-		ui(keys::PLATEN_APP_MENU_THEME),
-		ThemeChoice::ALL.map(|choice| {
-			radio(
-				theme_label(choice),
-				app.choice == choice,
-				Msg::Theme(choice),
-			)
-		}),
-	);
+	let theme = Menu::new(ui(keys::PLATEN_APP_MENU_THEME), theme_entries(app));
 	let units = Menu::new(
 		ui(keys::PLATEN_APP_MENU_UNITS),
 		picks(
