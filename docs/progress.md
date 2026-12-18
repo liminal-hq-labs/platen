@@ -12,7 +12,7 @@ Phase log, newest first. A fresh agent should be able to resume from this file, 
 
 **Not verified.** Any package on a real desktop or with a real scanner; the `.deb` on Ubuntu; screenshot addresses in the AppStream file (placeholders, validated with `--no-net`); third-party licence notices for linked crates and fonts.
 
-**Next.** Real screenshots at `docs/screenshots/` and live addresses at the first release; the owner decisions 36 to 39 in [owner-decisions.md](owner-decisions.md).
+**Next.** Real screenshots at `docs/screenshots/` and live addresses at the first release; the owner decisions 38 to 41 in [owner-decisions.md](owner-decisions.md).
 
 ## WP-PLT-20: presets and per-scanner profiles (2026-12-18)
 

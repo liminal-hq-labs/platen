@@ -52,7 +52,7 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 
 ## Open (from packaging, WP-PLT-22)
 
-- **36.** OWNER DECISION: Should `libsane1` be a hard `Depends` of the `.deb` rather than a `Recommends`? | `Recommends: libsane1, sane-airscan` (Platen starts with demo scanners without it, and apt installs recommends by default) | `Recommends:` in `packaging/deb/build-deb.sh`; PLT-327
-- **37.** OWNER DECISION: What contact address goes in the `.deb`'s `Maintainer` field? | `Liminal HQ <noreply@users.noreply.github.com>` | `Maintainer:` in `packaging/deb/build-deb.sh` and the changelog line beside it; PLT-328
-- **38.** OWNER DECISION: Should the AppImage carry Mesa's Vulkan drivers (about 70 MB uncompressed) so the GPU path works on any host? | Yes, `quick-sharun` adds them on its own; the image is still about 25.5 MB | `packaging/app/build-appimage.sh` (the deploy step); PLT-326
-- **39.** OWNER DECISION: Which Lintel commit does the Arch package pin, and where do the two tarballs live until the repositories are published? | Placeholders in `PKGBUILD.in` filled by `fill-pkgbuild.sh`; local `file://` addresses for a test build | `packaging/arch/fill-pkgbuild.sh` arguments; PLT-329
+- **38.** OWNER DECISION: Should `libsane1` be a hard `Depends` of the `.deb` rather than a `Recommends`? | `Recommends: libsane1, sane-airscan` (Platen starts with demo scanners without it, and apt installs recommends by default) | `Recommends:` in `packaging/deb/build-deb.sh`; PLT-327
+- **39.** OWNER DECISION: What contact address goes in the `.deb`'s `Maintainer` field? | `Liminal HQ <noreply@users.noreply.github.com>` | `Maintainer:` in `packaging/deb/build-deb.sh` and the changelog line beside it; PLT-328
+- **40.** OWNER DECISION: Should the AppImage carry Mesa's Vulkan drivers (about 70 MB uncompressed) so the GPU path works on any host? | Yes, `quick-sharun` adds them on its own; the image is still about 25.5 MB | `packaging/app/build-appimage.sh` (the deploy step); PLT-326
+- **41.** OWNER DECISION: Which Lintel commit does the Arch package pin, and where do the two tarballs live until the repositories are published? | Placeholders in `PKGBUILD.in` filled by `fill-pkgbuild.sh`; local `file://` addresses for a test build | `packaging/arch/fill-pkgbuild.sh` arguments; PLT-329
