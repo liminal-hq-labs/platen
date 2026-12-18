@@ -80,7 +80,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `13-theme-override-applied` | ready | A valid `theme-override.toml` in a temporary config folder is applied at start; Preferences says how many colours; Reset turns it off and renames the file to `theme-override.toml.off` (`files` checks both names). |
 | `14-theme-override-contrast` | ready | An override that breaks contrast is rejected at start and reported in Preferences, the file untouched. |
 | `15-theme-override-unknown-role` | ready | An unknown role is reported by name; Reset sets the file aside. |
-| `05-detail-and-view` | ready | Basic hides Preset and Bit depth, Advanced shows them; Glass and Items. |
+| `05-detail-and-view` | ready | Basic shows Preset (owner decision 37) and hides Bit depth, Advanced shows both; Glass and Items. |
 | `08-choose-each-scanner` | ready | Each of the three scanners chosen: name, state, enabled controls and the scanner's own options in the tree; a setting kept per scanner (a scanner never used starts from the last settings used, PLT-305: the Office takes the Flatbed's 75 dpi as the nearest it has, 100); the Auto box accepted (`SetAuto`). |
 | `09-unplug-and-replug` | ready | Lost mid-use, not responding, replugged; gone from the list, found again; busy then free. The controls that need a scanner are off in each state. |
 | `10-status-bar-spans-480`, `-720`, `-1120` | ready | The status bar's box is the window's full width and 28 px, dark and light. |
