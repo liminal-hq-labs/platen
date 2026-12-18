@@ -19,6 +19,32 @@ pub enum Level {
 	High,
 }
 
+/// How hard remove background and enhance text work (Off, Standard, Strong).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Emphasis {
+	/// Not applied.
+	#[default]
+	Off,
+	/// The usual amount.
+	Standard,
+	/// More.
+	Strong,
+}
+
+/// The print screen to reduce: the halftone dot pitch of the original (reduce print pattern).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PrintPattern {
+	/// Not applied.
+	#[default]
+	Off,
+	/// A coarse screen of about 85 lines to the inch.
+	Newspaper,
+	/// A screen of about 133 lines to the inch.
+	Magazine,
+	/// A fine screen of about 175 lines to the inch.
+	FinePrint,
+}
+
 /// Black, midtone and white points for the Levels dialog.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Levels {
@@ -52,6 +78,16 @@ pub struct Adjustments {
 	pub levels: Option<Levels>,
 	/// Restore faded colour: per-channel levels from the selection plus a saturation lift.
 	pub restore_colour: bool,
+	/// Fix backlighting: lift shadows in dark surroundings.
+	pub backlight: Level,
+	/// Remove dust: small specks filled from their surroundings.
+	pub dust: Level,
+	/// Reduce print pattern (descreen) for the given screen.
+	pub print_pattern: PrintPattern,
+	/// Remove background: the paper colour becomes white.
+	pub background: Emphasis,
+	/// Enhance text: flatten the page and deepen the strokes.
+	pub text: Emphasis,
 }
 
 impl Default for Adjustments {
@@ -65,6 +101,11 @@ impl Default for Adjustments {
 			sharpen: Level::Off,
 			levels: None,
 			restore_colour: false,
+			backlight: Level::Off,
+			dust: Level::Off,
+			print_pattern: PrintPattern::Off,
+			background: Emphasis::Off,
+			text: Emphasis::Off,
 		}
 	}
 }
@@ -90,6 +131,16 @@ pub struct AdjustmentPatch {
 	pub levels: Option<Option<Levels>>,
 	/// Overrides restore faded colour.
 	pub restore_colour: Option<bool>,
+	/// Overrides fix backlighting.
+	pub backlight: Option<Level>,
+	/// Overrides remove dust.
+	pub dust: Option<Level>,
+	/// Overrides reduce print pattern.
+	pub print_pattern: Option<PrintPattern>,
+	/// Overrides remove background.
+	pub background: Option<Emphasis>,
+	/// Overrides enhance text.
+	pub text: Option<Emphasis>,
 }
 
 impl AdjustmentPatch {
@@ -125,6 +176,21 @@ impl Adjustments {
 		}
 		if let Some(v) = patch.restore_colour {
 			self.restore_colour = v;
+		}
+		if let Some(v) = patch.backlight {
+			self.backlight = v;
+		}
+		if let Some(v) = patch.dust {
+			self.dust = v;
+		}
+		if let Some(v) = patch.print_pattern {
+			self.print_pattern = v;
+		}
+		if let Some(v) = patch.background {
+			self.background = v;
+		}
+		if let Some(v) = patch.text {
+			self.text = v;
 		}
 		self
 	}
@@ -254,8 +320,11 @@ pub enum OutputMode {
 /// Every value concrete: the only thing `platen-imaging`'s `render` accepts. Levels, brightness,
 /// contrast and gamma are point steps; they are fractions so they mean the same at any depth.
 /// Gamma and the midtone follow one rule: the output is the input raised to `1 / gamma`, so
-/// more than 1.0 brightens.
+/// more than 1.0 brightens. The area corrections are named steps with no numbers of their own:
+/// their sizes are physical (millimetres) and live in `platen-imaging`, converted with the
+/// raster's resolution.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ResolvedAdjustments {
 	/// Black point per channel.
 	pub black: [f32; 3],
@@ -277,8 +346,18 @@ pub struct ResolvedAdjustments {
 	pub threshold: f32,
 	/// The paper colour, for remove background (WP-PLT-23).
 	pub paper: [f32; 3],
-	/// Unsharp mask strength (WP-PLT-23 applies it).
+	/// Unsharp mask strength.
 	pub sharpen: Level,
+	/// Fix backlighting.
+	pub backlight: Level,
+	/// Remove dust.
+	pub dust: Level,
+	/// Reduce print pattern.
+	pub print_pattern: PrintPattern,
+	/// Remove background.
+	pub background: Emphasis,
+	/// Enhance text.
+	pub text: Emphasis,
 	/// The colour mode to convert to.
 	pub mode: OutputMode,
 }
@@ -297,8 +376,23 @@ impl ResolvedAdjustments {
 		threshold: 0.5,
 		paper: [1.0; 3],
 		sharpen: Level::Off,
+		backlight: Level::Off,
+		dust: Level::Off,
+		print_pattern: PrintPattern::Off,
+		background: Emphasis::Off,
+		text: Emphasis::Off,
 		mode: OutputMode::Colour,
 	};
+
+	/// True when none of the six area corrections is on.
+	pub fn area_is_neutral(&self) -> bool {
+		self.sharpen == Level::Off
+			&& self.backlight == Level::Off
+			&& self.dust == Level::Off
+			&& self.print_pattern == PrintPattern::Off
+			&& self.background == Emphasis::Off
+			&& self.text == Emphasis::Off
+	}
 
 	/// True when the levels, brightness, contrast, gamma and saturation steps change nothing.
 	pub fn tone_is_neutral(&self) -> bool {
@@ -310,6 +404,12 @@ impl ResolvedAdjustments {
 			&& self.gamma == 1.0
 			&& self.saturation == 0.0
 			&& !self.restore_colour
+	}
+}
+
+impl Default for ResolvedAdjustments {
+	fn default() -> Self {
+		Self::NEUTRAL
 	}
 }
 
@@ -370,6 +470,11 @@ pub fn resolve(
 		threshold,
 		paper: measured.map_or([1.0; 3], |m| m.paper),
 		sharpen: eff.sharpen,
+		backlight: eff.backlight,
+		dust: eff.dust,
+		print_pattern: eff.print_pattern,
+		background: eff.background,
+		text: eff.text,
 		mode: match mode {
 			crate::ColourMode::Grey => OutputMode::Grey,
 			crate::ColourMode::Lineart => OutputMode::Lineart,
@@ -597,5 +702,30 @@ mod tests {
 		assert_eq!(r.black, [0.1, 0.12, 0.08]);
 		assert!(r.restore_colour);
 		assert_eq!(r.mode, OutputMode::Lineart);
+	}
+
+	#[test]
+	fn the_area_corrections_follow_the_three_layers() {
+		let d = AdjustDefaults {
+			values: Adjustments {
+				backlight: Level::Low,
+				text: Emphasis::Standard,
+				..Adjustments::default()
+			},
+			auto: false,
+		};
+		let mut s = SelectionAdjust::from_defaults(&d);
+		let r = resolve_with(&d, &s, None);
+		assert_eq!((r.backlight, r.text), (Level::Low, Emphasis::Standard));
+		assert!(!r.area_is_neutral());
+		s.manual.backlight = Some(Level::Off);
+		s.manual.print_pattern = Some(PrintPattern::Magazine);
+		s.manual.dust = Some(Level::High);
+		s.manual.background = Some(Emphasis::Strong);
+		let r = resolve_with(&d, &s, None);
+		assert_eq!(r.backlight, Level::Off);
+		assert_eq!(r.print_pattern, PrintPattern::Magazine);
+		assert_eq!((r.dust, r.background), (Level::High, Emphasis::Strong));
+		assert!(ResolvedAdjustments::NEUTRAL.area_is_neutral());
 	}
 }
