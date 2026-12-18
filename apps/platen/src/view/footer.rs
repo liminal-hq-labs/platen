@@ -30,6 +30,9 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 	if app.preview.busy() {
 		return running(app);
 	}
+	if app.job.busy() {
+		return scanning(app);
+	}
 	let ready = app.state == crate::backend::State::Ready;
 	let preview = tooltip(
 		Element::from(Button::new(ui(keys::PLATEN_JOB_PREVIEW)).on_press(Msg::Preview))
@@ -38,6 +41,13 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 		TooltipContent::new(ui(keys::PLATEN_JOB_PREVIEW))
 			.shortcut(UiText::data(preview_key().label())),
 	);
+	// Scan is off while the template is invalid, and says why (ui.md, "Naming").
+	let why_not = super::column::template_error(app);
+	let mut scan_tip =
+		TooltipContent::new(ui(keys::PLATEN_JOB_SCAN)).shortcut(UiText::data(scan_key().label()));
+	if let Some(why) = why_not.clone() {
+		scan_tip = scan_tip.reason(why);
+	}
 	let scan = tooltip(
 		Element::from(
 			Button::new(ui(keys::PLATEN_JOB_SCAN))
@@ -45,8 +55,8 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 				.on_press(Msg::Scan),
 		)
 		.width(Dim::Percent(100.0))
-		.disabled(!ready),
-		TooltipContent::new(ui(keys::PLATEN_JOB_SCAN)).shortcut(UiText::data(scan_key().label())),
+		.disabled(!ready || why_not.is_some()),
+		scan_tip,
 	);
 	let mut parts = vec![
 		row([
@@ -57,11 +67,19 @@ pub fn footer(app: &Platen) -> Element<Msg> {
 		.align(Align::Stretch),
 	];
 	if !app.compact() {
-		parts.push(hint(
-			t(keys::PLATEN_JOB_SUMMARY)
-				.arg("folder", folder_name(&app.form.folder))
-				.ui(),
-		));
+		let folder = folder_name(&app.form.folder);
+		let ticked = app.planned_files();
+		let summary = if app.preview.selections().is_empty() {
+			t(keys::PLATEN_JOB_SUMMARY).arg("folder", folder).ui()
+		} else if ticked == 1 {
+			t(keys::PLATEN_JOB_SUMMARY_ONE).arg("folder", folder).ui()
+		} else {
+			t(keys::PLATEN_JOB_SUMMARY_MANY)
+				.arg("count", ticked)
+				.arg("folder", folder)
+				.ui()
+		};
+		parts.push(hint(summary));
 	}
 	panel_ruled(
 		Surface::Sidebar,
@@ -119,4 +137,67 @@ fn running(app: &Platen) -> Element<Msg> {
 		.align(Align::Stretch),
 	)
 	.shrink(0.0)
+}
+
+/// The footer while a scan runs: the bar, the item and percent, and Cancel. After Cancel the bar goes indeterminate and
+/// says "Cancelling…".
+fn scanning(app: &Platen) -> Element<Msg> {
+	let job = &app.job;
+	let cancelling = job.stage == crate::job::Stage::Cancelling;
+	let name = ui(keys::PLATEN_JOB_SCAN_PROGRESS_NAME);
+	let bar = if cancelling {
+		ProgressBar::indeterminate(name).clocked()
+	} else {
+		ProgressBar::determinate(name, job.fraction())
+	}
+	.show_label(false);
+	let status = status_line(app);
+	let cancel = tooltip(
+		Element::from(
+			Button::new(ui(keys::PLATEN_JOB_CANCEL)).on_press(Msg::Canvas(CanvasMsg::Cancel)),
+		)
+		.disabled(cancelling),
+		TooltipContent::new(ui(keys::PLATEN_JOB_CANCEL))
+			.shortcut(UiText::data(Shortcut::named(NamedKey::Escape).label())),
+	);
+	panel_ruled(
+		Surface::Sidebar,
+		true,
+		column([
+			Element::from(bar).width(Dim::Percent(100.0)),
+			row([
+				Element::from(Label::new(status).style("ui-sm").tone(LabelTone::Secondary))
+					.grow(1.0)
+					.min_width(Dim::Px(0.0)),
+				cancel.shrink(0.0),
+			])
+			.gap(Space::S2)
+			.align(Align::Center),
+		])
+		.padding(INSET)
+		.gap(Space::S2)
+		.align(Align::Stretch),
+	)
+	.shrink(0.0)
+}
+
+/// What the job is doing, in words: "Scanning item 2 of 3 · 41%", "Saving item 3 of 3", "Cancelling…".
+pub fn status_line(app: &Platen) -> UiText {
+	use crate::job::Stage;
+	let job = &app.job;
+	match job.stage {
+		Stage::Cancelling => ui(keys::PLATEN_JOB_CANCELLING),
+		Stage::Saving => t(keys::PLATEN_JOB_SAVING_ITEM)
+			.arg("item", job.item())
+			.arg("count", job.total())
+			.ui(),
+		_ if job.total() > 1 && job.passes_are_items() => t(keys::PLATEN_JOB_SCANNING_ITEM)
+			.arg("item", job.item())
+			.arg("count", job.total())
+			.arg("percent", job.percent())
+			.ui(),
+		_ => t(keys::PLATEN_JOB_SCANNING)
+			.arg("percent", job.percent())
+			.ui(),
+	}
 }

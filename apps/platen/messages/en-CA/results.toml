@@ -1,0 +1,16 @@
+# The results strip: one tile for every file a scan wrote.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"platen.results.title" = "Results"
+"platen.results.region" = "Scan results"
+"platen.results.open" = "Open"
+"platen.results.show" = "Show in folder"
+"platen.results.dismiss" = "Close results"
+# translator: the name a result tile's button has for a screen reader; {name} is the file name, data.
+"platen.results.open.a11y" = "Open {name}"
+# translator: {name} is the file name, data.
+"platen.results.show.a11y" = "Show {name} in its folder"
+# translator: the thumbnail's description; {name} is the file name, data.
+"platen.results.thumb" = "Preview of {name}"

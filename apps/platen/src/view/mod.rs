@@ -15,6 +15,7 @@ pub mod menu;
 pub mod options;
 pub mod parts;
 pub mod preview;
+pub mod results;
 pub mod status;
 
 use lintel_core::element::Element;

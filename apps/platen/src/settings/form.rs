@@ -658,6 +658,12 @@ impl Form {
 		self.settings.request(&caps, true)
 	}
 
+	/// The request for the scan itself: the settings, the area and the depth the person chose (WP-PLT-12).
+	pub fn scan_request(&self) -> Option<platen_core::ScanRequest> {
+		let caps = self.single()?;
+		self.settings.request(&caps, false)
+	}
+
 	/// The rectangle of `paper` at the corner, turned when landscape and the source is wide enough.
 	fn paper_rect(&self, paper: &PaperSize) -> Rect {
 		let glass = self.glass();

@@ -28,6 +28,7 @@ use super::{INSET, caption, dropdown, field, field_text, footer, hint};
 use crate::app::Platen;
 use crate::backend::State;
 use crate::i18n::{Key, keys, t, ui};
+use crate::job::Problem;
 use crate::msg::{Detail, Kind, Msg, NumberField, Pick, Section};
 use crate::scanner::states;
 use crate::settings::controls::colour_as_dropdown;
@@ -185,7 +186,7 @@ fn body(app: &Platen) -> Element<Msg> {
 			.align(Align::Stretch)
 			.max_width(Dim::Percent(100.0))
 			.min_width(Dim::Px(0.0))
-			.disabled(app.state != State::Ready),
+			.disabled(app.state != State::Ready || app.job.busy()),
 	)
 	.min_width(Dim::Px(0.0))
 }
@@ -524,6 +525,7 @@ fn file_name(app: &Platen) -> Element<Msg> {
 			ui(keys::PLATEN_OUTPUT_NAME_LABEL),
 			app.form.template.clone(),
 		)
+		.invalid(template_error(app).is_some())
 		.on_change(Msg::Template),
 	)
 	.grow(1.0)
@@ -534,16 +536,22 @@ fn file_name(app: &Platen) -> Element<Msg> {
 			.on_press(Msg::Noop),
 	)
 	.shrink(0.0);
-	column([
-		field(
-			keys::PLATEN_OUTPUT_NAME_LABEL,
-			row([template, insert]).gap(Space::S2).align(Align::Center),
-		),
-		Element::from(Label::new(UiText::data(app.form.next_name())).style("code-inline"))
-			.width(Dim::Percent(100.0)),
-	])
-	.gap(Space::S1)
-	.align(Align::Stretch)
+	let mut parts = vec![field(
+		keys::PLATEN_OUTPUT_NAME_LABEL,
+		row([template, insert]).gap(Space::S2).align(Align::Center),
+	)];
+	match template_error(app) {
+		Some(why) => parts.push(problem_line(why)),
+		None => {
+			if let Some(name) = app.resulting_name() {
+				parts.push(
+					Element::from(Label::new(UiText::data(name)).style("code-inline"))
+						.width(Dim::Percent(100.0)),
+				);
+			}
+		}
+	}
+	column(parts).gap(Space::S1).align(Align::Stretch)
 }
 
 /// O10: the folder, with the recent folders and a reset in Advanced.
@@ -583,7 +591,64 @@ fn destination(app: &Platen) -> Element<Msg> {
 			.align(Align::Center),
 		);
 	}
+	if let Some(problem) = app
+		.job
+		.problem()
+		.filter(|p| !matches!(p, Problem::Template(_)))
+	{
+		parts.push(problem_line(folder_problem(app, problem)));
+		if matches!(problem, Problem::Missing(_)) {
+			parts.push(
+				Element::from(
+					Button::new(ui(keys::PLATEN_OUTPUT_FOLDER_CREATE)).on_press(Msg::CreateFolder),
+				)
+				.shrink(0.0),
+			);
+		}
+	}
 	column(parts).gap(Space::S1).align(Align::Stretch)
+}
+
+/// Why the template is not valid, in words, or `None` when it is.
+pub(crate) fn template_error(app: &Platen) -> Option<UiText> {
+	use platen_output::TemplateError as E;
+	Some(
+		match crate::settings::output::template_problem(&app.form)? {
+			E::Empty => ui(keys::PLATEN_OUTPUT_NAME_ERROR_EMPTY),
+			E::PathSeparator { ch } => t(keys::PLATEN_OUTPUT_NAME_ERROR_SEPARATOR)
+				.arg("ch", ch)
+				.ui(),
+			E::ControlCharacter => ui(keys::PLATEN_OUTPUT_NAME_ERROR_CONTROL),
+			E::UnknownToken { name } => t(keys::PLATEN_OUTPUT_NAME_ERROR_UNKNOWN)
+				.arg("name", format!("{{{name}}}"))
+				.ui(),
+			E::StrayBrace => ui(keys::PLATEN_OUTPUT_NAME_ERROR_BRACE),
+			E::TooLong { bytes, limit } => t(keys::PLATEN_OUTPUT_NAME_ERROR_LONG)
+				.arg("bytes", bytes)
+				.arg("limit", limit)
+				.ui(),
+		},
+	)
+}
+
+/// The words for a problem with the folder.
+fn folder_problem(app: &Platen, problem: &Problem) -> UiText {
+	match problem {
+		Problem::Missing(_) => ui(keys::PLATEN_OUTPUT_FOLDER_MISSING),
+		Problem::NotWritable(_) => ui(keys::PLATEN_OUTPUT_FOLDER_NOT_WRITABLE),
+		Problem::Full(_) => t(keys::PLATEN_OUTPUT_FOLDER_FULL)
+			.arg("folder", &app.form.folder)
+			.ui(),
+		Problem::Other(detail) => t(keys::PLATEN_OUTPUT_FOLDER_OTHER)
+			.arg("detail", detail)
+			.ui(),
+		Problem::Template(_) => template_error(app).unwrap_or_else(|| UiText::data(String::new())),
+	}
+}
+
+/// A line of text that says something is wrong, in the error tone.
+fn problem_line(text: UiText) -> Element<Msg> {
+	Element::from(Label::new(text).style("ui-sm").tone(LabelTone::Error)).width(Dim::Percent(100.0))
 }
 
 // ----- Scanner options ------------------------------------------------------------------------------------------

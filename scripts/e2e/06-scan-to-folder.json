@@ -1,24 +1,929 @@
 {
 	"scenario": "06-scan-to-folder",
-	"description": "Scan to a temporary folder on the mock backend and check the file's name, size and format.",
-	"status": "pending",
-	"pending_reason": "WP-PLT-12 (the scan job) is not built: Msg::Scan does nothing yet, so there is no file to check.",
+	"description": "Preview, draw three selections with the pointer, scan them into temporary folders as PNG, JPEG, TIFF and PDF, check the files, the results strip and the toast; cancel part way and keep the first file; a missing folder, a read-only one and a bad template.",
+	"status": "ready",
+	"timeout_ms": 240000,
 	"session": {
 		"size": [
 			1120,
 			720
+		],
+		"env": {
+			"PLATEN_CONFIG_DIR": "{tmp}/config",
+			"PLATEN_DATE": "2026-12-12",
+			"PLATEN_MOCK_SLOW_MS": "2"
+		}
+	},
+	"setup": {
+		"mkdir": [
+			"{tmp}/out-jpg",
+			"{tmp}/out-tif",
+			"{tmp}/out-pdf",
+			"{tmp}/out-cancel"
+		],
+		"readonly": [
+			"{tmp}/locked"
 		]
 	},
-	"intended_steps": [
-		"scanner.refresh and wait for the scanner",
-		"setting.set folder to a folder under the session's temporary directory",
-		"setting.set template to e2e_{n}, format PNG",
-		"preview.start, selection.all",
-		"scan.start",
-		"wait_for a toast or the status line saying the scan finished",
-		"check the file exists in the folder with the expected name and decodes at the expected size (the runner's `files` check, to be added with WP-PLT-12)",
-		"screenshot the finished state"
+	"steps": [
+		{
+			"call": {
+				"name": "scanner.refresh",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Ready",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"call": {
+				"name": "section.toggle",
+				"params": {
+					"value": "scan"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "section.toggle",
+				"params": {
+					"value": "area"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "kind",
+					"value": "photo"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "preview.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 5000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Previewing",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 400
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "previewed"
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 560,
+					"y": 120
+				},
+				"to": {
+					"x": 650,
+					"y": 205
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 700,
+					"y": 300
+				},
+				"to": {
+					"x": 800,
+					"y": 420
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"act": {
+				"action": "drag",
+				"target": {
+					"x": 580,
+					"y": 500
+				},
+				"to": {
+					"x": 700,
+					"y": 600
+				},
+				"steps": 8
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "drawn"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "01-three-selections-drawn"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/out-png"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "missing"
+			}
+		},
+		{
+			"act": {
+				"action": "scroll",
+				"target": {
+					"role": "ScrollView",
+					"name": "Settings"
+				},
+				"dy": 1500
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "02-folder-missing-inline"
+			}
+		},
+		{
+			"act": {
+				"action": "scroll",
+				"target": {
+					"role": "ScrollView",
+					"name": "Settings"
+				},
+				"dy": -3000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "folder.create",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 3 files to out-png",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "png"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "03-saved-three-png-results-and-toast"
+			}
+		},
+		{
+			"call": {
+				"name": "results.dismiss",
+				"params": {}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "0"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "counter",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/out-jpg"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "quality",
+					"value": "70"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 3 files to out-jpg",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "jpg"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "2"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "counter",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/out-tif"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 3 files to out-tif",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "tif"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "3"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "counter",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/out-pdf"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Saved 3 files to out-pdf",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scanning",
+						"match": "contains",
+						"role": "Status"
+					},
+					"state": "absent"
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "pdf"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "04-saved-pdf"
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "format",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "resolution",
+					"value": "4"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "counter",
+					"value": "1"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/out-cancel"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Open scan_",
+						"match": "contains",
+						"role": "Button"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "05-scanning-with-first-result"
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "scanning"
+			}
+		},
+		{
+			"call": {
+				"name": "scan.cancel",
+				"params": {}
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"node": {
+						"name": "Scan cancelled",
+						"match": "contains"
+					},
+					"state": "present"
+				},
+				"timeout_ms": 30000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 300
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "cancelled"
+			}
+		},
+		{
+			"screenshot": {
+				"name": "06-cancelled-first-file-kept"
+			}
+		},
+		{
+			"call": {
+				"name": "results.dismiss",
+				"params": {}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/locked"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "scan.start",
+				"params": {}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "locked"
+			}
+		},
+		{
+			"act": {
+				"action": "scroll",
+				"target": {
+					"role": "ScrollView",
+					"name": "Settings"
+				},
+				"dy": 1500
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "07-folder-not-writable"
+			}
+		},
+		{
+			"act": {
+				"action": "scroll",
+				"target": {
+					"role": "ScrollView",
+					"name": "Settings"
+				},
+				"dy": -3000
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "folder",
+					"value": "{tmp}/out-cancel"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "setting.set",
+				"params": {
+					"name": "template",
+					"value": "scan_{foo}"
+				}
+			}
+		},
+		{
+			"call": {
+				"name": "platen.state",
+				"params": {},
+				"as": "template"
+			}
+		},
+		{
+			"assert": {
+				"query": {
+					"select": {
+						"role": "Button",
+						"name": "Scan"
+					},
+					"expect": [
+						{
+							"any": {
+								"disabled": true
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"act": {
+				"action": "scroll",
+				"target": {
+					"role": "ScrollView",
+					"name": "Settings"
+				},
+				"dy": 1500
+			}
+		},
+		{
+			"wait_for": {
+				"condition": {
+					"settled": true,
+					"quiet_ms": 200
+				},
+				"timeout_ms": 10000
+			}
+		},
+		{
+			"screenshot": {
+				"name": "08-template-invalid-scan-off"
+			}
+		}
 	],
-	"steps": [],
-	"expect": []
+	"expect": [
+		{
+			"as": "previewed",
+			"path": "preview.phase",
+			"equals": "done"
+		},
+		{
+			"as": "drawn",
+			"path": "preview.selections.2.w",
+			"min": 10
+		},
+		{
+			"as": "drawn",
+			"path": "job.busy",
+			"equals": false
+		},
+		{
+			"as": "missing",
+			"path": "job.problem",
+			"equals": "missing"
+		},
+		{
+			"as": "missing",
+			"path": "job.busy",
+			"equals": false
+		},
+		{
+			"as": "png",
+			"path": "job.last.saved",
+			"equals": 3
+		},
+		{
+			"as": "png",
+			"path": "job.results.0.name",
+			"equals": "scan_2026-12-12_001.png"
+		},
+		{
+			"as": "png",
+			"path": "job.results.2.name",
+			"equals": "scan_2026-12-12_003.png"
+		},
+		{
+			"as": "png",
+			"path": "settings.next_name",
+			"equals": "scan_2026-12-12_004.png … 006.png (3 files)"
+		},
+		{
+			"as": "jpg",
+			"path": "job.results.0.name",
+			"equals": "scan_2026-12-12_001.jpg"
+		},
+		{
+			"as": "tif",
+			"path": "job.results.1.name",
+			"equals": "scan_2026-12-12_002.tif"
+		},
+		{
+			"as": "pdf",
+			"path": "job.results.2.name",
+			"equals": "scan_2026-12-12_003.pdf"
+		},
+		{
+			"as": "scanning",
+			"path": "job.busy",
+			"equals": true
+		},
+		{
+			"as": "cancelled",
+			"path": "job.last.cancelled",
+			"equals": true
+		},
+		{
+			"as": "cancelled",
+			"path": "job.last.saved",
+			"min": 1,
+			"max": 2
+		},
+		{
+			"as": "locked",
+			"path": "job.problem",
+			"equals": "not-writable"
+		},
+		{
+			"as": "template",
+			"path": "settings.template_valid",
+			"equals": false
+		}
+	],
+	"files": [
+		{
+			"glob": "{tmp}/out-png/*",
+			"count": 3,
+			"magic": "PNG",
+			"min_bytes": 300,
+			"min_size": [
+				40,
+				40
+			]
+		},
+		{
+			"glob": "{tmp}/out-jpg/*.jpg",
+			"count": 3,
+			"magic": "JPEG",
+			"min_bytes": 300,
+			"min_size": [
+				40,
+				40
+			]
+		},
+		{
+			"glob": "{tmp}/out-tif/*.tif",
+			"count": 3,
+			"magic": "TIFF",
+			"min_bytes": 300
+		},
+		{
+			"glob": "{tmp}/out-pdf/*.pdf",
+			"count": 3,
+			"magic": "PDF",
+			"min_bytes": 300
+		},
+		{
+			"glob": "{tmp}/out-cancel/*.png",
+			"min_count": 1,
+			"max_count": 2,
+			"magic": "PNG",
+			"min_bytes": 300
+		},
+		{
+			"glob": "{tmp}/locked/*",
+			"count": 0
+		}
+	]
 }

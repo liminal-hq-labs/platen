@@ -77,6 +77,7 @@ Add `"display": "xvfb"` to a scenario's `session` to run the real window shell o
 | `10-status-bar-spans-480`, `-720`, `-1120` | ready | The status bar's box is the window's full width and 28 px, dark and light. |
 | `11-sane-test-device` | ready | The real libsane, with only SANE's software `test` device enabled (`scripts/e2e/sane-test-config/dll.conf`, `SANE_CONFIG_DIR`, `PLATEN_BACKEND=sane`): both `test:` devices in the list; the column generated from its real options (Source, depth, 1 to 1200 dpi, the test picture list, a switch, a button, a read-only and an inactive option); a preview of the Grid and the Colour pattern; the test options switched on (every option kind, the odd `-42.17 to 32768` range); the feeder; a preview cancelled part-way with slow reads and previewed again; an I/O error from the device shown as Lost and Try again. **Pending for the scan job (WP-PLT-12):** scan the Grid to `{tmp}` and check the file's size, a three-pass colour scan and a hand-scanner page of unknown height (the `pending` note in the file). |
 | `06-scan-to-folder` | pending (WP-PLT-12) | Scan to a temporary folder and check the file. |
+| `06-scan-to-folder` | ready | Preview, draw three selections, scan to PNG, JPEG, TIFF and PDF in temporary folders and check the files; cancel part way; a missing, a read-only folder and a bad template. |
 | `07-detect-items` | pending (WP-PLT-14) | Detect items on the film scanner and check one selection per item. |
 
 From WP-PLT-26 on, each app package adds or extends a scenario here.
@@ -84,3 +85,8 @@ From WP-PLT-26 on, each app package adds or extends a scenario here.
 ## What it does not show
 
 The pictures are Lintel's CPU rasteriser, exact and independent of the GPU, so they say nothing about the GPU path, the compositor's shadow or real window chrome. Input goes in at Lintel's event boundary, not through X11 or Wayland, so a real pointer, the keyboard layout and the system's focus rules are not exercised. The backend is the mock, except scenario 11, which is libsane's software `test` device: nothing here has touched a real Epson or Brother.
+The pictures are Lintel's CPU rasteriser, exact and independent of the GPU, so they say nothing about the GPU path, the compositor's shadow or real window chrome. Input goes in at Lintel's event boundary, not through X11 or Wayland, so a real pointer, the keyboard layout and the system's focus rules are not exercised. The backend is the mock.
+
+## File checks and setup
+
+A scenario may have `setup` (`mkdir` and `readonly`, lists of folders made before the session) and `files`, checked after the steps: `{"glob", "count" or "min_count" and "max_count", "magic" (JPEG, PNG, TIFF, PDF), "min_bytes", "min_size": [w, h]}`. `{tmp}` is expanded everywhere. `PLATEN_E2E_KEEP=1` keeps the folder. Drive actions added by the scan job: `scan.cancel`, `scan.confirm`, `folder.create`, `results.dismiss`, `section.toggle`.

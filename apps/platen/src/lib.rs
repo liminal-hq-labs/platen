@@ -15,6 +15,7 @@ pub mod dialogs;
 #[cfg(feature = "drive")]
 pub mod drive;
 pub mod i18n;
+pub mod job;
 pub mod layout;
 pub mod msg;
 pub mod preview;

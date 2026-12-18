@@ -14,3 +14,35 @@
 # translator: the status bar's word while a preview runs; {percent} is a whole number.
 "platen.job.status.previewing" = "Previewing {percent}%"
 "platen.job.progress.name" = "Preview progress"
+# translator: the line under Scan when one selection is ticked; {folder} is the folder's name, data.
+"platen.job.summary.one" = "Scan 1 item to {folder}"
+# translator: the line under Scan; {count} is how many selections are ticked, at least 2; {folder} is the folder's name.
+"platen.job.summary.many" = "Scan {count} items to {folder}"
+"platen.job.scan.progress.name" = "Scan progress"
+# translator: footer line while the scanner moves. {percent} is a whole number.
+"platen.job.scanning" = "Scanning… {percent}%"
+# translator: footer line while one of several items is scanned; {item} and {count} are whole numbers.
+"platen.job.scanning.item" = "Scanning item {item} of {count} · {percent}%"
+# translator: footer line while the files are being made after the scanner stopped.
+"platen.job.saving.item" = "Saving item {item} of {count}"
+# translator: the status bar's word while a scan runs; {percent} is a whole number.
+"platen.job.status.scanning" = "Scanning {percent}%"
+"platen.job.status.saving" = "Saving"
+"platen.job.cancelled" = "Scan cancelled."
+# translator: {saved} files of {total} were written before the scan was cancelled.
+"platen.job.cancelled.some" = "Scan cancelled. {saved} of {total} files were saved."
+"platen.job.error" = "The scan could not be finished."
+"platen.job.try-again" = "Try again"
+# translator: {folder} is the name of the folder the file was saved in; it is data.
+"platen.job.saved.one" = "Saved 1 file to {folder}"
+# translator: {count} is how many files were saved (2 or more); {folder} is the name of the folder.
+"platen.job.saved.many" = "Saved {count} files to {folder}"
+"platen.job.open-folder" = "Open folder"
+"platen.job.open" = "Open"
+"platen.job.large.title" = "This scan will be very large"
+# translator: {size} is a file size such as 1.4 GB; {dpi} is the resolution.
+"platen.job.large.message" = "About {size} per item at {dpi} dpi."
+"platen.job.large.action" = "Scan anyway"
+"platen.job.problem.missing" = "This folder no longer exists."
+"platen.job.problem.not-writable" = "Platen cannot write to this folder."
+"platen.job.problem.full" = "There is not enough room in the folder."

@@ -146,8 +146,10 @@ fn main() -> ExitCode {
 	let control = platen_backend::MockControl::new();
 	let mock_control = control.clone();
 	let mut app = Platen::new()
-		.with_date(platen_app::settings::naming::today())
+		.with_clock(std::sync::Arc::new(platen_output::SystemClock))
 		.with_mock_control(control)
+		// A driven run records Open and Open folder and asks the desktop for nothing.
+		.with_real_open(std::env::var_os("LINTEL_DRIVE").is_none())
 		.with_demo_scanners(kind == scanning::Kind::Mock { demo: true });
 	// The backend is built on the task that starts the thread but does nothing there: `SaneBackend` loads libsane and
 	// calls `sane_init` on its first `discover`, which runs on the backend thread, so every SANE call is made there (PLT-6).
@@ -157,6 +159,13 @@ fn main() -> ExitCode {
 		}
 		scanning::Kind::Mock { .. } => app.with_backend_factory(move || mock(mock_control)),
 	};
+	// `PLATEN_DATE=YYYY-MM-DD` stops the clock at noon that day so evidence and goldens repeat (PLT-24).
+	if let Some(date) = std::env::var("PLATEN_DATE")
+		.ok()
+		.filter(|date| !date.trim().is_empty())
+	{
+		app = app.with_date(date);
+	}
 	if let Some(dir) = config {
 		app = app.with_config_dir(dir);
 	}
