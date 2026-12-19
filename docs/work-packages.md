@@ -397,7 +397,7 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 
 ### WP-PLT-36 — Scan job and feeder, rows off the UI thread, quit mid-scan
 
-- After WP-PLT-35. Details in `docs/async.md`.
+- After WP-PLT-35. Details in `docs/async.md`. **Done** (PLT-430 to PLT-439): the scan job and the feeder run as a Lintel task on a `platen-job` pool; rows go from the backend's thread to the pipeline through a bounded queue and only progress reaches `update`; quit mid-scan asks, cancels and waits at most 2 s; `with_job_sink` is gone and `open_path` is a task.
 
 ### WP-PLT-37 — Adopt the new Lintel title bar and quick actions
 

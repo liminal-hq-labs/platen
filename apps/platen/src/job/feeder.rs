@@ -22,9 +22,8 @@
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
-use std::sync::mpsc::Receiver;
 
+use lintel_core::exec::{CancelToken, Receiver};
 use lintel_scene::image::Image;
 use platen_backend::{BackendCommand, BackendEvent, JobKind, ScanJob};
 use platen_core::{PageParams, Raster, ScanError, ScanRequest, resolve};
@@ -121,7 +120,7 @@ struct Run<'a> {
 }
 
 /// Runs the worker until the job is over. See the module notes for the messages it answers.
-pub fn run(spec: Spec, rx: Receiver<Work>, emit: super::pipeline::Emit) {
+pub fn run(spec: Spec, rx: &Receiver<Work>, emit: super::pipeline::Emit<'_>, task: &CancelToken) {
 	let Some(opts) = spec.feeder.as_ref() else {
 		return;
 	};
@@ -149,7 +148,10 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: super::pipeline::Emit) {
 	let mut held = false;
 	let mut aborted = false;
 	let mut outcome: Option<Outcome> = None;
-	while let Ok(work) = rx.recv() {
+	while let Some(work) = rx.recv_blocking() {
+		if task.is_cancelled() {
+			break;
+		}
 		match work {
 			Work::Page(p) => {
 				params = Some(p);
@@ -168,7 +170,7 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: super::pipeline::Emit) {
 					let taken = std::mem::take(&mut data);
 					match Raster::from_data(p, rows as u32, taken) {
 						Some(raster) => {
-							if let Err(stop) = job.page(&raster, &emit) {
+							if let Err(stop) = job.page(&raster, emit) {
 								job.stopped = Some(stop);
 							}
 						}
@@ -193,7 +195,7 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: super::pipeline::Emit) {
 				if waiting && !held {
 					held = true;
 					emit(JobMsg::Held {
-						cancelled: aborted || spec.cancel.load(Ordering::SeqCst),
+						cancelled: aborted || spec.cancel.is_cancelled(),
 					});
 				} else if !held {
 					break;
@@ -213,7 +215,7 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: super::pipeline::Emit) {
 		}
 	}
 	let cancelled = outcome.is_none()
-		&& (matches!(job.stopped, Some(Stop::Cancelled)) || spec.cancel.load(Ordering::SeqCst));
+		&& (matches!(job.stopped, Some(Stop::Cancelled)) || spec.cancel.is_cancelled());
 	let mut summary = Summary {
 		saved: job.saved,
 		failure: match &job.stopped {
@@ -256,7 +258,7 @@ enum Outcome {
 
 impl Run<'_> {
 	/// Makes one scanned page into its picture, and adds or writes it.
-	fn page(&mut self, raster: &Raster, emit: &super::pipeline::Emit) -> Result<(), Stop> {
+	fn page(&mut self, raster: &Raster, emit: super::pipeline::Emit<'_>) -> Result<(), Stop> {
 		let spec = self.spec;
 		if self.opts.skip_blank && is_blank(raster) {
 			self.blanks += 1;
@@ -578,21 +580,12 @@ impl Platen {
 				}
 				self.job.rows_done = 0;
 				self.job.rows_total = u64::from(params.height.unwrap_or(0));
-				self.to_worker(Work::Page(params));
-				None
-			}
-			BackendEvent::Rows {
-				data, row_count, ..
-			} => {
-				self.job.rows_done += u64::from(row_count);
-				self.to_worker(Work::Rows(data));
 				None
 			}
 			BackendEvent::PageDone { .. } => {
 				if let Some(f) = self.job.feeder.as_mut() {
 					f.done += 1;
 				}
-				self.to_worker(Work::PageDone);
 				None
 			}
 			BackendEvent::JobDone { .. } => {

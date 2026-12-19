@@ -3,7 +3,8 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! The worker of a scan job (WP-PLT-12, PLT-62, PLT-180). The UI thread forwards the backend's rows as [`Work`]; the
+//! The worker of a scan job (WP-PLT-12, PLT-62, PLT-180, PLT-430). The backend's rows reach it as [`Work`] through the
+//! row router, never through the UI thread; the
 //! worker gathers each page into a raster and, for every output of that pass, measures if the plan says so, calls
 //! `platen_imaging::adjust::render` (the only function that makes a picture), then names, encodes and writes the file
 //! through the injected file system. Every finished file is reported at once as [`JobMsg::Saved`], so a cancel or an
@@ -11,9 +12,8 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::Receiver;
 
+use lintel_core::exec::{CancelToken, Receiver};
 use platen_core::{PageParams, Raster, resolve, rows_to_rgba8};
 use platen_imaging::adjust::{Cancel, Geometry, RenderError, measure, render};
 use platen_imaging::geometry::Edge;
@@ -25,7 +25,7 @@ use platen_output::{
 use super::plan::{AdjustPlan, Plan};
 use crate::settings::output::{SharedFs, THUMBNAIL};
 
-/// What the UI thread tells the worker.
+/// What the router (rows) and the UI thread (the ends) tell the worker.
 #[derive(Debug)]
 pub enum Work {
 	/// A page began.
@@ -75,6 +75,11 @@ pub struct Summary {
 /// What the worker tells the UI thread.
 #[derive(Clone, Debug)]
 pub enum JobMsg {
+	/// The scanner sent `rows` more rows of the page; the rows themselves went to the worker, not through `update` (PLT-430).
+	Progress {
+		/// How many rows.
+		rows: u32,
+	},
 	/// Output `index` (from zero) is being made.
 	Working(u32),
 	/// A file was written.
@@ -100,7 +105,7 @@ pub enum JobMsg {
 }
 
 /// Where the worker's messages go.
-pub type Emit = Arc<dyn Fn(JobMsg) + Send + Sync>;
+pub type Emit<'a> = &'a dyn Fn(JobMsg);
 
 /// Everything the worker needs, fixed when Scan is pressed.
 pub struct Spec {
@@ -122,8 +127,9 @@ pub struct Spec {
 	pub extension: String,
 	/// What every file carries besides its pixels.
 	pub metadata: Metadata,
-	/// Set to stop the job: looked at between outputs and inside a render.
-	pub cancel: Arc<AtomicBool>,
+	/// Cancelled to stop the job: looked at between outputs and inside a render. It asks for a stop and the worker still
+	/// reports what it finished, unlike aborting the task, which drops its messages.
+	pub cancel: CancelToken,
 	/// What a feeder job adds: `Some` makes this a feeder job.
 	pub feeder: Option<super::feeder::Options>,
 }
@@ -133,10 +139,10 @@ enum Stop {
 	Failed(OutputError),
 }
 
-/// Runs the worker until `Finish` or `Abort` (or the sender is dropped).
-pub fn run(spec: Spec, rx: Receiver<Work>, emit: Emit) {
+/// Runs the worker until `Finish` or `Abort` (or every sender is dropped, or `task` is aborted, as when the window closes).
+pub fn run(spec: Spec, rx: &Receiver<Work>, emit: Emit<'_>, task: &CancelToken) {
 	if spec.feeder.is_some() {
-		return super::feeder::run(spec, rx, emit);
+		return super::feeder::run(spec, rx, emit, task);
 	}
 	let mut allocator = NameAllocator::new(
 		spec.names.clone(),
@@ -149,7 +155,10 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: Emit) {
 	let mut page = 0usize;
 	let mut saved = 0u32;
 	let mut stopped: Option<Stop> = None;
-	while let Ok(work) = rx.recv() {
+	while let Some(work) = rx.recv_blocking() {
+		if task.is_cancelled() {
+			break;
+		}
 		match work {
 			Work::Page(p) => {
 				params = Some(p);
@@ -168,14 +177,9 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: Emit) {
 					let taken = std::mem::take(&mut data);
 					match Raster::from_data(p, rows as u32, taken) {
 						Some(raster) => {
-							if let Err(stop) = process_pass(
-								&spec,
-								&raster,
-								page,
-								&mut allocator,
-								&emit,
-								&mut saved,
-							) {
+							if let Err(stop) =
+								process_pass(&spec, &raster, page, &mut allocator, emit, &mut saved)
+							{
 								stopped = Some(stop);
 							}
 						}
@@ -192,7 +196,7 @@ pub fn run(spec: Spec, rx: Receiver<Work>, emit: Emit) {
 			Work::Finish | Work::Abort | Work::Save(_) | Work::Discard => break,
 		}
 	}
-	let cancelled = matches!(stopped, Some(Stop::Cancelled)) || spec.cancel.load(Ordering::SeqCst);
+	let cancelled = matches!(stopped, Some(Stop::Cancelled)) || spec.cancel.is_cancelled();
 	emit(JobMsg::Done(Summary {
 		saved,
 		failure: match stopped {
@@ -211,7 +215,7 @@ fn process_pass(
 	raster: &Raster,
 	pass: usize,
 	allocator: &mut NameAllocator,
-	emit: &Emit,
+	emit: Emit<'_>,
 	saved: &mut u32,
 ) -> Result<(), Stop> {
 	let plan = &spec.plan;
@@ -222,7 +226,7 @@ fn process_pass(
 		.enumerate()
 		.filter(|(_, o)| o.pass == pass)
 	{
-		if spec.cancel.load(Ordering::SeqCst) {
+		if spec.cancel.is_cancelled() {
 			return Err(Stop::Cancelled);
 		}
 		emit(JobMsg::Working(index as u32));
@@ -245,7 +249,7 @@ fn process_pass(
 				edge: Edge::WHITE,
 			},
 			&resolved,
-			&Cancel::Flag(&spec.cancel),
+			&Cancel::Flag(spec.cancel.flag()),
 		)
 		.map_err(|e| match e {
 			RenderError::Cancelled => Stop::Cancelled,

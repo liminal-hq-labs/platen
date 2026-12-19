@@ -86,7 +86,7 @@ Lintel is Elm-style: `update(&mut self, Msg) -> Task<Msg>` on the UI thread. Wor
 |---|---|---|
 | UI | The app model, the view, the preview `Image` | Receives `Msg` |
 | Backend thread (one, long-lived) | The `Backend` and the open `Device`. Every backend call happens here, in order | Takes `BackendCommand` from an `mpsc` channel; sends `BackendEvent` down a Lintel channel that a stream task reads on the UI thread as `Msg::Backend`, and tells the runtime when it has commands outstanding (`StreamSink`, PLT-401) |
-| Pipeline worker (one per scan job) | Rasters, post-processing, encoding, file writes | Posts `Msg::Job(JobEvent)` |
+| Pipeline worker (a blocking stream task on the `platen-job` pool, one thread, one per scan job) | Rasters, post-processing, encoding, file writes | Reads `Work` from a bounded queue that the backend thread fills through the row router; posts `Msg::Job(JobMsg)` through its `Emitter` (PLT-430 to PLT-433) |
 | Detect job (a keyed blocking task on the shared pool, replaced by the next run) | A shared reference to the preview raster | Answers `Msg::Detect(Done)` (PLT-403) |
 | Render pool (`platen-render`, one thread, Platen's own) | Keyed blocking jobs, one per selection (`("render", id)`) and one histogram job; each holds a shared reference to the preview raster (`Arc<Raster>`) and reads the half-scale copy | Lintel replaces a job with the same key and sets the old one's cancel token; a job emits `Msg::Render(RenderEvent)` through its `Emitter` (PLT-410, PLT-411) |
 
@@ -106,7 +106,7 @@ Why one backend thread: SANE is not thread-safe, `sane_init` and `sane_exit` are
 4. The unscanned part shows the glass colour with a hairline at the scan head's row.
 5. On `PageDone` the app keeps the raster (as an `Arc<Raster>`, not only the RGBA copy) and shares it with the detect worker and the render worker. It is never copied per selection and never changed: every adjusted picture is derived from it.
 
-A full-resolution scan does not go through the UI row by row. The pipeline worker owns it; the UI gets only progress numbers and, per finished output, a small thumbnail.
+A full-resolution scan does not go through the UI row by row. The pipeline worker owns it: the backend's sink (`job::route::Router`) sends a scan page's rows straight to the pipeline over a bounded queue, so the UI gets only progress numbers and, per finished output, a small thumbnail (PLT-430).
 
 ## Per-selection adjustments and the live preview
 

@@ -9,9 +9,7 @@
 
 mod common;
 
-use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
 
 use common::rig::Rig;
 use common::{SIZE, app, assert_shown, locale_turn, shown_at};
@@ -23,13 +21,11 @@ use lintel_tokens::ThemeId;
 use lintel_widgets::image_view::MarqueeEvent;
 use lintel_widgets::marquee::MarqueeRect;
 use platen_app::Platen;
-use platen_app::backend::Handoff;
 use platen_app::job::Stage;
-use platen_app::job::pipeline::JobMsg;
 use platen_app::msg::{Detail, Msg, Pick};
 use platen_app::preview::CanvasMsg;
 use platen_app::quick_actions::{self, Command};
-use platen_backend::{BackendEvent, BackendThread, MOCK_OFFICE, MockBackend, MockControl};
+use platen_backend::{MOCK_OFFICE, MockBackend, MockControl};
 use platen_output::MemFs;
 
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -347,43 +343,12 @@ fn golden_a_tooltip_names_the_button_and_its_key() {
 
 // --- The held pages of a feeder scan -----------------------------------------------------------
 
-struct Feeder {
-	app: Platen,
-	events: Receiver<BackendEvent>,
-	jobs: Receiver<JobMsg>,
-	control: MockControl,
-}
-
-impl Feeder {
-	fn until(&mut self, what: &str, done: impl Fn(&Platen) -> bool) {
-		let end = Instant::now() + Duration::from_secs(60);
-		while !done(&self.app) {
-			assert!(Instant::now() < end, "the app never got there: {what}");
-			while let Ok(job) = self.jobs.try_recv() {
-				let _ = self.app.update(Msg::Job(job));
-			}
-			if let Ok(event) = self.events.recv_timeout(Duration::from_millis(5)) {
-				let _ = self.app.update(Msg::Backend(event));
-			}
-		}
-	}
-
-	fn send(&mut self, message: Msg) {
-		let _ = self.app.update(message);
-	}
-}
-
 /// The Office's feeder with three sheets, scanned: the pages wait for Save.
-fn held() -> Feeder {
-	let (tx, events) = mpsc::channel();
-	let (jtx, jobs) = mpsc::channel();
+fn held() -> Harness<Platen> {
 	let control = MockControl::new();
 	let fs = MemFs::new();
 	fs.add_dir("/home/ada/Pictures/Scans");
-	let thread = BackendThread::spawn(
-		Box::new(MockBackend::new().with_control(control.clone())),
-		tx,
-	);
+	let backend = MockBackend::new().with_control(control.clone());
 	let app = Platen::new()
 		.with_detail(Detail::Advanced)
 		.with_date("2026-12-12".to_string())
@@ -394,62 +359,63 @@ fn held() -> Feeder {
 			pictures: Some("/home/ada/Pictures".into()),
 		})
 		.with_mock_control(control.clone())
-		.with_job_sink(Arc::new(move |message| {
-			let _ = jtx.send(message);
-		}));
-	let mut feeder = Feeder {
-		app,
-		events,
-		jobs,
-		control,
+		.with_backend_factory(move || Box::new(backend));
+	let mut ui = Harness::builder()
+		.size(SIZE.0, SIZE.1)
+		.theme(ThemeId::AfterglowDark)
+		.locale("en-CA")
+		.build(app);
+	platen_app::i18n::set_locale("en-CA");
+	let until = |ui: &mut Harness<Platen>, what: &str, done: &dyn Fn(&Platen) -> bool| {
+		common::until(ui, &format!("the app never got there: {what}"), done);
 	};
-	feeder.send(Msg::BackendStarted(Handoff::new(thread)));
-	feeder.until("a scanner", |app| app.form().caps.is_some());
-	feeder.send(Msg::Pick(Pick::Scanner, 1));
-	feeder.until("the Office", |app| {
+	until(&mut ui, "a scanner", &|app| app.form().caps.is_some());
+	ui.dispatch(Msg::Pick(Pick::Scanner, 1));
+	until(&mut ui, "the Office", &|app| {
 		app.form()
 			.caps
 			.as_ref()
 			.is_some_and(|c| c.sources.len() == 3)
 	});
-	feeder.send(Msg::Pick(Pick::Source, 1));
-	feeder.until("the feeder", |app| app.form().feeder());
-	feeder.until("the feeder's sheet", |app| {
+	ui.dispatch(Msg::Pick(Pick::Source, 1));
+	until(&mut ui, "the feeder", &|app| app.form().feeder());
+	until(&mut ui, "the feeder's sheet", &|app| {
 		app.form().glass().height > 350.0
 	});
-	feeder.send(Msg::Colour(0));
-	feeder.send(Msg::Pick(Pick::Resolution, 0));
-	feeder.send(Msg::Folder("~/Pictures/Scans".into()));
-	feeder.send(Msg::Pick(Pick::Format, 3));
-	feeder.control.load_feeder(MOCK_OFFICE, 3);
-	feeder.send(Msg::Scan);
-	feeder.until("the pages", |app| app.pages_waiting());
-	feeder
+	ui.dispatch(Msg::Colour(0));
+	ui.dispatch(Msg::Pick(Pick::Resolution, 0));
+	ui.dispatch(Msg::Folder("~/Pictures/Scans".into()));
+	ui.dispatch(Msg::Pick(Pick::Format, 3));
+	control.load_feeder(MOCK_OFFICE, 3);
+	ui.dispatch(Msg::Scan);
+	until(&mut ui, "the pages", &|app| app.pages_waiting());
+	ui.run_until_idle();
+	// The set-up's announcements (Connecting…) are said and gone.
+	ui.drain_announcements();
+	ui
 }
 
 #[test]
 fn save_is_on_while_a_feeder_scan_holds_pages_and_off_without_them() {
 	let _turn = locale_turn();
-	let feeder = held();
+	let mut ui = held();
 	// New scan is off for a feeder (it has no preview); Save is on.
-	assert_eq!(enabled(&feeder.app)[..2], [false, true]);
-	let mut ui: Harness<Platen> =
-		shown_at(feeder.app, ThemeId::AfterglowDark, "en-CA", SIZE.0, SIZE.1);
+	assert_eq!(enabled(ui.app())[..2], [false, true]);
 	assert!(ui.names().iter().any(|name| name == "Save (Ctrl+S)"));
 	assert_shown(&mut ui, "quick-actions/save-enabled", &[1.0]);
 	// The strip's Save is the Save under the page strip: it writes the file.
 	ui.click_named("Save (Ctrl+S)");
 	ui.pump();
-	assert_eq!(ui.app().job().stage, Stage::Saving);
+	// The pipeline is a task on its own thread: by now it is saving or has said it is done.
+	assert!(ui.app().job().stage == Stage::Saving || ui.app().job().last().is_some());
 	assert!(!quick_actions::can_save(ui.app()));
 }
 
 #[test]
 fn ctrl_s_saves_the_held_pages_once() {
 	let _turn = locale_turn();
-	let feeder = held();
-	let mut ui = shown_at(feeder.app, ThemeId::AfterglowDark, "en-CA", SIZE.0, SIZE.1);
+	let mut ui = held();
 	ui.press_with(Key::Character("s".into()), Modifiers::CTRL);
 	ui.pump();
-	assert_eq!(ui.app().job().stage, Stage::Saving);
+	assert!(ui.app().job().stage == Stage::Saving || ui.app().job().last().is_some());
 }
