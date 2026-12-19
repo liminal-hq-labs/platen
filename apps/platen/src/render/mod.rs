@@ -99,7 +99,7 @@ impl TileData {
 		let mut sum = 0_u64;
 		let mut count = 0_u64;
 		let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-		for pixel in rgba.chunks_exact(4) {
+		for pixel in rgba.as_chunks::<4>().0 {
 			if pixel[3] != 0 {
 				sum += (u64::from(pixel[0]) * 54
 					+ u64::from(pixel[1]) * 183

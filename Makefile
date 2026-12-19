@@ -3,15 +3,23 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-.PHONY: validate fmt clippy test headers deny markdown actionlint banner e2e package
+.PHONY: validate fmt clippy fmt-app clippy-app test headers deny markdown actionlint banner e2e package
 
-validate: fmt clippy test headers deny markdown
+validate: fmt clippy fmt-app clippy-app test headers deny markdown
 
 fmt:
 	cargo fmt --all -- --check
 
 clippy:
 	cargo clippy --workspace --all-targets --locked -- -D warnings
+
+# The app is its own workspace (apps/platen), so the two checks above do not see it (PLT-441). It shares the app target
+# directory with `e2e` (see below), so a worktree does not build its own copy.
+fmt-app:
+	cd apps/platen && cargo fmt --all -- --check
+
+clippy-app:
+	cd apps/platen && CARGO_TARGET_DIR=$(E2E_TARGET) CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo clippy --all-targets --locked -- -D warnings
 
 # Capped at 4 GB of address space and 5 minutes, so a runaway test cannot take the machine with it.
 test:

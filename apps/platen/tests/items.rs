@@ -195,7 +195,7 @@ fn goldens_with_zero_one_and_five_items_in_every_locale_and_both_themes() {
 				rig.with_items(count);
 				let key = format!("items/{tag}-{name}-{count}");
 				assert_shown(&mut rig.ui, &key, &[1.0]);
-				for line in common::overflow(&mut rig.ui) {
+				if let Some(line) = common::overflow(&mut rig.ui).first() {
 					panic!("{key}: {line}");
 				}
 			}

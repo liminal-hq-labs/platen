@@ -176,7 +176,7 @@ pub fn body(app: &Platen) -> Vec<Element<Msg>> {
 		tone.push(threshold_row(app));
 	}
 	// The rows are 32 px each and touch: a slider's own row has the room round it.
-	rows.push(column(tone).gap(Space::None).align(Align::Stretch).into());
+	rows.push(column(tone).gap(Space::None).align(Align::Stretch));
 	rows.push(corrections(app));
 	rows
 }
@@ -330,10 +330,7 @@ fn more_list(app: &Platen) -> Element<Msg> {
 			)
 			.width(Dim::Percent(100.0))
 		});
-	column(commands)
-		.gap(Space::None)
-		.align(Align::Stretch)
-		.into()
+	column(commands).gap(Space::None).align(Align::Stretch)
 }
 
 /// J14: the strip and its three numbers (Advanced).
@@ -443,7 +440,7 @@ fn levels_block(app: &Platen) -> Vec<Element<Msg>> {
 			.align(Align::Center),
 		);
 	}
-	vec![column(parts).gap(Space::S1).align(Align::Stretch).into()]
+	vec![column(parts).gap(Space::S1).align(Align::Stretch)]
 }
 
 /// The text next to the Auto switch: "Auto", with the measured numbers after it in Basic (Advanced has the strip and its
@@ -723,7 +720,6 @@ fn threshold_row(app: &Platen) -> Element<Msg> {
 	])
 	.gap(Space::S1)
 	.align(Align::Stretch)
-	.into()
 }
 
 /// J7, J8, J12, J13, J9, J10: one cell of the grid, a label with its reset glyph at the end of the line and the dropdown
@@ -762,7 +758,6 @@ fn correction(
 		.align(Align::Stretch)
 		.justify(Justify::End)
 		.min_width(Dim::Px(0.0))
-		.into()
 }
 
 /// J11: Restore faded colour, as a labelled switch in the grid's last cell, level with the dropdowns beside it.
@@ -789,10 +784,7 @@ fn restore_cell(app: &Platen) -> Element<Msg> {
 		));
 	}
 	let line = row(parts).gap(Space::S1).align(Align::Center);
-	column([line])
-		.justify(Justify::End)
-		.min_width(Dim::Px(0.0))
-		.into()
+	column([line]).justify(Justify::End).min_width(Dim::Px(0.0))
 }
 
 /// Whether the column is disabled for this state (no scanner ready): kept here so a golden of the section matches.

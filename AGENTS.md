@@ -73,7 +73,7 @@ Platen is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) experiment: A 
 - **Dependabot** is off. Add `.github/dependabot.yml` only when the project opts in (see `docs/new-project.md`).
 
 - **Toolchain:** Rust 1.98.0, the same release as Lintel, pinned in `rust-toolchain.toml` with rustfmt and clippy. Edition 2024. Workspace lints forbid `unsafe` everywhere except `platen-sane` (`deny`, with an allow at its FFI module) and warn on missing docs.
-- **The single local gate:** `make validate` runs `cargo fmt --all -- --check`, clippy with `-D warnings`, `cargo nextest run` (capped at 4 GB of address space and five minutes), `scripts/check-headers.sh`, `cargo deny check licenses bans sources` and markdownlint in Docker. Each check is also its own `make` target and its own CI job. `make actionlint` and `make banner` are separate. It needs `cargo-nextest`, `cargo-deny` and Docker.
+- **The single local gate:** `make validate` runs `cargo fmt --all -- --check`, clippy with `-D warnings` (each also inside `apps/platen`, `fmt-app` and `clippy-app`), `cargo nextest run` (capped at 4 GB of address space and five minutes), `scripts/check-headers.sh`, `cargo deny check licenses bans sources` and markdownlint in Docker. Each check is also its own `make` target and its own CI job. `make actionlint` and `make banner` are separate. It needs `cargo-nextest`, `cargo-deny` and Docker.
 - **Workspaces:** the root workspace holds the five library crates and is what CI builds. `apps/platen` is a workspace of its own, excluded from the root (PLT-3).
 - **Dependencies:** none beyond `serde` and `thiserror` without a reason recorded in `docs/decisions.md`, and a licence inside `deny.toml`. Build output stays in `target/`.
 

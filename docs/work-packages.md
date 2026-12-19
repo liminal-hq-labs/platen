@@ -414,7 +414,7 @@ The order the remaining work runs in, at most two builders at once and never two
 |---|---|---|
 | 1 | WP-PLT-35 render worker as keyed jobs; WP-PLT-32 dialogs, right-to-left, long text, tool strip overflow | Disjoint files: `src/render/**` and the test helpers, against `dialogs/**` and the preview tool strip |
 | 2 | WP-PLT-36 scan job, feeder and quit mid-scan; WP-UIK-36 Lintel gaps found since (G-PLT-37a menu item shortcut accessor, G-PLT-37b toast anchor and the marquee chip's tooltip, G-PLT-34a harness model access, the harness showing the newest announcement, quick-action collapse measured instead of estimated, the `untracked` warning) | PLT-36 follows PLT-35 (shared test helpers); the Lintel package is a different repo |
-| 3 | WP-PLT-38 clean up clippy and fmt in `apps/platen` and add it to `make validate` | Touches many files, so it runs alone after the others settle |
+| 3 | WP-PLT-38 (done) clean up clippy and fmt in `apps/platen` and add it to `make validate` | Touches many files, so it runs alone after the others settle |
 | 4 | Final gate on `main`: full validate, the app tests, e2e, a Lintel check, the golden re-record if the Lintel gaps package moved any, evidence pictures, docs synchronised, the end report | One last look before the owner's review |
 
 Later, on the owner: a real scan on a real scanner, installing `tesseract` for the searchable PDF (WP-PLT-19), and the owner decisions with defaults taken.

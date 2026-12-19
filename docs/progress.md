@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-38: clippy and fmt in `apps/platen` (2026-12-19)
+
+**Done.** Clippy with `-D warnings` was failing with 15 errors across `src/render/{edit,mod,draft}.rs`, `src/view/adjust.rs`, `src/widgets/section.rs` and four test files; all fixed with no behaviour change (PLT-442). `cargo fmt --check` was already clean. `make validate` now runs `fmt-app` and `clippy-app` (PLT-441). The hand-kept `SHOWN` key list is replaced by `Menus::shown_shortcuts` (PLT-440). `toast_above` and `chip_tooltip` are left for a package that re-records goldens (PLT-443).
+
+**Not verified.** CI does not run the two new checks (its jobs have no Lintel checkout); they run locally only.
+
+**Next.** The final gate.
+
 ## WP-PLT-36: the scan job and the feeder on tasks (2026-12-19)
 
 **Done.** The scan job and the feeder run as one Lintel task, a blocking stream on a `platen-job` pool of one thread. The backend's sink holds a `Router` (`src/job/route.rs`): while a job runs, a scan page's start, rows and end go to the pipeline from the backend's thread over a bounded queue of 16, so a slow pipeline slows the scanner and nothing is lost, and the UI is told only progress counts (PLT-430 to PLT-435). Cancel is a token the job owns, so the summary still arrives. Closing the window or Quit during a job asks "Stop scanning and quit?", cancels, and waits at most 2 s on a `Task::after` before quitting (PLT-436 to PLT-438, owner decision 52). `with_job_sink` and the plain-thread worker are gone; `open_path` is `Task::blocking_maybe`. SANE keeps its one thread (decision 48). The job tests run through the harness, with a gated mock backend (`tests/common/gate.rs`) for a held scan. Several a11y goldens gained the polite status the real flow announces and the `scan/*` frames show the settled histogram (PLT-439).
