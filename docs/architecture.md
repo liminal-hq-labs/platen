@@ -88,7 +88,7 @@ Lintel is Elm-style: `update(&mut self, Msg) -> Task<Msg>` on the UI thread. Wor
 | Backend thread (one, long-lived) | The `Backend` and the open `Device`. Every backend call happens here, in order | Takes `BackendCommand` from an `mpsc` channel; sends `BackendEvent` down a Lintel channel that a stream task reads on the UI thread as `Msg::Backend`, and tells the runtime when it has commands outstanding (`StreamSink`, PLT-401) |
 | Pipeline worker (one per scan job) | Rasters, post-processing, encoding, file writes | Posts `Msg::Job(JobEvent)` |
 | Detect job (a keyed blocking task on the shared pool, replaced by the next run) | A shared reference to the preview raster | Answers `Msg::Detect(Done)` (PLT-403) |
-| Render worker (one, long-lived, from the first preview) | A shared reference to the preview raster (`Arc<Raster>`), the half-scale copy, its scratch buffers | Takes the newest `RenderRequest` per selection from a latest-wins slot; posts `Msg::Render(RenderEvent)` |
+| Render pool (`platen-render`, one thread, Platen's own) | Keyed blocking jobs, one per selection (`("render", id)`) and one histogram job; each holds a shared reference to the preview raster (`Arc<Raster>`) and reads the half-scale copy | Lintel replaces a job with the same key and sets the old one's cancel token; a job emits `Msg::Render(RenderEvent)` through its `Emitter` (PLT-410, PLT-411) |
 
 Why one backend thread: SANE is not thread-safe, `sane_init` and `sane_exit` are process-wide, and several backends misbehave when calls come from more than one thread. Serializing every call on one thread makes the rule structural (PLT-6).
 
@@ -172,33 +172,32 @@ histogram(raster)                       -> [[u32; 256]; 3]
 
 ### The render worker
 
-One long-lived thread, started with the first preview, separate from the backend thread (which must stay free for the scanner) and from the pipeline worker (which belongs to a scan job).
+Keyed blocking jobs on a Lintel `Pool` of one thread that Platen owns (`platen-render`), separate from the backend thread (which must stay free for the scanner), from the pipeline worker (which belongs to a scan job) and from Lintel's shared pool.
 
 ```text
-UI thread                                  Render worker
+UI thread                                  Render pool (one thread)
   slider moved / selection settled
   generation[id] += 1
-  slot[id] = RenderRequest {id, generation,      (latest wins: a newer request for the
-     region, resolved | measure-first, stage}     same selection replaces the waiting one)
-  newest[id].store(generation)  ───────────▶  running job for id sees newest != its own
-                                              at the next 32-row check and stops
-                                           picks the active selection's request first,
-                                           then visible ones, then the rest in output order
+  Task::blocking_stream(job)
+     .keyed(("render", id))  ──────────▶  the live job with this key gets its cancel token set
+     .in_group(&preview_group)            and stops at the next 32-row check; a queued one never runs
+     .priority(rank)                      lowest rank first: the active selection, then visible ones, then the rest
                                            [measure] ─▶ RenderEvent::Measured {id, generation, measured}
                                            draft (half scale, if over 1/8 megapixel)
                                               ─▶ RenderEvent::Tile {id, generation, Draft, rgba}
                                            full ─▶ RenderEvent::Tile {id, generation, Full, rgba}
+  never sees what a replaced job sent;
   drops any event whose generation is
   older than generation[id]; swaps the
   selection's tile image; one redraw
 ```
 
-- **Latest wins, no fixed delay.** The slot holds at most one waiting request per selection. An idle worker starts at once. The 150 ms settle delay in [ui.md](ui.md) applies only to measuring after a move or resize, and it is a timer on the UI side, not in the worker.
-- **Through Lintel's runtime.** The UI thread never waits. Requests go into a `Mutex`-guarded map with a `Condvar` (no Lintel type); results come back through `Proxy<Msg>`, as the backend's do. Stale results are dropped in `update` by generation, so ordering between threads does not matter. Progress is not reported per row: the two stages are the progress.
+- **Latest wins, no fixed delay.** A newer job for a selection replaces the older one, queued or running. An idle pool starts at once. The 150 ms settle delay in [ui.md](ui.md) applies only to measuring after a move or resize, and it is a `Task::after` keyed per selection (PLT-412).
+- **Through Lintel's runtime.** The UI thread never waits. Jobs are Lintel tasks; their messages come back through the job's `Emitter` in order. Lintel drops what a replaced or aborted job sent, and `update` still drops by generation and epoch. A new preview drops the old preview's `TaskGroup`, which aborts every job and timer for it. Progress is not reported per row: the two stages are the progress.
 - **Measure and render are one request** when the pixels under a selection changed, so the values in the column and the picture change in the same frame.
 - **What is drawn.** The canvas paints the unadjusted preview once, dimmed, and over it one small image per selection (its `render_in_place` tile, with alpha), placed at the selection's bounding box. A change to one selection replaces one small image; the glass picture is not rebuilt. This needs nothing Lintel lacks today (`Image::from_rgba8`, `PaintCx::image_with` into a rectangle); what would make it cheaper is in [lintel-gaps.md](lintel-gaps.md), "For per-selection live adjustment".
 - **Scan time.** The job plan takes each ticked selection's `ResolvedAdjustments` from the model as it stands, so the scan uses the values on screen. A selection whose `Measured` is missing or stale (no preview, or the preview is out of date) is planned as "measure at scan": the pipeline worker calls `measure` on the scan's own pixels, then `resolve`, then `render`.
-- **As built (WP-PLT-16).** A reconcile step at the end of `update` submits what changed (PLT-241); the settle timer is in the worker (PLT-233); the cache is capped at 32 MB (PLT-234); the histogram is left to WP-PLT-24 (PLT-238); the event types are `TileKind`, `Stage` and `RenderEvent` in `src/render/`. A superseded render stops within about 1 ms at the glass's sizes, but the imaging crate's pre-loop source copy is not cancellable.
+- **As built (WP-PLT-16).** A reconcile step at the end of `update` submits what changed (PLT-241); the settle timer is a keyed `Task::after` (PLT-412); the cache is capped at 32 MB (PLT-234); the histogram is left to WP-PLT-24 (PLT-238); the event types are `TileKind`, `Stage` and `RenderEvent` in `src/render/`. A superseded render stops within about 1 ms at the glass's sizes, but the imaging crate's pre-loop source copy is not cancellable.
 - **No GPU.** Everything above is CPU code on plain rasters and is budgeted for the CPU renderer. A GPU would change nothing in the design and is not required.
 
 ### Budgets
@@ -211,7 +210,7 @@ UI thread                                  Render worker
 | `render`, Photo defaults, on a 600 dpi 10 × 15 cm item | 1 s | The same |
 | Slider step to adjusted pixels on screen, typical selection, Photo defaults | 50 ms at the 95th percentile | App test on the mock backend ([work-packages.md](work-packages.md), WP-PLT-16) |
 | The same for a selection covering a 1-megapixel glass | 50 ms to the draft, 250 ms to the full result | The same |
-| Cancelling a superseded render | 5 ms | Render worker test |
+| Cancelling a superseded render | 5 ms | Render pool test |
 
 ### Memory
 

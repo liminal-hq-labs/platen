@@ -6,7 +6,6 @@
 #![allow(dead_code)]
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use lintel_core::geometry::{Point, Size};
 use lintel_test::Harness;
@@ -125,19 +124,12 @@ impl Rig {
 		ids
 	}
 
-	/// Pumps until every picture asked for is shown.
+	/// Runs the app's tasks to idle: every picture asked for is shown.
 	pub fn settle(&mut self) {
-		let end = Instant::now() + Duration::from_secs(20);
-		loop {
-			self.ui.pump();
-			if self.app().render_state().idle() {
-				self.ui.pump();
-				if self.app().render_state().idle() {
-					return;
-				}
-			}
-			assert!(Instant::now() < end, "the worker never finished");
-			std::thread::sleep(Duration::from_millis(1));
-		}
+		self.ui.run_until_idle();
+		assert!(
+			self.app().render_state().idle(),
+			"the render pool left a picture unshown"
+		);
 	}
 }

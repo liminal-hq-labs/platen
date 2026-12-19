@@ -19,6 +19,8 @@
 "platen.state.searching.body" = "Network scanners can take a moment to appear."
 # translator: {scanner} is the scanner's own name (data); shown while it is being opened.
 "platen.state.opening.title" = "Connecting to {scanner}…"
+# translator: {seconds} is a whole number of seconds; shown after a scanner has taken more than 5 s to open.
+"platen.state.opening.waited" = "Still connecting… {seconds} s"
 "platen.state.none.title" = "No scanner was found."
 "platen.state.none.body" = "Check that it is on and connected. Network scanners can take a moment to appear."
 "platen.state.no-system.title" = "Scanning support is not installed."

@@ -1,17 +1,17 @@
-// The render worker: one long-lived thread that makes each selection's adjusted picture.
+// The render jobs: what one selection's job and the histogram job do on the render pool's thread.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! The worker takes the most urgent request from the slots, measures when asked, resolves the values and calls
-//! `platen_imaging::adjust` (the only code that makes pixels). It posts what it makes through the outbox: as a message on the
-//! shell's proxy in the app, or to a channel in a test. A request that is superseded stops at the next cancel check (every
-//! 32 rows), counts as cancelled and posts nothing for the stage it was in.
+//! A job measures when asked, resolves the values and calls `platen_imaging::adjust` (the only code that makes pixels). It
+//! says what it makes through its `Emitter` as `Msg::Render`, and looks at its `CancelToken` every 32 rows (PLT-410). A
+//! job that is replaced, aborted or in a dropped group stops at the next check, counts as cancelled and sends nothing for
+//! the stage it was in. Lintel drops whatever a cancelled job sent that was not yet delivered.
 
-use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, PoisonError};
-use std::thread::JoinHandle;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
 
+use lintel_core::exec::{CancelToken, Emitter};
 use platen_core::{Measured, Raster, ResolvedAdjustments, resolve};
 use platen_imaging::adjust::{
 	Cancel, Geometry, RenderError, histogram, measure, render, render_in_place,
@@ -19,90 +19,44 @@ use platen_imaging::adjust::{
 use platen_imaging::geometry::Edge;
 
 use super::draft;
-use super::slot::{HistRequest, Job, Measure, Shared, Work};
+use super::request::{Counters, HistRequest, Measure, Request};
 use super::{RenderEvent, Stage, TileData, TileKind};
+use crate::msg::Msg;
 
-/// Where the worker's events go.
-pub type Sink = Arc<dyn Fn(RenderEvent) + Send + Sync>;
+/// The half-scale copy of a preview raster, made by the first job that needs it.
+pub type Half = Arc<OnceLock<Option<Arc<Raster>>>>;
 
-/// The worker's way out: events wait here until the shell's proxy (or a test's channel) is there to take them.
-#[derive(Default)]
-pub struct Outbox {
-	inner: Mutex<(Option<Sink>, Vec<RenderEvent>)>,
-}
+/// Counts a job as running while it lives.
+struct Running<'a>(&'a AtomicUsize);
 
-impl Outbox {
-	/// Takes what the worker has said so far in order, and everything it says from now on.
-	pub fn install(&self, sink: Sink) {
-		let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
-		for event in std::mem::take(&mut inner.1) {
-			sink(event);
-		}
-		inner.0 = Some(sink);
-	}
-
-	/// Whether a sink is there.
-	pub fn installed(&self) -> bool {
-		self.inner
-			.lock()
-			.unwrap_or_else(PoisonError::into_inner)
-			.0
-			.is_some()
-	}
-
-	fn send(&self, event: RenderEvent) {
-		let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
-		match &inner.0 {
-			Some(sink) => sink(event),
-			None => inner.1.push(event),
-		}
+impl<'a> Running<'a> {
+	fn new(count: &'a AtomicUsize) -> Running<'a> {
+		count.fetch_add(1, Ordering::SeqCst);
+		Running(count)
 	}
 }
 
-/// Starts the worker thread.
-pub fn spawn(shared: Arc<Shared>, out: Arc<Outbox>) -> JoinHandle<()> {
-	std::thread::Builder::new()
-		.name("platen-render".to_string())
-		.spawn(move || run(&shared, &out))
-		.expect("the render worker thread starts")
+impl Drop for Running<'_> {
+	fn drop(&mut self) {
+		self.0.fetch_sub(1, Ordering::SeqCst);
+	}
 }
 
-fn run(shared: &Shared, out: &Outbox) {
-	// The half-scale copy of the raster the worker last saw, made on first need.
-	let mut half: Option<(usize, Option<Arc<Raster>>)> = None;
-	loop {
-		match shared.next() {
-			Work::Quit => return,
-			Work::Settle { id, ticket } => out.send(RenderEvent::Settle { id, ticket }),
-			Work::Histogram(job) => {
-				let (request, raster) = *job;
-				histogram_job(shared, out, &request, &raster);
-				shared.counters.hist_busy.store(false, Ordering::SeqCst);
-			}
-			Work::Render(job) => {
-				let key = Arc::as_ptr(&job.raster) as usize;
-				if half.as_ref().is_none_or(|(k, _)| *k != key) {
-					half = None;
-				}
-				let reduced = if job.request.draft {
-					half.get_or_insert_with(|| (key, draft::halve(&job.raster).map(Arc::new)))
-						.1
-						.clone()
-				} else {
-					None
-				};
-				render_job(shared, out, &job, reduced.as_deref());
-				shared.done();
-			}
-		}
-	}
+fn say(out: &Emitter<Msg>, event: RenderEvent) {
+	out.send(Msg::Render(event));
 }
 
 /// What one request makes, stage by stage; stops at the first cancel.
-fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
-	let counters = &shared.counters;
-	let request = &job.request;
-	let cancelled = || shared.superseded(job);
+pub fn render_job(
+	request: &Request,
+	raster: &Raster,
+	half: &Half,
+	counters: &Counters,
+	out: &Emitter<Msg>,
+	token: &CancelToken,
+) {
+	let _running = Running::new(&counters.running);
+	let cancelled = || token.is_cancelled();
 	if cancelled() {
 		counters.cancelled.fetch_add(1, Ordering::Relaxed);
 		return;
@@ -113,14 +67,17 @@ fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
 		Measure::Skip => None,
 		Measure::Known(m) => Some(m),
 		Measure::Take => {
-			let m = measure(&job.raster, &request.selection, (0.0, 0.0));
+			let m = measure(raster, &request.selection, (0.0, 0.0));
 			counters.measures.fetch_add(1, Ordering::Relaxed);
-			out.send(RenderEvent::Measured {
-				id: request.id,
-				epoch: request.epoch,
-				geometry,
-				values: m,
-			});
+			say(
+				out,
+				RenderEvent::Measured {
+					id: request.id,
+					epoch: request.epoch,
+					geometry,
+					values: m,
+				},
+			);
 			Some(m)
 		}
 	};
@@ -134,32 +91,44 @@ fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
 		measured.as_ref(),
 		&request.mode,
 	);
-	let check = || shared.superseded(job);
-	let cancel = Cancel::Check(&check);
+	let cancel = Cancel::Flag(token.flag());
 	let post = |kind, stage, tile: TileData| {
-		out.send(RenderEvent::Tile {
-			id: request.id,
-			epoch: request.epoch,
-			generation: request.generation,
-			kind,
-			stage,
-			tile: Arc::new(tile),
-		});
+		say(
+			out,
+			RenderEvent::Tile {
+				id: request.id,
+				epoch: request.epoch,
+				generation: request.generation,
+				kind,
+				stage,
+				tile: Arc::new(tile),
+			},
+		);
 	};
 	let stopped = |error: RenderError| match error {
 		RenderError::Cancelled => {
 			counters.cancelled.fetch_add(1, Ordering::Relaxed);
 		}
-		RenderError::Empty => out.send(RenderEvent::Empty {
-			id: request.id,
-			epoch: request.epoch,
-			generation: request.generation,
-		}),
+		RenderError::Empty => say(
+			out,
+			RenderEvent::Empty {
+				id: request.id,
+				epoch: request.epoch,
+				generation: request.generation,
+			},
+		),
 	};
 	if request.glass {
-		if let (true, Some(half)) = (request.draft, half) {
-			let scaled = draft::scaled_for_half(&request.selection, job.raster.params().dpi);
-			match render_in_place(half, &scaled, (0.0, 0.0), &resolved, &cancel) {
+		let reduced = request
+			.draft
+			.then(|| {
+				half.get_or_init(|| draft::halve(raster).map(Arc::new))
+					.clone()
+			})
+			.flatten();
+		if let Some(reduced) = reduced {
+			let scaled = draft::scaled_for_half(&request.selection, raster.params().dpi);
+			match render_in_place(&reduced, &scaled, (0.0, 0.0), &resolved, &cancel) {
 				Ok(tile) => post(
 					TileKind::Glass,
 					Stage::Draft,
@@ -168,13 +137,7 @@ fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
 				Err(error) => return stopped(error),
 			}
 		}
-		match render_in_place(
-			&job.raster,
-			&request.selection,
-			(0.0, 0.0),
-			&resolved,
-			&cancel,
-		) {
+		match render_in_place(raster, &request.selection, (0.0, 0.0), &resolved, &cancel) {
 			Ok(tile) => post(
 				TileKind::Glass,
 				Stage::Full,
@@ -185,7 +148,7 @@ fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
 	}
 	if request.item {
 		let picture = render(
-			&job.raster,
+			raster,
 			&Geometry::Selection {
 				selection: &request.selection,
 				origin_mm: (0.0, 0.0),
@@ -195,10 +158,17 @@ fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
 			&cancel,
 		);
 		match picture {
-			Ok(raster) => post(
+			Ok(picture) => post(
 				TileKind::Item,
 				Stage::Full,
-				TileData::new(0, 0, raster.width(), raster.height(), 1, raster.to_rgba8()),
+				TileData::new(
+					0,
+					0,
+					picture.width(),
+					picture.height(),
+					1,
+					picture.to_rgba8(),
+				),
 			),
 			Err(error) => return stopped(error),
 		}
@@ -207,7 +177,15 @@ fn render_job(shared: &Shared, out: &Outbox, job: &Job, half: Option<&Raster>) {
 }
 
 /// The counts of the selection's own pixels, and of the same pixels through its adjustments.
-fn histogram_job(shared: &Shared, out: &Outbox, request: &HistRequest, raster: &Raster) {
+pub fn histogram_job(
+	request: &HistRequest,
+	raster: &Raster,
+	counters: &Counters,
+	out: &Emitter<Msg>,
+	token: &CancelToken,
+) {
+	let _running = Running::new(&counters.hist_running);
+	let cancel = Cancel::Flag(token.flag());
 	let pixels = |resolved: &ResolvedAdjustments| -> Option<Raster> {
 		let sel = request.selection;
 		render(
@@ -218,7 +196,7 @@ fn histogram_job(shared: &Shared, out: &Outbox, request: &HistRequest, raster: &
 				edge: Edge::WHITE,
 			},
 			resolved,
-			&Cancel::Never,
+			&cancel,
 		)
 		.ok()
 	};
@@ -241,14 +219,20 @@ fn histogram_job(shared: &Shared, out: &Outbox, request: &HistRequest, raster: &
 			(before, after)
 		}
 	};
-	shared.counters.histograms.fetch_add(1, Ordering::Relaxed);
+	if token.is_cancelled() {
+		return;
+	}
+	counters.histograms.fetch_add(1, Ordering::Relaxed);
 	if let Some(before) = before {
-		out.send(RenderEvent::Histogram {
-			id: request.id,
-			epoch: request.epoch,
-			key: request.key,
-			before: Arc::new(before),
-			after: after.map(Arc::new),
-		});
+		say(
+			out,
+			RenderEvent::Histogram {
+				id: request.id,
+				epoch: request.epoch,
+				key: request.key,
+				before: Arc::new(before),
+				after: after.map(Arc::new),
+			},
+		);
 	}
 }

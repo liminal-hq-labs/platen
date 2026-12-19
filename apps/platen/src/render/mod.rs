@@ -21,14 +21,15 @@ pub mod cache;
 pub mod draft;
 pub mod edit;
 pub mod measure;
-pub mod slot;
+pub mod request;
 pub mod worker;
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
-use std::thread::JoinHandle;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use lintel_core::exec::{AbortOnDrop, Pool, TaskGroup};
 use lintel_core::geometry::Point;
 use lintel_core::task::Task;
 use lintel_scene::image::Image;
@@ -44,8 +45,15 @@ use crate::preview::{Phase, selections, transform};
 
 pub use edit::{AdjustField, AdjustMsg, AdjustTarget};
 pub use measure::{MeasuredAt, SETTLE_MS};
-use slot::{HistRequest, Measure, Request, Shared};
-use worker::{Outbox, Sink};
+use request::{Counters, HistRequest, Measure, Request};
+use worker::Half;
+
+/// How many threads render previews at once: one, today's behaviour and memory (PLT-411). A second is a one-line change once
+/// the 8 MB of scratch each takes is measured against the 48 MB budget (owner decision 49).
+pub const RENDER_THREADS: usize = 1;
+
+/// Where the histogram waits in the render pool's queue: behind every picture (those take 0 to 2).
+const HISTOGRAM_PRIORITY: u8 = 250;
 
 /// Which of a selection's pictures a tile is.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -272,6 +280,10 @@ struct Entry {
 	rank: u8,
 	/// Its glass picture was let go for room and is made again when it is wanted.
 	evicted: bool,
+	/// Its newest render job; dropping it (the selection is gone, or the preview is new) stops the job.
+	job: Option<AbortOnDrop>,
+	/// Its settle timer while a drag is under way; dropping it disarms the timer.
+	settle: Option<AbortOnDrop>,
 }
 
 /// A request that was made, for the latency test.
@@ -307,16 +319,18 @@ const LOG_CAP: usize = 4096;
 
 /// The render worker, its pictures and what is shown.
 pub struct RenderState {
-	shared: Arc<Shared>,
-	out: Arc<Outbox>,
-	thread: Option<JoinHandle<()>>,
+	/// The render pool: one thread owned by Platen, so a scan or a detection can never starve the preview (PLT-411).
+	pool: Pool,
+	/// Every job and timer of the current preview; a new preview drops it.
+	group: TaskGroup,
+	counters: Arc<Counters>,
+	/// The half-scale copy of the current preview's raster, filled by the first job that needs it.
+	half: Half,
 	raster_key: Option<usize>,
 	epoch: u64,
 	entries: HashMap<u64, Entry>,
 	context: Option<(AdjustDefaults, ColourMode)>,
 	context_version: u64,
-	ranks: Vec<(u64, slot::Rank)>,
-	sink_asked: bool,
 	seq: u64,
 	tick: u64,
 	dropped: u64,
@@ -339,16 +353,15 @@ pub struct RenderState {
 impl Default for RenderState {
 	fn default() -> Self {
 		RenderState {
-			shared: Arc::new(Shared::default()),
-			out: Arc::new(Outbox::default()),
-			thread: None,
+			pool: Pool::new("platen-render", RENDER_THREADS),
+			group: TaskGroup::new(),
+			counters: Arc::new(Counters::default()),
+			half: Arc::new(OnceLock::new()),
 			raster_key: None,
 			epoch: 0,
 			entries: HashMap::new(),
 			context: None,
 			context_version: 0,
-			ranks: Vec::new(),
-			sink_asked: false,
 			seq: 0,
 			tick: 0,
 			dropped: 0,
@@ -362,12 +375,6 @@ impl Default for RenderState {
 			submitted: Vec::new(),
 			installed: Vec::new(),
 		}
-	}
-}
-
-impl Drop for RenderState {
-	fn drop(&mut self) {
-		self.shared.quit();
 	}
 }
 
@@ -411,7 +418,7 @@ impl RenderState {
 
 	/// What the worker has done: requests started, finished, cancelled and measurements taken.
 	pub fn counters(&self) -> (u64, u64, u64, u64) {
-		self.shared.counters.snapshot()
+		self.counters.snapshot()
 	}
 
 	/// Results dropped because they were stale.
@@ -421,7 +428,7 @@ impl RenderState {
 
 	/// Whether every picture asked for is shown and the worker has nothing waiting.
 	pub fn idle(&self) -> bool {
-		self.shared.idle()
+		self.counters.running.load(Ordering::SeqCst) == 0
 			&& self.entries.values().all(|e| {
 				e.glass.requested == e.glass.installed && e.item.requested == e.item.installed
 			})
@@ -462,24 +469,16 @@ impl RenderState {
 
 	/// Histograms the worker has made.
 	pub fn histograms_made(&self) -> u64 {
-		self.shared
-			.counters
-			.histograms
-			.load(std::sync::atomic::Ordering::Relaxed)
+		self.counters.histograms.load(Ordering::Relaxed)
 	}
 
 	/// Whether a histogram is asked for and not yet in.
 	pub fn histogram_pending(&self) -> bool {
-		self.shared.histogram_pending()
+		self.counters.hist_running.load(Ordering::SeqCst) != 0
 			|| self
 				.hist_wanted
 				.as_ref()
 				.is_some_and(|(key, _)| self.hist.as_ref().is_none_or(|(have, _)| have != key))
-	}
-
-	/// The most recent request's drive for tests: the shared worker state.
-	pub fn shared(&self) -> &Arc<Shared> {
-		&self.shared
 	}
 
 	/// The bytes all tiles hold.
@@ -493,33 +492,53 @@ impl RenderState {
 			.sum()
 	}
 
-	/// Where the worker's events go (a test's channel; the app uses the shell's proxy).
-	pub fn install_sink(&mut self, sink: Sink) {
-		self.sink_asked = true;
-		self.out.install(sink);
-	}
-
 	/// A new preview raster, or none: every picture belonged to the old one.
-	fn reset(&mut self, key: Option<usize>, raster: Option<Arc<platen_core::Raster>>) {
+	fn reset(&mut self, key: Option<usize>) {
 		self.raster_key = key;
 		self.epoch += 1;
 		if !self.entries.is_empty() {
 			self.seq += 1;
 		}
 		self.entries.clear();
-		self.ranks.clear();
 		self.hist = None;
 		self.hist_wanted = None;
-		self.shared.set_raster(self.epoch, raster);
+		// Everything asked for the old raster stops at its next check (the old group drops, and so do the jobs' guards).
+		self.group = TaskGroup::new();
+		self.half = Arc::new(OnceLock::new());
 	}
 
-	fn ensure_worker(&mut self) {
-		if self.thread.is_none() {
-			self.thread = Some(worker::spawn(
-				Arc::clone(&self.shared),
-				Arc::clone(&self.out),
-			));
+	/// The levels strip's counts: behind every picture in the queue, and replaced by a newer ask.
+	fn histogram_job(&self, request: HistRequest, raster: Arc<platen_core::Raster>) -> Task<Msg> {
+		let counters = Arc::clone(&self.counters);
+		Task::blocking_stream(move |out, token| {
+			worker::histogram_job(&request, &raster, &counters, out, token);
+		})
+		.on(&self.pool)
+		.keyed("histogram")
+		.in_group(&self.group)
+		.priority(HISTOGRAM_PRIORITY)
+		.label("histogram")
+	}
+
+	/// The render job for `request` on the render pool: latest wins per selection, stopped with the selection or the preview.
+	/// `rank` is its place in the queue: the active selection 0, the visible ones 1, the rest 2.
+	fn job(&mut self, request: Request, raster: Arc<platen_core::Raster>, rank: u8) -> Task<Msg> {
+		let id = request.id;
+		let counters = Arc::clone(&self.counters);
+		let half = Arc::clone(&self.half);
+		let (task, handle) = Task::blocking_stream(move |out, token| {
+			worker::render_job(&request, &raster, &half, &counters, out, token);
+		})
+		.on(&self.pool)
+		.keyed(("render", id))
+		.in_group(&self.group)
+		.priority(rank)
+		.label("render")
+		.with_handle();
+		if let Some(entry) = self.entries.get_mut(&id) {
+			entry.job = Some(handle.abort_on_drop());
 		}
+		task
 	}
 }
 
@@ -529,9 +548,9 @@ fn wants_draft(selection: &Selection, pixels_per_mm: f64) -> bool {
 }
 
 impl Platen {
-	/// Runs the preview's rasters through the worker's request when the model and the pictures disagree. Called at the end of
-	/// every `update`; it does nothing when nothing changed. Returns the task that connects the worker to the shell's proxy
-	/// the first time there is a preview.
+	/// Asks the render pool for a picture of every selection whose model and picture disagree. Called at the end of every
+	/// `update`; it does nothing when nothing changed. Returns the jobs and timers to start: one keyed job per selection, so a
+	/// newer one replaces the older (PLT-410).
 	pub(crate) fn render_reconcile(&mut self) -> Task<Msg> {
 		let raster = if self.preview.phase() == Phase::Done {
 			self.preview.detect_state().raster().cloned()
@@ -540,22 +559,13 @@ impl Platen {
 		};
 		let key = raster.as_ref().map(|r| Arc::as_ptr(r) as usize);
 		if key != self.render.raster_key {
-			self.render.reset(key, raster.clone());
+			self.render.reset(key);
 		}
 		let Some(raster) = raster else {
 			return Task::none();
 		};
-		self.render.ensure_worker();
-		let mut task = Task::none();
-		if !self.render.sink_asked {
-			self.render.sink_asked = true;
-			let out = Arc::clone(&self.render.out);
-			task = Task::spawn(move |proxy| {
-				out.install(Arc::new(move |event| {
-					proxy.send(Msg::Render(event));
-				}));
-			});
-		}
+		let mut tasks: Vec<Task<Msg>> = Vec::new();
+		let mut jobs: Vec<(Request, u8)> = Vec::new();
 		let pixels_per_mm = f64::from(raster.params().dpi) / 25.4;
 		let mode = self.form.settings.mode.clone();
 		let defaults = self.form.settings.adjust_defaults;
@@ -593,13 +603,11 @@ impl Platen {
 			.collect();
 		for id in gone {
 			render.entries.remove(&id);
-			render.shared.forget(id);
 			render.seq += 1;
 		}
 
 		let mut free = cache::CAP_BYTES.saturating_sub(render.bytes());
-		let mut ranks = Vec::with_capacity(list.len());
-		for (position, (id, sel)) in list.iter().enumerate() {
+		for (id, sel) in &list {
 			let rank = if active == Some(*id) {
 				0
 			} else if visible.is_none_or(|v| overlaps(&v, &sel.bounding_box())) {
@@ -607,7 +615,6 @@ impl Platen {
 			} else {
 				2
 			};
-			ranks.push((*id, (rank, position)));
 			let entry = render.entries.entry(*id).or_default();
 			entry.rank = rank;
 			if rank < 2 {
@@ -628,14 +635,22 @@ impl Platen {
 				if entry.live_seen != Some(*rect) {
 					entry.live_seen = Some(*rect);
 					entry.ticket += 1;
-					render
-						.shared
-						.arm(*id, now + Duration::from_millis(SETTLE_MS), entry.ticket);
+					let ticket = entry.ticket;
+					let timer = Task::after(
+						Duration::from_millis(SETTLE_MS),
+						Msg::Render(RenderEvent::Settle { id: *id, ticket }),
+					)
+					.keyed(("settle", *id))
+					.in_group(&render.group)
+					.label("settle")
+					.with_handle();
+					entry.settle = Some(timer.1.abort_on_drop());
+					tasks.push(timer.0);
 				}
 				continue;
 			}
 			if entry.live_seen.take().is_some() {
-				render.shared.disarm(*id);
+				entry.settle = None;
 			}
 			// The Items view's picture is only kept while that view is shown.
 			if !items_view && entry.item.tile.is_some() {
@@ -708,11 +723,7 @@ impl Platen {
 					at: now,
 				},
 			);
-			render.shared.submit(request);
-		}
-		if render.ranks != ranks {
-			render.shared.set_ranks(&ranks);
-			render.ranks = ranks;
+			jobs.push((request, rank));
 		}
 		// The levels strip's counts: of the active selection once its picture is in, else of the whole preview. The worker
 		// takes them only when no picture is waiting, so a drag never waits for them.
@@ -753,7 +764,7 @@ impl Platen {
 		{
 			render.hist_seq += 1;
 			render.hist_wanted = Some((key.clone(), render.hist_seq));
-			render.shared.submit_histogram(HistRequest {
+			let request = HistRequest {
 				id: key.id,
 				epoch,
 				key: render.hist_seq,
@@ -762,9 +773,14 @@ impl Platen {
 				mode: mode.clone(),
 				measured,
 				after: key.id.is_some(),
-			});
+			};
+			tasks.push(render.histogram_job(request, Arc::clone(&raster)));
 		}
-		task
+		for (request, rank) in jobs {
+			let job = self.render.job(request, Arc::clone(&raster), rank);
+			tasks.push(job);
+		}
+		Task::batch(tasks)
 	}
 
 	/// The part of the glass the viewer shows, in millimetres.
@@ -782,7 +798,7 @@ impl Platen {
 	}
 
 	/// What the worker said.
-	pub(crate) fn render_event(&mut self, event: RenderEvent) {
+	pub(crate) fn render_event(&mut self, event: RenderEvent) -> Task<Msg> {
 		match event {
 			RenderEvent::Histogram {
 				id,
@@ -835,12 +851,13 @@ impl Platen {
 					entry.item.installed = entry.item.requested.clone();
 				}
 			}
-			RenderEvent::Settle { id, ticket } => self.settle(id, ticket),
+			RenderEvent::Settle { id, ticket } => return self.settle(id, ticket),
 		}
+		Task::none()
 	}
 
 	/// A drag of `id` has rested: measures at the place it has reached and renders there.
-	fn settle(&mut self, id: u64, ticket: u64) {
+	fn settle(&mut self, id: u64, ticket: u64) -> Task<Msg> {
 		let Some(rect) = self
 			.preview
 			.live()
@@ -848,13 +865,13 @@ impl Platen {
 			.find(|(marquee, _)| marquee.0 == id)
 			.map(|(_, rect)| *rect)
 		else {
-			return;
+			return Task::none();
 		};
 		let Some(raster) = self.preview.detect_state().raster().cloned() else {
-			return;
+			return Task::none();
 		};
 		let Some(item) = self.preview.selections().get(id) else {
-			return;
+			return Task::none();
 		};
 		let (area, angle) = selections::to_selection_geometry(rect);
 		let mut sel = item.sel;
@@ -865,10 +882,10 @@ impl Platen {
 		let render = &mut self.render;
 		let context = render.context_version;
 		let Some(entry) = render.entries.get_mut(&id) else {
-			return;
+			return Task::none();
 		};
 		if entry.ticket != ticket {
-			return;
+			return Task::none();
 		}
 		let key = Key {
 			geometry: (sel.rect, sel.angle_deg),
@@ -905,7 +922,8 @@ impl Platen {
 				at: Instant::now(),
 			},
 		);
-		render.shared.submit(request);
+		let rank = entry.rank;
+		render.job(request, raster, rank)
 	}
 
 	/// Takes a picture the worker made, unless it is stale.

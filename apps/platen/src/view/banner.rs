@@ -28,6 +28,9 @@ pub fn panel(app: &Platen) -> Option<Element<Msg>> {
 	if let Some(body) = panel.body {
 		lines.push(super::panel::line(ui(body)));
 	}
+	if let Some(waited) = states::waited(app) {
+		lines.push(super::panel::line(waited));
+	}
 	if matches!(app.state, State::Searching | State::Opening) {
 		lines.push(
 			Element::from(

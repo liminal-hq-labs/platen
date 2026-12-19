@@ -179,6 +179,8 @@ impl NumberField {
 pub enum Msg {
 	/// Nothing: a menu item or a control that has nothing behind it yet.
 	Noop,
+	/// A second has passed while a scanner is being opened (the status gains the time waited after 5 s).
+	OpeningTick,
 	/// A menu opened, closed or moved.
 	Menu(MenuEvent),
 	/// Basic or Advanced.
