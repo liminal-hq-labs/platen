@@ -180,8 +180,8 @@ No phase is hard-blocked. The honest cost of not waiting is app-local widget cod
 ## Found by WP-PLT-37
 
 - **Observation: the strip's fit is an estimate.** `quick_actions_fit` doubles the start group when a centred title must stay clear, so with a scanner open the strip goes at about 600 px, a little before the stacked layout starts at 640. Platen follows it (PLT-392). Ask only if the owner wants the strip kept longer: a fit that measures the title.
-- **G-PLT-37a: no accessor for a menu item's shortcut.** `MenuItem::shortcut` and `Menu::entries` are not readable from an app, so Platen lists the rows its menu shows by hand (`SHOWN` in `view/menu.rs`) to leave them out of its own binding. Ask: `MenuItem::shortcut_key()` or `Menus::shown_shortcuts()`.
-- **G-PLT-37b: the chip's tooltip and the stacked footer's height.** UIK-406 leaves the chip's tooltip unbuilt; the toast inset for the stacked layout uses an estimated footer height, since an app cannot ask a laid-out element for its size. Ask: the chip tooltip; or `toast_layer` anchored above a named element.
+- **G-PLT-37a (resolved by PLT-440, `Menus::shown_shortcuts`): no accessor for a menu item's shortcut.** `MenuItem::shortcut` and `Menu::entries` are not readable from an app, so Platen lists the rows its menu shows by hand (`SHOWN` in `view/menu.rs`) to leave them out of its own binding. Ask: `MenuItem::shortcut_key()` or `Menus::shown_shortcuts()`.
+- **G-PLT-37b (Lintel has `toast_above` and `chip_tooltip`; not yet adopted, PLT-443): the chip's tooltip and the stacked footer's height.** UIK-406 leaves the chip's tooltip unbuilt; the toast inset for the stacked layout uses an estimated footer height, since an app cannot ask a laid-out element for its size. Ask: the chip tooltip; or `toast_layer` anchored above a named element.
 - **Observation: `Label` centring needs the width.** Platen's `Centred` is `Label::align(Center)` with a 420 px cap and works; nothing asked.
 
 ## Found by WP-PLT-30

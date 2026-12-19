@@ -323,6 +323,7 @@ impl<Msg: 'static> Fold<Msg> {
 	}
 
 	/// A fold inside a section: the title in the secondary colour and the body flush with it (no extra indent).
+	#[allow(clippy::should_implement_trait)] // A builder flag, not subtraction; `.sub(true)` reads as the fold it makes.
 	pub fn sub(mut self, sub: bool) -> Self {
 		self.sub = sub;
 		self

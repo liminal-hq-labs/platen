@@ -21,7 +21,7 @@ Platen is a Liminal HQ Labs experiment: A scanning app for Linux in the spirit o
 ## Commands
 
 ```sh
-make validate                    # fmt, clippy, nextest, headers, cargo deny, markdownlint
+make validate                    # fmt, clippy (root and apps/platen), nextest, headers, cargo deny, markdownlint
 bash scripts/check-headers.sh
 bash scripts/check-banner.sh     # add --shots /tmp/shots for review frames
 docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"

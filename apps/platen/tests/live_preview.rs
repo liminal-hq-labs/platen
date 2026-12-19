@@ -1229,7 +1229,9 @@ fn the_saved_file_equals_the_items_picture_after_one_selections_values_changed()
 		);
 		let rgb: Vec<u8> = tile
 			.pixels
-			.chunks_exact(4)
+			.as_chunks::<4>()
+			.0
+			.iter()
 			.flat_map(|p| [p[0], p[1], p[2]])
 			.collect();
 		assert!(buf == rgb, "{name} is not the Items picture byte for byte");
@@ -1238,7 +1240,9 @@ fn the_saved_file_equals_the_items_picture_after_one_selections_values_changed()
 				&& buf
 					!= tiles[0]
 						.pixels
-						.chunks_exact(4)
+						.as_chunks::<4>()
+						.0
+						.iter()
 						.flat_map(|p| [p[0], p[1], p[2]])
 						.collect::<Vec<u8>>(),
 		);

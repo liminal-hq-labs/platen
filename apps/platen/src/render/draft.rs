@@ -81,7 +81,7 @@ mod tests {
 		let half = halve(&r).unwrap();
 		assert_eq!((half.width(), half.height(), half.params().dpi), (2, 1, 38));
 		// Red of the first output pixel: (0, 3, 12, 15) averaged.
-		assert_eq!(half.data()[0], ((0 + 3 + 12 + 15 + 2) / 4) as u8);
+		assert_eq!(half.data()[0], ((3 + 12 + 15 + 2) / 4) as u8);
 	}
 
 	#[test]

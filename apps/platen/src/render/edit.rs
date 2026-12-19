@@ -620,15 +620,15 @@ impl Platen {
 /// Remove background and Enhance text are mutually exclusive: choosing one sets the other to Off when it is on.
 fn exclusive(patch: &mut AdjustmentPatch, field: AdjustField, current: &platen_core::Adjustments) {
 	match field {
-		AdjustField::Background if patch.background != Some(Emphasis::Off) => {
-			if current.text != Emphasis::Off {
-				patch.text = Some(Emphasis::Off);
-			}
+		AdjustField::Background
+			if patch.background != Some(Emphasis::Off) && current.text != Emphasis::Off =>
+		{
+			patch.text = Some(Emphasis::Off);
 		}
-		AdjustField::Text if patch.text != Some(Emphasis::Off) => {
-			if current.background != Emphasis::Off {
-				patch.background = Some(Emphasis::Off);
-			}
+		AdjustField::Text
+			if patch.text != Some(Emphasis::Off) && current.background != Emphasis::Off =>
+		{
+			patch.background = Some(Emphasis::Off);
 		}
 		_ => {}
 	}

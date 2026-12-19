@@ -760,7 +760,7 @@ fn the_levels_strip_counts_the_selections_pixels_and_its_markers_pin_values() {
 	] {
 		assert!(text.contains(name), "{name} missing from {text}");
 	}
-	assert_eq!(live.ui.a11y_text().matches("Slider").count() >= 3, true);
+	assert!(live.ui.a11y_text().matches("Slider").count() >= 3);
 	// In the Default scope there are no markers and so no pinned values.
 	live.send(Msg::Pick(Pick::Scope, 0));
 	assert!(!live.ui.names().iter().any(|n| n == "Black point value"));

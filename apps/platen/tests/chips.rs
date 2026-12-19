@@ -49,7 +49,7 @@ fn a_tile_spells_its_badge_out_in_its_caption() {
 	};
 	assert_eq!(caption(0), "Item 1 · Auto");
 	assert_eq!(caption(1), "Item 2 · Auto, 1 change");
-	let mut manual = items[0].sel.adjust.clone();
+	let mut manual = items[0].sel.adjust;
 	manual.auto.enabled = false;
 	manual.manual.brightness = Some(5);
 	assert_eq!(
