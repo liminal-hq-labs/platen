@@ -43,6 +43,13 @@ Newest first. One row per agent started. **Status** is `running`, `merged`, `ret
 
 | When | Seat | Task | Branch or output | Status |
 |---|---|---|---|---|
+| 2026-12-19 | Juniper | WP-PLT-38 clippy and fmt in `apps/platen`, gated in `make validate` | `chore/lint-clean` | merged |
+| 2026-12-19 | Fennick | WP-PLT-36 scan job and feeder on Lintel tasks | `feat/scan-tasks` | merged |
+| 2026-12-19 | Juniper | WP-UIK-36 ten Lintel gaps (UIK-436 to 445) | Lintel `feat/gaps-two` (PR #22, stack #3) | merged locally |
+| 2026-12-18 | Fennick | WP-PLT-35 render worker as keyed jobs | `feat/render-jobs` | merged |
+| 2026-12-18 | Fennick | WP-PLT-32 dialogs and `fix/dialogs-e2e` (Preferences scroll fix) | `feat/dialogs`, `fix/dialogs-e2e` | merged |
+| 2026-12-18 | Fennick | WP-PLT-34 async start-up | `feat/async-startup` | merged |
+| 2026-12-18 | Juniper | WP-UIK-34/35 Lintel tasks, timers and idle race fix | Lintel PRs #19 to #21 | merged locally |
 | 2026-12-18 | Juniper | WP-UIK-33 async tasks in Lintel (executor, `Task` API, `App::started`, idle tracking, `run_until_idle`) | Lintel `feat/async-tasks` | running |
 | 2026-12-18 | Fennick | WP-PLT-37 adopt the new Lintel title bar, quick actions (New scan, Save, Undo, Redo) and chips | `feat/quick-actions` | running |
 | 2026-12-18 | Juniper | WP-UIK-32 instance titles, title bar quick actions and the review gaps | Lintel `feat/title-quick-actions` (PR #18) | merged |

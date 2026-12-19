@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## Final gate, round two (2026-12-19)
+
+**Done.** On `main` after the render-jobs, scan-tasks and lint-clean merges: `make validate` passes (root and `apps/platen` fmt and clippy, 318 root tests, headers, deny, markdownlint); `apps/platen` tests passed twice; `make e2e` passed 31 of 31 run alone; Lintel `main` (with the gaps package) passes its whole workspace test run with no failures.
+
+**One snag, not a defect.** The first `make validate` failed seven golden tests in the root crates with "missing golden". The test binaries in the shared `apps/platen/target` directory carried a stale baked-in manifest path from a removed worktree. `cargo clean -p platen-imaging -p platen-output` fixed it; the re-run passed. If it recurs after worktrees are removed, clean those two packages.
+
+**Not verified.** A real scan on a real scanner; a real desktop, screen reader or Windows; searchable PDF (needs `tesseract`, WP-PLT-19 on hold); the crew artifact visually.
+
+**Next.** Review together.
+
 ## WP-PLT-38: clippy and fmt in `apps/platen` (2026-12-19)
 
 **Done.** Clippy with `-D warnings` was failing with 15 errors across `src/render/{edit,mod,draft}.rs`, `src/view/adjust.rs`, `src/widgets/section.rs` and four test files; all fixed with no behaviour change (PLT-442). `cargo fmt --check` was already clean. `make validate` now runs `fmt-app` and `clippy-app` (PLT-441). The hand-kept `SHOWN` key list is replaced by `Menus::shown_shortcuts` (PLT-440). `toast_above` and `chip_tooltip` are left for a package that re-records goldens (PLT-443).
