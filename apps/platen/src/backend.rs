@@ -14,6 +14,7 @@ use lintel_core::task::Task;
 use platen_backend::{Backend, BackendEvent, BackendThread, DeviceInfo, EventSink};
 use platen_core::ScanError;
 
+use crate::job::route::Router;
 use crate::msg::Msg;
 use crate::settings::Notice;
 
@@ -26,14 +27,16 @@ pub type Factory = Box<dyn FnOnce() -> Box<dyn Backend> + Send>;
 /// all sent, so the runtime is not settled while a discovery, an open or a preview runs, and is while the thread waits.
 pub struct StreamSink {
 	events: Sender<Msg>,
+	router: Router,
 	held: Mutex<Vec<Busy>>,
 }
 
 impl StreamSink {
-	/// A sink over `events`.
-	pub fn new(events: Sender<Msg>) -> StreamSink {
+	/// A sink over `events`; `router` takes a running scan's rows before they reach the stream (PLT-430).
+	pub fn new(events: Sender<Msg>, router: Router) -> StreamSink {
 		StreamSink {
 			events,
+			router,
 			held: Mutex::new(Vec::new()),
 		}
 	}
@@ -41,7 +44,7 @@ impl StreamSink {
 
 impl EventSink for StreamSink {
 	fn send(&self, event: BackendEvent) {
-		let _ = self.events.send(Msg::Backend(event));
+		let _ = self.events.send(self.router.route(event));
 	}
 
 	fn busy(&self) {
@@ -87,9 +90,9 @@ impl std::fmt::Debug for Handoff {
 
 /// The tasks that start the backend: a stream of its events, and a blocking job that builds the backend from `factory`,
 /// starts the thread over the stream's channel and hands it to the model. Called from `App::started`.
-pub fn start(factory: Factory) -> Task<Msg> {
+pub fn start(factory: Factory, router: Router) -> Task<Msg> {
 	let (events, stream) = lintel_core::exec::channel::<Msg>();
-	let sink = StreamSink::new(events);
+	let sink = StreamSink::new(events, router);
 	let events = Task::stream(stream).label("backend events");
 	let start = Task::blocking(move |_| {
 		let thread = BackendThread::spawn(factory(), sink);

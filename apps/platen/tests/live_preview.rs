@@ -1137,24 +1137,16 @@ fn latency_a_selection_over_the_whole_glass_shows_a_draft_then_the_full_picture(
 
 #[test]
 fn the_saved_file_equals_the_items_picture_after_one_selections_values_changed() {
-	use platen_app::backend::Handoff;
 	use platen_app::msg::{NumberField, Pick};
-	use platen_backend::BackendThread;
 	use platen_output::RealFs;
-	use std::sync::mpsc;
 
 	let _serial = serial();
 	let dir = tempfile::tempdir().unwrap();
-	let (etx, events) = mpsc::channel();
-	let (jtx, jobs) = mpsc::channel();
-	let thread = BackendThread::spawn(Box::new(MockBackend::new()), etx);
 	let app = Platen::new()
 		.with_date("2026-12-12".to_string())
 		.with_fs(Arc::new(RealFs))
 		.with_detection_held(true)
-		.with_job_sink(Arc::new(move |m| {
-			let _ = jtx.send(m);
-		}));
+		.with_backend_factory(|| Box::new(MockBackend::new()));
 	let mut ui = Harness::builder()
 		.size(1120.0, 720.0)
 		.theme(ThemeId::AfterglowDark)
@@ -1162,24 +1154,11 @@ fn the_saved_file_equals_the_items_picture_after_one_selections_values_changed()
 		.render_frames(false)
 		.build(app);
 	platen_app::i18n::set_locale("en-CA");
-	ui.dispatch(Msg::BackendStarted(Handoff::new(thread)));
-	// The backend and the job pipeline have threads of their own (WP-PLT-36 moves them onto tasks): what they post is
-	// carried in, and the app's tasks (the render pool's pictures) run to idle after each message.
+	// The backend thread, the job pipeline and the render pool post to the runtime: it takes what they say on each step, and
+	// the app's tasks run to idle between looks.
 	let pump = |ui: &mut Harness<Platen>, done: &dyn Fn(&Platen) -> bool| {
-		let end = Instant::now() + Duration::from_secs(30);
-		loop {
-			ui.run_until_idle();
-			if done(ui.app()) {
-				return;
-			}
-			assert!(Instant::now() < end, "the app never got there");
-			while let Ok(m) = jobs.try_recv() {
-				ui.dispatch(Msg::Job(m));
-			}
-			if let Ok(e) = events.recv_timeout(Duration::from_millis(2)) {
-				ui.dispatch(Msg::Backend(e));
-			}
-		}
+		common::until(ui, "the app never got there", |a| done(a));
+		ui.run_until_idle();
 	};
 	pump(&mut ui, &|a| a.form().caps.is_some());
 	ui.dispatch(Msg::Folder(dir.path().to_string_lossy().into_owned()));

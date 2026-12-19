@@ -26,7 +26,7 @@ use crate::backend::{self, Factory, State};
 use crate::dialogs::preferences::PreferencesDialog;
 use crate::i18n::{keys, ui};
 use crate::job::JobState;
-use crate::job::pipeline::Emit;
+use crate::job::route::Router;
 use crate::layout::{self, Layout};
 use crate::msg::{Detail, MockAction, Msg, NumberField, Pane, Pick, Section, View};
 use crate::preview::{FormEdit, PreviewState};
@@ -88,7 +88,7 @@ pub struct Platen {
 	pub(crate) demo: bool,
 	/// How many more times a reload may send saved option values to the scanner (PLT-193).
 	resync: u8,
-	quit: bool,
+	pub(crate) quit: bool,
 	/// The scan job: its stage, progress, results and problems (WP-PLT-12).
 	pub(crate) job: JobState,
 	/// The disk the job writes to and checks (injected so tests break it).
@@ -97,8 +97,16 @@ pub struct Platen {
 	pub(crate) clock: SharedClock,
 	/// The person's folders, for the default destination and `~`.
 	pub(crate) dirs: platen_output::UserDirs,
-	/// Where the worker's messages go when the window has no runtime (tests); `None` sends them through the proxy.
-	pub(crate) job_sink: Option<Emit>,
+	/// Where the backend's rows go while a scan job runs (PLT-430): to the pipeline, past the UI thread.
+	pub(crate) router: Router,
+	/// The one thread a scan job runs on: a job holds it for minutes, so it must not take one of the shared pool's (PLT-432).
+	pub(crate) job_pool: lintel_core::exec::Pool,
+	/// Quit was confirmed while a job ran: the app quits when the job reports, or when the grace runs out (PLT-436).
+	pub(crate) quitting: bool,
+	/// The question "stop scanning and quit?" is open.
+	pub(crate) quit_asking: bool,
+	/// Bytes of scanner rows that reached `update` (a preview's, or none while a scan runs: PLT-430). For `platen.state` and tests.
+	pub(crate) row_bytes_seen: u64,
 	/// A detection starts and never answers, so a window can be looked at while one is under way (tests and goldens).
 	pub(crate) detect_held: bool,
 	/// A search for scanners is under way, so another Refresh does nothing (PLT-402).
@@ -169,7 +177,11 @@ impl Platen {
 				platen_output::LocalDateTime::new(2026, 12, 12, 12, 0, 0),
 			)),
 			dirs: platen_output::UserDirs::system(),
-			job_sink: None,
+			router: Router::new(),
+			job_pool: lintel_core::exec::Pool::new("platen-job", crate::job::JOB_THREADS),
+			quitting: false,
+			quit_asking: false,
+			row_bytes_seen: 0,
 			detect_held: false,
 			discovering: false,
 			render: crate::render::RenderState::default(),
@@ -269,13 +281,6 @@ impl Platen {
 	#[must_use]
 	pub fn with_dirs(mut self, dirs: platen_output::UserDirs) -> Platen {
 		self.dirs = dirs;
-		self
-	}
-
-	/// Runs the worker on a plain thread and sends its messages to `sink` (a test feeds them back as `Msg::Job`).
-	#[must_use]
-	pub fn with_job_sink(mut self, sink: Emit) -> Platen {
-		self.job_sink = Some(sink);
 		self
 	}
 
@@ -501,6 +506,16 @@ impl Platen {
 	/// The theme choice.
 	pub fn theme_choice(&self) -> ThemeChoice {
 		self.choice
+	}
+
+	/// Bytes of scanner rows that have reached `update`. A preview's rows do; a scan's go to the pipeline instead (PLT-430).
+	pub fn row_bytes_seen(&self) -> u64 {
+		self.row_bytes_seen
+	}
+
+	/// Whether the question "stop scanning and quit?" is open.
+	pub fn quit_question(&self) -> bool {
+		self.quit_asking
 	}
 
 	/// Whether Quit was chosen (the shell's own quit command is a task; tests read this).
@@ -866,6 +881,9 @@ impl Platen {
 
 	/// What the backend thread said.
 	fn backend_event(&mut self, event: BackendEvent) {
+		if let BackendEvent::Rows { data, .. } = &event {
+			self.row_bytes_seen += data.len() as u64;
+		}
 		if matches!(event, BackendEvent::Devices(_) | BackendEvent::Failed(_)) {
 			self.discovering = false;
 		}
@@ -1256,10 +1274,9 @@ impl App for Platen {
 				self.dismiss_results();
 				Task::none()
 			}
-			Msg::Quit => {
-				self.quit = true;
-				Task::command(Command::Quit)
-			}
+			Msg::Quit => self.request_quit(),
+			Msg::QuitAnswer(yes) => self.quit_answer(yes),
+			Msg::QuitNow => self.quit_now(),
 			Msg::BackendStarted(handoff) => {
 				self.thread = handoff.take();
 				self.discovering = false;
@@ -1374,10 +1391,15 @@ impl App for Platen {
 		self.theme_task()
 	}
 
+	fn close_requested(&mut self) -> Option<Msg> {
+		// A scan in progress asks first (PLT-436); otherwise the window closes as it always did.
+		self.job.busy().then_some(Msg::Quit)
+	}
+
 	fn started(&mut self) -> Task<Msg> {
 		// The backend starts once, before the window's first frame, whatever the desktop reported (PLT-400).
 		match self.factory.take() {
-			Some(factory) => backend::start(factory),
+			Some(factory) => backend::start(factory, self.router.clone()),
 			None => Task::none(),
 		}
 	}

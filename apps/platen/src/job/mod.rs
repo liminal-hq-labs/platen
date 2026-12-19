@@ -13,14 +13,15 @@
 pub mod feeder;
 pub mod pipeline;
 pub mod plan;
+pub mod quit;
 pub mod results;
+pub mod route;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use lintel_core::task::Task;
+use lintel_core::exec::{AbortOnDrop, CancelToken, Sender, bounded};
+use lintel_core::task::{Command, Task};
 use lintel_widgets::toast::{Toast, ToastTone};
 use platen_backend::{BackendCommand, BackendEvent, JobKind, ScanJob};
 use platen_output::{Metadata, OutputError, TemplateError, check_destination};
@@ -30,9 +31,12 @@ use crate::backend::State;
 use crate::i18n::{keys, t, ui};
 use crate::msg::Msg;
 use crate::settings::output;
-use pipeline::{Emit, JobMsg, Spec, Summary, Work};
+use pipeline::{JobMsg, Spec, Summary, Work};
 use plan::{Plan, PlanInput};
 use results::ResultItem;
+
+/// The scan job's pool has one thread (PLT-432).
+pub const JOB_THREADS: usize = 1;
 
 /// A page larger than this is confirmed first (ui.md, "Large scan").
 pub const LARGE_PAGE_BYTES: u64 = 1 << 30;
@@ -100,7 +104,10 @@ pub struct JobState {
 	pub stage: Stage,
 	plan: Option<Arc<Plan>>,
 	tx: Option<Sender<Work>>,
-	cancel: Arc<AtomicBool>,
+	/// Cancelled when the person stops the job (the pipeline still reports what it finished).
+	cancel: CancelToken,
+	/// Aborts the pipeline's task when the job's state is dropped or replaced.
+	handle: Option<AbortOnDrop>,
 	rows_done: u64,
 	rows_total: u64,
 	page: u32,
@@ -126,7 +133,8 @@ impl Default for JobState {
 			stage: Stage::Idle,
 			plan: None,
 			tx: None,
-			cancel: Arc::new(AtomicBool::new(false)),
+			cancel: CancelToken::new(),
+			handle: None,
 			rows_done: 0,
 			rows_total: 0,
 			page: 0,
@@ -388,8 +396,8 @@ impl Platen {
 	fn begin(&mut self, pending: Pending) -> Task<Msg> {
 		let plan = pending.plan;
 		let feeder = self.form.feeder();
-		let cancel = Arc::new(AtomicBool::new(false));
-		let (tx, rx) = channel();
+		let cancel = CancelToken::new();
+		let (tx, rx) = bounded::<Work>(route::WORK_QUEUE);
 		let names = match output::name_plan(&self.form) {
 			Ok(names) => names,
 			Err(error) => {
@@ -408,19 +416,35 @@ impl Platen {
 			context: output::name_context(now, &self.scanner_model(), &self.form),
 			extension: self.form.extension().to_owned(),
 			metadata: Metadata::platen().at(now),
-			cancel: Arc::clone(&cancel),
+			cancel: cancel.clone(),
 			feeder: feeder.then(|| self.feeder_options()),
 		};
 		let passes: Vec<_> = plan.passes.iter().map(|p| p.request.clone()).collect();
 		if let Some(old) = self.job.toast.take() {
 			self.toasts.dismiss(old);
 		}
+		// The route opens before the scanner is told to move, so no row is ever sent to the UI instead.
+		self.router.open(tx.clone(), cancel.clone());
+		let (task, handle) = Task::blocking_stream(move |emit, token| {
+			pipeline::run(
+				spec,
+				&rx,
+				&|message| {
+					emit.send(Msg::Job(message));
+				},
+				token,
+			);
+		})
+		.on(&self.job_pool)
+		.label("scan job")
+		.with_handle();
 		self.job = JobState {
 			stage: Stage::Scanning,
 			total: plan.files(),
 			plan: Some(plan),
 			tx: Some(tx),
 			cancel,
+			handle: Some(handle.abort_on_drop()),
 			feeder: feeder.then(|| feeder::FeederState {
 				pages: Vec::new(),
 				one_file: self.form.one_file && self.form.format.holds_pages(),
@@ -439,22 +463,7 @@ impl Platen {
 		};
 		self.clear_undo_toast();
 		self.send(vec![BackendCommand::Scan(ScanJob { passes })]);
-		match self.job_sink.clone() {
-			Some(sink) => {
-				std::thread::spawn(move || pipeline::run(spec, rx, sink));
-				Task::none()
-			}
-			None => Task::spawn(move |proxy| {
-				let proxy = Mutex::new(proxy);
-				let emit: Emit = Arc::new(move |message| {
-					proxy
-						.lock()
-						.unwrap_or_else(std::sync::PoisonError::into_inner)
-						.send(Msg::Job(message));
-				});
-				pipeline::run(spec, rx, emit);
-			}),
-		}
+		task
 	}
 
 	/// Cancel (the button, Escape): stops the scanner and the worker. Files already written stay.
@@ -462,18 +471,18 @@ impl Platen {
 		match self.job.stage {
 			Stage::Scanning => {
 				self.job.stage = Stage::Cancelling;
-				self.job.cancel.store(true, Ordering::SeqCst);
+				self.job.cancel.cancel();
 				if let Some(thread) = &self.thread {
 					thread.cancel();
 				}
 			}
 			Stage::Saving => {
 				self.job.stage = Stage::Cancelling;
-				self.job.cancel.store(true, Ordering::SeqCst);
+				self.job.cancel.cancel();
 			}
 			// Cancel while the feeder waits for an answer: the pages stay for Save or Discard, as with the dialog's Escape.
 			Stage::Jammed => {
-				self.job.cancel.store(true, Ordering::SeqCst);
+				self.job.cancel.cancel();
 				let _ = self.jam_answer(feeder::JamAnswer::Dismissed);
 			}
 			_ => {}
@@ -482,6 +491,7 @@ impl Platen {
 
 	fn to_worker(&self, work: Work) {
 		if let Some(tx) = &self.job.tx {
+			// Waits for room, as the router does: a control message is never dropped, and the pipeline is always reading.
 			let _ = tx.send(work);
 		}
 	}
@@ -503,20 +513,10 @@ impl Platen {
 				self.job.page = page;
 				self.job.rows_done = 0;
 				self.job.rows_total = u64::from(params.height.unwrap_or(0));
-				self.to_worker(Work::Page(params));
 				None
 			}
-			BackendEvent::Rows {
-				data, row_count, ..
-			} => {
-				self.job.rows_done += u64::from(row_count);
-				self.to_worker(Work::Rows(data));
-				None
-			}
-			BackendEvent::PageDone { .. } => {
-				self.to_worker(Work::PageDone);
-				None
-			}
+			// The rows themselves went to the pipeline from the backend's thread (the router).
+			BackendEvent::PageDone { .. } => None,
 			BackendEvent::JobDone { .. } => {
 				if self.job.stage == Stage::Scanning {
 					self.job.stage = Stage::Saving;
@@ -539,11 +539,26 @@ impl Platen {
 
 	/// What the worker said.
 	pub(crate) fn job_message(&mut self, message: JobMsg) -> Task<Msg> {
+		let held = matches!(message, JobMsg::Held { .. });
+		let task = self.job_message_inner(message);
+		if held && self.quitting {
+			// A feeder job that holds its pages has nothing running: the quit goes ahead.
+			self.quit = true;
+			return task.and(Task::command(Command::Quit));
+		}
+		task
+	}
+
+	fn job_message_inner(&mut self, message: JobMsg) -> Task<Msg> {
 		let message = match self.feeder_message(message) {
 			Ok(task) => return task,
 			Err(message) => message,
 		};
 		match message {
+			JobMsg::Progress { rows } => {
+				self.job.rows_done += u64::from(rows);
+				Task::none()
+			}
 			JobMsg::Working(index) => {
 				self.job.working = index;
 				Task::none()
@@ -578,6 +593,8 @@ impl Platen {
 		}
 		self.job.stage = Stage::Idle;
 		self.job.tx = None;
+		self.router.close();
+		self.job.handle = None;
 		self.job.last = Some(summary.clone());
 		if summary.saved > 0 {
 			self.form.counter = summary.next_counter;
@@ -643,7 +660,13 @@ impl Platen {
 		} else {
 			Task::none()
 		};
-		announce.and(open)
+		let quit = if self.quitting {
+			self.quit = true;
+			Task::command(Command::Quit)
+		} else {
+			Task::none()
+		};
+		announce.and(open).and(quit)
 	}
 
 	/// Asks the desktop to open a file or a folder (and records that it was asked).
@@ -652,9 +675,11 @@ impl Platen {
 		if !self.open_real {
 			return Task::none();
 		}
-		Task::spawn(move |_| {
+		Task::blocking_maybe(move |_| {
 			let _ = std::process::Command::new("xdg-open").arg(path).spawn();
+			None
 		})
+		.label("open path")
 	}
 
 	/// The results strip's close button.

@@ -9,62 +9,73 @@
 mod common;
 
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver};
-use std::time::{Duration, Instant};
 
-use common::{SIZE, assert_shown, locale_turn, shown_at};
-use lintel_core::app::App;
+use common::gate::{Gate, Gated};
+use common::{SIZE, assert_shown, locale_turn, until};
 use lintel_test::Harness;
 use lintel_tokens::ThemeId;
 use platen_app::Platen;
-use platen_app::backend::Handoff;
 use platen_app::dialogs::jam;
 use platen_app::i18n;
 use platen_app::job::Stage;
-use platen_app::job::pipeline::JobMsg;
 use platen_app::msg::{Detail, Msg, Pick};
-use platen_backend::{BackendEvent, BackendThread, MOCK_OFFICE, MockBackend, MockControl};
+use platen_backend::{MOCK_OFFICE, MockBackend, MockControl};
 use platen_output::MemFs;
 
 struct Rig {
-	app: Platen,
-	events: Receiver<BackendEvent>,
-	jobs: Receiver<JobMsg>,
+	ui: Harness<Platen>,
 	control: MockControl,
+	gate: Gate,
 }
 
 impl Rig {
+	fn app(&self) -> &Platen {
+		self.ui.app()
+	}
+
 	fn until(&mut self, what: &str, done: impl Fn(&Platen) -> bool) {
-		let end = Instant::now() + Duration::from_secs(60);
-		while !done(&self.app) {
-			assert!(Instant::now() < end, "the app never got there: {what}");
-			while let Ok(job) = self.jobs.try_recv() {
-				let _ = self.app.update(Msg::Job(job));
-			}
-			if let Ok(event) = self.events.recv_timeout(Duration::from_millis(5)) {
-				let _ = self.app.update(Msg::Backend(event));
-			}
-		}
+		until(
+			&mut self.ui,
+			&format!("the app never got there: {what}"),
+			done,
+		);
 	}
 
 	fn send(&mut self, message: Msg) {
-		let _ = self.app.update(message);
+		self.ui.dispatch(message);
+	}
+
+	/// Every task has answered, so a frame never catches a picture half made.
+	fn settle(&mut self) -> &mut Harness<Platen> {
+		self.ui.run_until_idle();
+		self.shown()
+	}
+
+	/// The window as a reader would have it now: the announcements the set-up made (Connecting…) are said and gone.
+	fn shown(&mut self) -> &mut Harness<Platen> {
+		self.ui.drain_announcements();
+		&mut self.ui
 	}
 }
 
 /// The Office's feeder with `sheets` sheets, both sides when asked, into a disk in memory.
 fn rig(duplex: bool, sheets: u32) -> Rig {
-	let (tx, events) = mpsc::channel();
-	let (jtx, jobs) = mpsc::channel();
+	rig_in(duplex, sheets, ThemeId::AfterglowDark, "en-CA", SIZE.1)
+}
+
+/// The same in a theme and locale, in a window `height` tall.
+fn rig_in(duplex: bool, sheets: u32, theme: ThemeId, locale: &str, height: f64) -> Rig {
 	let control = MockControl::new();
+	let gate = Gate::new();
 	let fs = MemFs::new();
 	fs.add_dir("/home/ada/Pictures/Scans");
-	let thread = BackendThread::spawn(
-		Box::new(MockBackend::new().with_control(control.clone())),
-		tx,
+	let backend = Gated(
+		MockBackend::new().with_control(control.clone()),
+		gate.clone(),
 	);
 	let app = Platen::new()
 		.with_detail(Detail::Advanced)
+		.with_height(height as f32)
 		.with_date("2026-12-12".to_string())
 		.with_fs(Arc::new(fs))
 		.with_memory_spill()
@@ -73,16 +84,14 @@ fn rig(duplex: bool, sheets: u32) -> Rig {
 			pictures: Some("/home/ada/Pictures".into()),
 		})
 		.with_mock_control(control.clone())
-		.with_job_sink(Arc::new(move |message| {
-			let _ = jtx.send(message);
-		}));
-	let mut rig = Rig {
-		app,
-		events,
-		jobs,
-		control,
-	};
-	rig.send(Msg::BackendStarted(Handoff::new(thread)));
+		.with_backend_factory(move || Box::new(backend));
+	let ui = Harness::builder()
+		.size(SIZE.0, height)
+		.theme(theme)
+		.locale(locale)
+		.build(app);
+	i18n::set_locale(locale);
+	let mut rig = Rig { ui, control, gate };
 	rig.until("a scanner", |app| app.form().caps.is_some());
 	rig.send(Msg::Pick(Pick::Scanner, 1));
 	rig.until("the Office", |app| {
@@ -111,41 +120,40 @@ fn rig(duplex: bool, sheets: u32) -> Rig {
 
 /// A scan whose pages wait for Save.
 fn scanned(duplex: bool, sheets: u32) -> Rig {
-	let mut rig = rig(duplex, sheets);
+	scanned_in(duplex, sheets, ThemeId::AfterglowDark, "en-CA")
+}
+
+fn scanned_in(duplex: bool, sheets: u32, theme: ThemeId, locale: &str) -> Rig {
+	let mut rig = rig_in(duplex, sheets, theme, locale, SIZE.1);
 	rig.send(Msg::Scan);
 	rig.until("the pages", |app| app.pages_waiting());
 	rig
-}
-
-fn show(rig: Rig, theme: ThemeId, locale: &str) -> Harness<Platen> {
-	shown_at(rig.app, theme, locale, SIZE.0, SIZE.1)
 }
 
 #[test]
 fn golden_strip_with_no_page_yet() {
 	let _turn = locale_turn();
 	let mut rig = rig(false, 3);
+	// The scanner is held before it sends a page, so the strip is looked at with none.
+	let _hold = rig.gate.close();
 	rig.send(Msg::Scan);
-	assert_eq!(rig.app.job().stage, Stage::Scanning);
-	let mut ui = show(rig, ThemeId::AfterglowDark, "en-CA");
-	assert_shown(&mut ui, "feeder/strip-zero", &[1.0]);
+	assert_eq!(rig.app().job().stage, Stage::Scanning);
+	assert_shown(rig.shown(), "feeder/strip-zero", &[1.0]);
 }
 
 #[test]
 fn golden_strip_with_three_pages() {
 	let _turn = locale_turn();
-	let rig = scanned(false, 3);
-	let mut ui = show(rig, ThemeId::AfterglowDark, "en-CA");
-	assert_shown(&mut ui, "feeder/strip-three", &[1.0, 2.0]);
+	let mut rig = scanned(false, 3);
+	assert_shown(rig.settle(), "feeder/strip-three", &[1.0, 2.0]);
 }
 
 #[test]
 fn golden_strip_with_nine_pages_scrolls() {
 	let _turn = locale_turn();
-	let rig = scanned(false, 9);
-	assert_eq!(rig.app.feeder().unwrap().pages.len(), 9);
-	let mut ui = show(rig, ThemeId::AfterglowDark, "en-CA");
-	assert_shown(&mut ui, "feeder/strip-nine", &[1.0]);
+	let mut rig = scanned(false, 9);
+	assert_eq!(rig.app().feeder().unwrap().pages.len(), 9);
+	assert_shown(rig.settle(), "feeder/strip-nine", &[1.0]);
 }
 
 #[test]
@@ -157,10 +165,9 @@ fn golden_strip_of_a_duplex_scan_marks_the_sides() {
 		(ThemeId::AfterglowDark, "en-XA", "strip-duplex-en-xa"),
 		(ThemeId::AfterglowDark, "ar-XB", "strip-duplex-ar-xb"),
 	] {
-		let rig = scanned(true, 2);
-		assert_eq!(rig.app.feeder().unwrap().pages.len(), 4);
-		let mut ui = show(rig, theme, locale);
-		assert_shown(&mut ui, &format!("feeder/{name}"), &[1.0]);
+		let mut rig = scanned_in(true, 2, theme, locale);
+		assert_eq!(rig.app().feeder().unwrap().pages.len(), 4);
+		assert_shown(rig.settle(), &format!("feeder/{name}"), &[1.0]);
 	}
 	i18n::set_locale("en-CA");
 }
@@ -170,7 +177,7 @@ fn golden_strip_after_a_turn_a_removal_and_a_move() {
 	let _turn = locale_turn();
 	let mut rig = scanned(false, 3);
 	let ids: Vec<u64> = rig
-		.app
+		.app()
 		.feeder()
 		.unwrap()
 		.pages
@@ -186,8 +193,7 @@ fn golden_strip_after_a_turn_a_removal_and_a_move() {
 	rig.send(Msg::Pages(platen_app::job::feeder::PagesMsg::Tick(
 		ids[1], false,
 	)));
-	let mut ui = show(rig, ThemeId::AfterglowDark, "en-CA");
-	assert_shown(&mut ui, "feeder/strip-edited", &[1.0]);
+	assert_shown(rig.settle(), "feeder/strip-edited", &[1.0]);
 }
 
 #[test]
@@ -197,10 +203,8 @@ fn golden_the_feeders_settings() {
 		(ThemeId::AfterglowDark, "settings"),
 		(ThemeId::AfterglowLight, "settings-light"),
 	] {
-		let rig = rig(true, 3);
-		let app = rig.app.with_height(1100.0);
-		let mut ui = shown_at(app, theme, "en-CA", SIZE.0, 1100.0);
-		assert_shown(&mut ui, &format!("feeder/{name}"), &[1.0]);
+		let mut rig = rig_in(true, 3, theme, "en-CA", 1100.0);
+		assert_shown(rig.settle(), &format!("feeder/{name}"), &[1.0]);
 	}
 }
 
@@ -212,9 +216,8 @@ fn golden_the_empty_feeder_toast() {
 	rig.until("the job to end", |app| {
 		app.job().stage == Stage::Idle && app.job().last().is_some()
 	});
-	assert_eq!(rig.app.toast_count(), 1);
-	let mut ui = show(rig, ThemeId::AfterglowDark, "en-CA");
-	assert_shown(&mut ui, "feeder/empty", &[1.0]);
+	assert_eq!(rig.app().toast_count(), 1);
+	assert_shown(rig.settle(), "feeder/empty", &[1.0]);
 }
 
 fn jam_dialog(
@@ -295,7 +298,7 @@ fn the_jam_dialog_says_what_the_table_says() {
 #[test]
 fn golden_the_pages_choice_in_the_output_section() {
 	let _turn = locale_turn();
-	let mut rig = rig(false, 3);
+	let mut rig = rig_in(false, 3, ThemeId::AfterglowDark, "en-CA", 1100.0);
 	for section in [
 		platen_app::msg::Section::Scan,
 		platen_app::msg::Section::Area,
@@ -303,7 +306,5 @@ fn golden_the_pages_choice_in_the_output_section() {
 		rig.send(Msg::Section(section));
 	}
 	rig.send(Msg::OneFile(true));
-	let app = rig.app.with_height(1100.0);
-	let mut ui = shown_at(app, ThemeId::AfterglowDark, "en-CA", SIZE.0, 1100.0);
-	assert_shown(&mut ui, "feeder/output-pages", &[1.0]);
+	assert_shown(rig.settle(), "feeder/output-pages", &[1.0]);
 }

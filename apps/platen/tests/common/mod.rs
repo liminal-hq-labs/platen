@@ -7,6 +7,7 @@
 
 use std::path::Path;
 
+pub mod gate;
 pub mod rig;
 
 use lintel_core::a11y;
@@ -241,4 +242,18 @@ pub fn text_scale<A: App>(ui: &mut Harness<A>, scale: f32) {
 		..Appearance::default()
 	}));
 	ui.pump();
+}
+
+/// Steps the app (its backend thread, the job pipeline and the pools post messages the runtime takes on each step) until
+/// `done` holds. It yields between steps and never sleeps; it panics with `what` after 60 seconds.
+pub fn until(ui: &mut Harness<Platen>, what: &str, done: impl Fn(&Platen) -> bool) {
+	let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+	loop {
+		ui.step();
+		if done(ui.app()) {
+			return;
+		}
+		assert!(std::time::Instant::now() < end, "{what}");
+		std::thread::yield_now();
+	}
 }

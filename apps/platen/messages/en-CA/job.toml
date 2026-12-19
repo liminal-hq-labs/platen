@@ -54,3 +54,6 @@
 "platen.job.problem.missing" = "This folder no longer exists."
 "platen.job.problem.not-writable" = "Platen cannot write to this folder."
 "platen.job.problem.full" = "There is not enough room in the folder."
+"platen.job.quit.title" = "Stop scanning and quit?"
+"platen.job.quit.message" = "A scan is in progress. Quitting stops the scanner. Files already saved are kept."
+"platen.job.quit.action" = "Stop and quit"

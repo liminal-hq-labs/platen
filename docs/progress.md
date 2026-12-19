@@ -2,6 +2,14 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-36: the scan job and the feeder on tasks (2026-12-19)
+
+**Done.** The scan job and the feeder run as one Lintel task, a blocking stream on a `platen-job` pool of one thread. The backend's sink holds a `Router` (`src/job/route.rs`): while a job runs, a scan page's start, rows and end go to the pipeline from the backend's thread over a bounded queue of 16, so a slow pipeline slows the scanner and nothing is lost, and the UI is told only progress counts (PLT-430 to PLT-435). Cancel is a token the job owns, so the summary still arrives. Closing the window or Quit during a job asks "Stop scanning and quit?", cancels, and waits at most 2 s on a `Task::after` before quitting (PLT-436 to PLT-438, owner decision 52). `with_job_sink` and the plain-thread worker are gone; `open_path` is `Task::blocking_maybe`. SANE keeps its one thread (decision 48). The job tests run through the harness, with a gated mock backend (`tests/common/gate.rs`) for a held scan. Several a11y goldens gained the polite status the real flow announces and the `scan/*` frames show the settled histogram (PLT-439).
+
+**Not verified.** A real scanner and a real SANE call that does not return (a held mock stands in); the quit question dialog in a real window (it is built as the large-scan dialog is and is exercised headless through its message); peak memory against 3 times the largest page was not measured.
+
+**Next.** WP-PLT-38 and the final gate.
+
 ## WP-PLT-32: dialogs, right to left and long text (2026-12-18)
 
 **Done.** Preferences is 560 by 600 with a scrolling body, 24 px between sections, a visible "Default folder" caption and natural-width buttons (PLT-421); Save preset has a visible Name label and a plainer hint, Manage presets has quiet row buttons and renames in place (PLT-422); the shortcuts window's keys and Preferences' folder use `UiText::data_ltr` and About is centred with `Label::align` (PLT-423, PLT-424); the `ar-XB` Adjustments golden is built in its locale and so is mirrored (PLT-425); "Selection" is "Item" in the remaining catalogues. The preview's tool strip is one row at every width: tools make way, by rank, for a "⋯" "More tools" list under the strip (PLT-420; 1120 px loses only Sensitivity from the strip). New `tests/tool_strip.rs` and goldens `tool-strip/`.

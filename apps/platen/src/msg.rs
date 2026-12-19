@@ -249,8 +249,12 @@ pub enum Msg {
 	Preview,
 	/// Scan was chosen.
 	Scan,
-	/// Quit.
+	/// Quit. During a scan this asks first (PLT-436).
 	Quit,
+	/// The answer to "Stop scanning and quit?".
+	QuitAnswer(bool),
+	/// The job did not stop within the grace: quit anyway.
+	QuitNow,
 	/// The scan job's worker said something.
 	Job(crate::job::pipeline::JobMsg),
 	/// The answer to "This scan will be very large": go on, or not.

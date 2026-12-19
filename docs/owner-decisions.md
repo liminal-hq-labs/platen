@@ -58,7 +58,7 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 - **49.** OPEN (defaults taken, 2026-12-18): How many threads render previews? | 1, as today | the render pool size in Platen
 - **50.** OPEN (defaults taken, 2026-12-18): Must futures be `Send`? | yes, so a threaded executor can replace Lintel's later | `docs/async.md`, Task API
 - **51.** OPEN (defaults taken, 2026-12-18): Size of the shared blocking pool | cores minus one, between 1 and 4 | the pool setting in Lintel
-- **52.** OPEN (defaults taken, 2026-12-18): Closing the window mid-scan | ask first; on Quit cancel and wait up to 2 s, then exit | WP-PLT-36
+- **52.** OPEN (defaults taken, 2026-12-18): Closing the window mid-scan | ask first; on Quit cancel and wait up to 2 s, then exit | built in WP-PLT-36 (PLT-436 to PLT-438); the wait is `QUIT_GRACE` in `src/job/quit.rs`, the question's strings are `platen.job.quit.*` in `messages/en-CA/job.toml`
 - **53.** OPEN (defaults taken, 2026-12-18): Deprecate `Task::spawn`? | no, it keeps working | `docs/async.md`, compatibility
 - **54.** OWNER DECISION: Is the tool strip's "⋯" list inline under the strip, or a floating menu? | Inline rows under the strip (as the Adjustments "More" list), toggled by the button | `strip` in `src/view/preview.rs`; PLT-420
 - **55.** OWNER DECISION: In what order do tools make way for "⋯"? | Sensitivity, then the zoom group, then Rotate, then Duplicate and Remove all; Add and Remove stay | `rank` in `groups` in `src/view/preview.rs`
