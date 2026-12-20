@@ -302,6 +302,8 @@ jobs:
         env:
           E2E_MCP: ${{ github.workspace }}/lintel/target/debug/lintel-mcp
           TMPDIR: ${{ runner.temp }}
+          # The runner has no ~/source, which is lintel-mcp's default root; `make e2e` adds the checkout (where it copies the binary).
+          LINTEL_MCP_ROOTS: ${{ github.workspace }}/platen
         run: make e2e
 
       - name: Keep the pictures

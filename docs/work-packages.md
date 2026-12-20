@@ -414,6 +414,14 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 - **Tests.** `scripts/test_release_plan.py` (the `Release plan` job); `actionlint` on every workflow. **Actions cannot run here**, so nothing was run on GitHub: the first CI run on the branch is the real test, and the first dry run of `release.yml` after it.
 - **Done** on branch `ci/release`, not pushed. It needs Lintel's `main` pushed first (PLT-451).
 
+### WP-PLT-40 — fix the first CI run's two failures
+
+- **Finish line.** The `End-to-end` job passes its 31 scenarios (it failed all with "outside the allowed roots") and `Tests (app)` passes `budget_a_slider_drag_to_adjusted_pixels_through_real_pointer_events` (31 renders started against a floor of 50) on a shared runner, with the budgets unchanged locally.
+- **Files owned.** The `Makefile` `e2e` recipe, the `End-to-end` env in `ci.yml`, `apps/platen/tests/{common/mod,adjust,live_preview}.rs`, `docs/e2e.md`, `docs/release.md`.
+- **Must not touch.** The Lintel link mechanism, `apps/platen/src/**`, the scenarios.
+- **Decisions.** PLT-460 to PLT-462.
+- **Done** on branch `ci/first-run-fixes`, not pushed. Actions cannot run here.
+
 ## The queue, round two (current)
 
 The order the remaining work runs in, at most two builders at once and never two on the same files. The orchestrator takes each package in turn without waiting for the owner; the owner reviews at the end.

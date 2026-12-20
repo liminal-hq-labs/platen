@@ -13,7 +13,7 @@ mod common;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use common::{app_with, assert_shown};
+use common::{app_with, assert_shown, budgets_enforced, drag_render_floor};
 use lintel_core::geometry::{Point, Rect, Size};
 use lintel_drive::log;
 use lintel_test::Harness;
@@ -1126,7 +1126,10 @@ fn budget_a_slider_drag_to_adjusted_pixels_through_real_pointer_events() {
 		live.adjust_of(0).manual.brightness.is_some(),
 		"the drag set a value"
 	);
-	assert!(started >= 50, "the drag asked for pictures: {started}");
+	assert!(
+		started >= drag_render_floor(),
+		"the drag asked for pictures: {started}"
+	);
 	let (p50, p95, _) = summary("slider drag, pointer event to frame", latencies);
 	// The column's own redraw: view, layout and paint of a frame, which is what a slider step costs the UI thread.
 	let column: Vec<f64> = frames
@@ -1143,7 +1146,7 @@ fn budget_a_slider_drag_to_adjusted_pixels_through_real_pointer_events() {
 		"a slider step on the UI thread (event, update, view, layout)",
 		redraws,
 	);
-	if !cfg!(debug_assertions) {
+	if budgets_enforced() {
 		assert!(p50 <= 33.0, "median {p50:.1} ms is over 33 ms");
 		assert!(p95 <= 50.0, "95th percentile {p95:.1} ms is over 50 ms");
 		assert!(
