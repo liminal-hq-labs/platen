@@ -434,3 +434,11 @@ The order the remaining work runs in, at most two builders at once and never two
 | 4 | Final gate on `main`: full validate, the app tests, e2e, a Lintel check, the golden re-record if the Lintel gaps package moved any, evidence pictures, docs synchronised, the end report | One last look before the owner's review |
 
 Later, on the owner: a real scan on a real scanner, installing `tesseract` for the searchable PDF (WP-PLT-19), and the owner decisions with defaults taken.
+
+### WP-PLT-41 — fix the two xvfb scenarios on the runner
+
+- **Finish line.** `End-to-end` passes 31 of 31 on a runner (run 50656310206 passed 29: `23-feeder-jam` and `27-focus-order` died with "session did not start: the app exited (exit status: 101) before it listened" and an empty standard error), and a start-up failure shows its cause.
+- **Files owned.** `scripts/e2e/run.py`, the `End-to-end` job in `ci.yml`, `docs/e2e.md`.
+- **Must not touch.** The scenarios, `apps/platen/src/**`, the Lintel tree.
+- **Decisions.** PLT-470 to PLT-472.
+- **Done** on branch `ci/e2e-two-scenarios`, not pushed. The cause is not proven (see progress).

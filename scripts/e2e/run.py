@@ -350,6 +350,51 @@ def forget(function, path, _):
 	function(path)
 
 
+def diagnose_start(name, binary, session, env, scratch, out):
+	"""Why did the app not start? `lintel-mcp` reports only the last lines of the app's standard error, and CI showed none (PLT-470), so
+	launch the same binary once more by hand, as the server does (a private environment, `xvfb-run` for `display: xvfb`), keep
+	everything it prints and what the machine lacks, print it and save it as `<name>-start-failure.txt` beside the pictures (CI uploads that folder)."""
+	lines = []
+	private = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": scratch, "XDG_SESSION_TYPE": "x11", "LINTEL_DRIVE": "1", "LINTEL_RENDERER": "auto"}
+	for variable, folder in (("XDG_RUNTIME_DIR", "runtime"), ("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"), ("XDG_STATE_HOME", "state"), ("XDG_CACHE_HOME", "cache")):
+		private[variable] = os.path.join(scratch, "diagnose-" + folder)
+		os.makedirs(private[variable], mode=0o700, exist_ok=True)
+	private.update(env)
+	command = [binary] + list(session.get("args", []))
+	if session.get("display") == "xvfb":
+		width, height = session.get("size", [1600, 1000])
+		private.update({"LINTEL_CLIPBOARD": "x11", "WINIT_X11_SCALE_FACTOR": "1"})
+		command = ["xvfb-run", "--auto-servernum", "--server-args", f"-screen 0 {int(width)}x{int(height)}x24 -nolisten tcp", "--"] + command
+	else:
+		private.update({"LINTEL_HEADLESS": "1", "LINTEL_CLIPBOARD": "memory"})
+	lines.append("command: " + " ".join(command))
+	for tool in ("xvfb-run", "Xvfb", "xauth"):
+		lines.append(f"{tool}: {shutil.which(tool) or 'NOT FOUND'}")
+	try:
+		listed = subprocess.run(["ldd", binary], capture_output=True, text=True, timeout=30).stdout
+		lines.append("libraries not found: " + (", ".join(row.split()[0] for row in listed.splitlines() if "not found" in row) or "none"))
+	except (OSError, subprocess.SubprocessError) as error:
+		lines.append(f"ldd failed: {error}")
+	try:
+		ran = subprocess.run(command, env=private, capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+		lines.append(f"exit status: {ran.returncode}")
+		lines.append("standard error:\n" + (ran.stderr or "(empty)"))
+		lines.append("standard output:\n" + (ran.stdout or "(empty)"))
+	except subprocess.TimeoutExpired as error:
+		text = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
+		lines.append("the app was still running after 10 s, so it started this time (a start-up race?)\nstandard error:\n" + (text or "(empty)"))
+	except OSError as error:
+		lines.append(f"could not run the command: {error}")
+	report = "\n".join(lines)
+	print("           start-up diagnosis:\n" + "\n".join("             " + line for line in report.splitlines()))
+	try:
+		os.makedirs(out, exist_ok=True)
+		with open(os.path.join(out, f"{name}-start-failure.txt"), "w") as handle:
+			handle.write(report + "\n")
+	except OSError:
+		pass
+
+
 def run_scenario(mcp, path, binary, out):
 	with open(path) as handle:
 		scenario = json.load(handle)
@@ -385,6 +430,7 @@ def run_scenario(mcp, path, binary, out):
 	failed, data, _ = mcp.tool("lintel_session", start)
 	if failed:
 		print(f"FAIL     {name}: session did not start: {data}")
+		diagnose_start(name, binary, session, env, scratch, out)
 		shutil.rmtree(scratch, onerror=forget)
 		return "fail"
 	shots = os.path.join(out, name)
