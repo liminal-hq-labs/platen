@@ -1,0 +1,39 @@
+# Checks out Lintel beside the repository, where the app's path dependencies expect it.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# The app (`apps/platen`) reaches Lintel by `../../../lintel` from its manifest, so a job that builds it checks this repository
+# out into `platen/` and calls this action, which puts Lintel at `lintel/` next to it, at the commit `.github/lintel.rev` names.
+# Use it as `uses: ./platen/.github/actions/lintel` after the checkout of this repository into `platen/`.
+
+name: Check out Lintel
+description: Puts Lintel beside the repository at the commit pinned in .github/lintel.rev.
+
+outputs:
+  rev:
+    description: The Lintel commit that was checked out.
+    value: ${{ steps.pin.outputs.rev }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned commit
+      id: pin
+      shell: bash
+      run: |
+        rev="$(grep -v '^[[:space:]]*#' platen/.github/lintel.rev | head -1 | tr -d '[:space:]')"
+        if ! grep -Eqx '[0-9a-f]{40}' <<< "$rev"; then
+          echo "::error title=Bad Lintel pin::.github/lintel.rev must hold one full 40-character commit hash, not '$rev'."
+          exit 1
+        fi
+        echo "rev=$rev" >> "$GITHUB_OUTPUT"
+        echo "Lintel is pinned at $rev." >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Check out Lintel
+      uses: actions/checkout@v6
+      with:
+        repository: liminal-hq-labs/lintel
+        ref: ${{ steps.pin.outputs.rev }}
+        path: lintel
+        persist-credentials: false

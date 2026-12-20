@@ -1,0 +1,130 @@
+# Platen packages: the Debian package and the AppImage, built from source. Reusable, and dispatchable on its own.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# The app depends on Lintel by a local path, so each job checks this repository out into `platen/` and Lintel beside it at the
+# commit in `.github/lintel.rev` (the composite action `.github/actions/lintel`). The .deb job runs the script a person runs
+# locally, `bash packaging/deb/build-deb.sh`: it compiles the release binary in a Debian stable container (so it links the oldest
+# C library the package supports), packs the package and runs lintian. The AppImage job takes that same binary and runs
+# `packaging/app/build-appimage.sh` in the pinned Arch image of liminal-hq/.github's `package-arch-appimage.yml`.
+#
+# Dispatched by a person, it leaves the files as a seven-day artefact and never makes a release. `release.yml` calls it as a
+# reusable workflow and publishes what it built. `ci.yml` does not run it.
+
+name: Packages
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      artifact:
+        description: Name of the artefact the packages are uploaded as
+        type: string
+        default: packages
+      retention-days:
+        description: Days the artefact is kept
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deb:
+    name: Debian package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          path: platen
+          persist-credentials: false
+
+      - name: Check out Lintel
+        uses: ./platen/.github/actions/lintel
+
+      - name: Read the version
+        id: version
+        working-directory: platen
+        run: echo "version=$(bash packaging/app/check-version.sh)" >> "$GITHUB_OUTPUT"
+
+      # build-deb.sh keeps cargo's download cache in ~/.cache/platen-pkg/cargo; the compiled output is rebuilt each time, as a
+      # release binary should be.
+      - name: Cache cargo downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/platen-pkg/cargo
+          key: platen-pkg-cargo-${{ hashFiles('platen/apps/platen/Cargo.lock') }}
+          restore-keys: platen-pkg-cargo-
+
+      # build-deb.sh runs lintian and keeps its exit status in the report; a warning or error fails the job here.
+      - name: Build and check the .deb
+        working-directory: platen
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          bash packaging/deb/build-deb.sh "$RUNNER_TEMP/dist"
+          tail -1 "$RUNNER_TEMP/dist/lintian.txt" | grep -qx 'lintian exit status: 0'
+          ls -l "$RUNNER_TEMP/dist"
+
+      # The binary goes up too, so the AppImage job packs exactly what the .deb holds.
+      - name: Upload the .deb and the binary
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ inputs.artifact || 'packages' }}-deb
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days || 7 }}
+          compression-level: 0
+
+  appimage:
+    name: AppImage
+    needs: deb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          path: platen
+          persist-credentials: false
+
+      - name: Download the binary
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ inputs.artifact || 'packages' }}-deb
+          path: ${{ runner.temp }}/in
+
+      - name: Build the AppImage
+        working-directory: platen
+        env:
+          VERSION: ${{ needs.deb.outputs.version }}
+        run: |
+          set -euo pipefail
+          bash packaging/app/check-version.sh "$VERSION"
+          binary="$RUNNER_TEMP/in/platen-${VERSION}-debian-trixie-x86_64"
+          chmod +x "$binary"
+          bash packaging/app/build-appimage.sh "$RUNNER_TEMP/dist" "$binary"
+          ls -l "$RUNNER_TEMP/dist"
+
+      - name: Upload the AppImage
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ inputs.artifact || 'packages' }}-appimage
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days || 7 }}
+          compression-level: 0

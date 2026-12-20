@@ -1,4 +1,4 @@
-# The Platen app on Lintel. Its own workspace: Lintel is a local path dependency that CI does not have (PLT-3).
+# The Platen app on Lintel. Its own workspace: Lintel is a path dependency on a clone beside this repository (PLT-3, PLT-451).
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -27,9 +27,8 @@ path = "src/lib.rs"
 name = "platen"
 path = "src/main.rs"
 
-# Lintel has no remote yet, so it is a path dependency on a clone beside this repository:
-# ~/source/liminal-hq-labs/lintel next to ~/source/liminal-hq-labs/platen. When Lintel is published this becomes a git
-# dependency at a pinned commit and the app joins CI (PLT-3). The shell keeps its default `gpu` feature (vello on wgpu),
+# Lintel is a path dependency on a clone beside this repository: ~/source/liminal-hq-labs/lintel next to
+# ~/source/liminal-hq-labs/platen. CI and the release put Lintel there too, at the commit in `.github/lintel.rev` (PLT-451). The shell keeps its default `gpu` feature (vello on wgpu),
 # so the window uses the GPU when a hardware adapter works and the CPU otherwise.
 [features]
 # The drive interface (WP-PLT-26): Lintel's `lintel-drive` protocol and the actions in `src/drive.rs`, for local runs and the

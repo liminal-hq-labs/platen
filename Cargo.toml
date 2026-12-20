@@ -12,7 +12,7 @@ members = [
 	"crates/platen-output",
 	"crates/platen-sane",
 ]
-# The app reaches Lintel by a local path that CI does not have, and Lintel's winit patch applies
+# The app reaches Lintel by a path to a clone beside this repository, and Lintel's winit patch applies
 # only at a workspace root, so it keeps its own workspace (PLT-3).
 exclude = ["apps/platen"]
 

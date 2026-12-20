@@ -1,6 +1,6 @@
 # Packaging
 
-How Platen is packaged, how to build each package, and what has been checked. Three packages exist: an AppImage, a Debian `.deb` and an Arch `PKGBUILD`. There is no Flatpak (SANE access from a sandbox is a project of its own, and no Liminal HQ product ships one). Nothing here is published, tagged or uploaded; no workflow has been dispatched.
+How Platen is packaged, how to build each package, and what has been checked. Three packages exist: an AppImage, a Debian `.deb` and an Arch `PKGBUILD`. There is no Flatpak (SANE access from a sandbox is a project of its own, and no Liminal HQ product ships one). Nothing here is published or tagged; no workflow has been dispatched, and [release.md](release.md) says how a release is cut.
 
 The app id is `hq.liminal.Platen` everywhere: the window's Wayland `app_id` and X11 class, the desktop file's name, the AppStream id and the icon name (owner decision 2). The version is the one in `apps/platen/Cargo.toml`; the AppStream `<release>` entry must carry the same one, and every build script stops when it does not.
 
@@ -20,7 +20,7 @@ The icon rasters come from `bash scripts/render-icons.sh` (the SVG masters in `a
 
 **SANE is never bundled** (PLT-5). Scanners need the system's SANE configuration, its udev rules and the vendor and `sane-airscan` backends. Platen opens `libsane.so.1` at run time. Without it the default `--backend auto` starts with demo scanners and says so in the status bar and on standard error; `--backend sane` shows the "Scanning support is not installed." panel (PLT-190).
 
-**Why the packages are built from a Lintel clone.** The app reaches Lintel by a path three folders above `apps/platen`, so every build needs a Lintel checkout beside this repository (`../lintel` from the repository root) until Lintel is published (PLT-3). CI cannot compile the app, which is why the workflow takes a finished binary.
+**Why the packages are built from a Lintel clone.** The app reaches Lintel by a path three folders above `apps/platen`, so every build needs a Lintel checkout beside this repository (`../lintel` from the repository root). CI and the release check Lintel out there at the commit in `.github/lintel.rev` (PLT-451) and build both packages from source.
 
 ## The AppImage
 
@@ -58,7 +58,7 @@ bash packaging/arch/fill-pkgbuild.sh PLATEN_URL LINTEL_URL LINTEL_REF [OUTDIR] &
 
 ## The workflow
 
-`.github/workflows/appimage.yml` has an `appimage` job and a `deb` job, dispatch only. They cannot build the app (no Lintel remote), so both take a binary: `binary-url`, or `binary-run-id` of an earlier run that uploaded an artifact named `release-binary`. Use the `platen-VERSION-debian-trixie-x86_64` file `build-deb.sh` leaves. Each uploads a seven-day artifact, never a release. The `deb` job fails when lintian's exit status is not zero.
+`.github/workflows/packages.yml` has a `deb` job and an `appimage` job. The first runs `build-deb.sh` (release binary compiled in the Debian stable container, lintian must exit 0) and uploads the package and the binary; the second packs that binary with `build-appimage.sh`. Dispatched by hand it leaves seven-day artefacts and never a release; `release.yml` calls it and attaches the files to a GitHub Release ([release.md](release.md), PLT-455). It replaces the earlier `appimage.yml`, which took a binary made elsewhere (PLT-330).
 
 ## `make package`
 

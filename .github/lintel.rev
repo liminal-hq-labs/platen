@@ -1,0 +1,7 @@
+# The Lintel commit CI and the release build the app against: the commit the app was last tested with.
+# Bump it by replacing the hash below (full 40 characters) with a commit of liminal-hq-labs/lintel,
+# in the same pull request that adopts that Lintel; docs/release.md says how.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+24c5c8bcaf9a22835b1990be4049cbba2a40804c

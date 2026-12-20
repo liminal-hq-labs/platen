@@ -69,6 +69,8 @@ Platen is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) experiment: A 
 
 - **Editor settings:** `.editorconfig` is authoritative: tabs everywhere except YAML, which uses spaces.
 - **Rust**, if the project uses it, is formatted with rustfmt using hard tabs (`rustfmt.toml`). Strictness comes from CI: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and the test suite.
+- **CI** has one job per check, for the root workspace and for `apps/platen`. The app's jobs, the packages and the release check Lintel out beside the repository, at the commit in `.github/lintel.rev` (PLT-451): to move to a newer Lintel, replace that one hash in the pull request that adopts it. `make e2e` runs headless in CI too (PLT-453).
+- **Releases** are the owner's act: `.github/workflows/release.yml` starts on a pushed `v*` tag or a dispatch, which is a dry run unless `dry_run` is turned off, and publishes a GitHub Release with the AppImage, the `.deb` and `SHA256SUMS` (`-rc.N` is a pre-release). **Agents never push a tag or dispatch it with `dry_run` off** (PLT-450). The steps are in `docs/release.md`. Actions cannot be run locally: check workflows with `actionlint`, and report that they were not run.
 - **Shared CI images** come from [`liminal-hq/.github`](https://github.com/liminal-hq/.github) (`ci-rust`, `ci-web`, `tauri-ci-desktop` and others). Pick the leanest tier that fits and pin it by digest. A project image belongs here only when no shared tier covers it.
 - **Dependabot** is off. Add `.github/dependabot.yml` only when the project opts in (see `docs/new-project.md`).
 
@@ -111,12 +113,13 @@ The rules from [docs/architecture.md](docs/architecture.md), "Rules that keep it
 - `docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"` — markdown
 - `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable scripts/*.sh` — shell scripts
 - `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint` — workflows
+- `python3 -I -m unittest discover -s scripts -p 'test_*.py'` — the release plan's tests (the `Release plan` CI job)
 
 State exactly what was and was not run when reporting results.
 
 ## Documentation
 
-- **Where things are.** `docs/decisions.md` (numbered `PLT-n`, one line each with why), `docs/owner-decisions.md` (calls that are the owner's, each with the default taken), `docs/progress.md` (phase log, newest first), `docs/work-packages.md` (the packages, `WP-PLT-n`, and who owns which files), and one document per topic: `ui.md`, `architecture.md`, `scanner-capabilities.md`, `lintel-gaps.md`, `house-style.md`, `research.md`. A fresh agent can resume from these alone.
+- **Where things are.** `docs/release.md` (how a release is cut), `docs/decisions.md` (numbered `PLT-n`, one line each with why), `docs/owner-decisions.md` (calls that are the owner's, each with the default taken), `docs/progress.md` (phase log, newest first), `docs/work-packages.md` (the packages, `WP-PLT-n`, and who owns which files), and one document per topic: `ui.md`, `architecture.md`, `scanner-capabilities.md`, `lintel-gaps.md`, `house-style.md`, `research.md`. A fresh agent can resume from these alone.
 - Update `SPEC.md` when behaviour changes, and add or amend a `docs/decisions.md` entry when a decision is made. A change that alters behaviour without touching the doc that describes it is incomplete.
 - `README.md` is for people who want to use or understand the project: short, scannable, no padding. Keep architecture and history out of it, and keep the `> **Status:**` line honest.
 - `CLAUDE.md` is a summary of this file. Keep them in sync.
@@ -129,9 +132,10 @@ README.md SPEC.md AGENTS.md CLAUDE.md LICENSE-APACHE LICENSE-MIT
 Cargo.toml Cargo.lock rust-toolchain.toml deny.toml Makefile
 .config/       cargo-nextest profiles
 crates/        platen-core, platen-backend, platen-sane, platen-imaging, platen-output
-apps/platen/   the app, a workspace of its own (WP-PLT-3; not created yet)
+apps/platen/   the app, a workspace of its own (WP-PLT-3); needs Lintel in `../lintel`
+packaging/     desktop entry, AppStream, AppImage, .deb and Arch package scripts
 assets/        hero banner
 docs/          decisions and project notes
-scripts/       header check, banner check and its Chromium text-fit harness
-.github/       CI workflow, issue and pull request templates, release notes configuration
+scripts/       header check, banner check and its Chromium text-fit harness, e2e runner, release plan and its tests
+.github/       CI, packages, release and test-results workflows, the Lintel pin (`lintel.rev`) and its checkout action, issue and pull request templates, release notes configuration
 ```

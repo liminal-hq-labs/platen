@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-39: GitHub CI and the release process (2026-12-20)
+
+**Done.** On branch `ci/release`, not pushed. `ci.yml` gains `fmt-app`, `clippy-app`, `test-app` (the app, against Lintel at the commit in `.github/lintel.rev`), a headless `e2e` job and a `release-plan` job, and uploads `event-file` and `app-test-results`; `publish-test-results.yml` is Quill's; `appimage.yml` and its binary-fetching script become `packages.yml`, a reusable workflow that builds the .deb and the AppImage from source; `release.yml` is Quill's shape (plan, CI check, packages, changelog, assemble, publish; dry run by default; `-rc.N` is a pre-release); `scripts/release-plan.py` and its tests; `docs/release.md`; `docs/releases/0.1.0.md` as a first draft of the notes; decisions PLT-450 to PLT-459 (PLT-330 superseded). `actionlint` is clean, the plan's tests pass, `make validate` passes.
+
+**Found.** Lintel's `origin/main` (`a845d99`) is 104 commits behind the local `main` the app was built against (`24c5c8b`), and the app's `Cargo.lock` does not resolve with `--locked` against it. The pin is therefore the local commit, and CI cannot pass until Lintel's `main` is pushed. `cargo fmt` in `apps/platen` also fails without Lintel (it reads the path dependencies' manifests), so `fmt-app` checks Lintel out too.
+
+**Not verified.** Nothing ran on GitHub Actions: no workflow, composite action or release step has run. The `End-to-end` job has never run on a runner (headless session, `libsane1` for scenario 11, the host toolchain), the app jobs have not run in the `ci-rust` image without system packages, and `test-app` has not run with `--config-file` from a CI container. The `.deb` and AppImage builds have not run on a runner (Docker, the cargo cache). The publish step (`gh release create`), tag rules and the changelog call are untested. The notes in `docs/releases/0.1.0.md` are a draft for the owner to rewrite.
+
+**Next.** Push Lintel's `main` (or choose another pin), push this branch, read the first CI run, then dispatch `Release` with `dry_run` on.
+
 ## Final gate, round two (2026-12-19)
 
 **Done.** On `main` after the render-jobs, scan-tasks and lint-clean merges: `make validate` passes (root and `apps/platen` fmt and clippy, 318 root tests, headers, deny, markdownlint); `apps/platen` tests passed twice; `make e2e` passed 31 of 31 run alone; Lintel `main` (with the gaps package) passes its whole workspace test run with no failures.
