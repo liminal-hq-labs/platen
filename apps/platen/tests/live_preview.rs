@@ -17,7 +17,7 @@ mod common;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use common::{app_with, assert_shown};
+use common::{app_with, assert_shown, budgets_enforced, timing_enforced};
 use lintel_core::geometry::{Point, Size};
 use lintel_drive::log;
 use lintel_test::Harness;
@@ -803,7 +803,9 @@ fn a_superseded_render_stops_within_five_milliseconds() {
 			.map_or(0, |t| t.pixels.1),
 	);
 	assert!(samples >= 5, "only {samples} runs were caught mid-render");
-	assert!(worst < Duration::from_millis(5), "{worst:?}");
+	if timing_enforced() {
+		assert!(worst < Duration::from_millis(5), "{worst:?}");
+	}
 }
 
 /// The resident set of this process, in kilobytes.
@@ -1054,7 +1056,7 @@ fn latency_a_slider_step_to_adjusted_pixels_on_screen_for_a_10_by_15_cm_selectio
 		"renders: {started} started, {finished} finished, {cancelled} cancelled for {STEPS} steps"
 	);
 	let (p50, p95, _) = summary("10 x 15 cm selection, slider step to frame", latencies);
-	if !cfg!(debug_assertions) {
+	if budgets_enforced() {
 		assert!(p50 <= 33.0, "median {p50:.1} ms is over 33 ms");
 		assert!(p95 <= 50.0, "95th percentile {p95:.1} ms is over 50 ms");
 	}
@@ -1127,7 +1129,7 @@ fn latency_a_selection_over_the_whole_glass_shows_a_draft_then_the_full_picture(
 	assert_eq!(draft.len(), sent.len(), "and began with a draft");
 	let (_, _, draft_max) = summary("whole glass, change to the draft on screen", draft);
 	let (_, _, full_max) = summary("whole glass, change to the full picture on screen", full);
-	if !cfg!(debug_assertions) {
+	if budgets_enforced() {
 		assert!(draft_max <= 50.0, "the draft took {draft_max:.1} ms");
 		assert!(full_max <= 250.0, "the full picture took {full_max:.1} ms");
 	}

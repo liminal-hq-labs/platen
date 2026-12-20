@@ -23,6 +23,44 @@ use platen_backend::{MOCK_FLATBED, MockBackend};
 /// The window's default logical size.
 pub const SIZE: (f64, f64) = (1120.0, 720.0);
 
+/// Whether the latency budgets (and the render counts that depend on how fast frames come) are asserted or only reported.
+///
+/// They are asserted in a release build on a developer's machine. Under `CI` (a shared runner, whose speed depends on its
+/// neighbours) they are reported and not asserted (PLT-461); `PLATEN_BUDGETS=enforce` asserts them there too and
+/// `PLATEN_BUDGETS=report` turns them off anywhere.
+pub fn budgets_enforced() -> bool {
+	if cfg!(debug_assertions) {
+		return false;
+	}
+	match std::env::var("PLATEN_BUDGETS").as_deref() {
+		Ok("enforce") => true,
+		Ok("report") => false,
+		_ => std::env::var_os("CI").is_none_or(|value| value.is_empty()),
+	}
+}
+
+/// Whether a wall-clock bound that holds in a debug build too (such as "a superseded render stops within 5 ms") is
+/// asserted: everywhere except under `CI`, unless `PLATEN_BUDGETS` says otherwise (PLT-461).
+pub fn timing_enforced() -> bool {
+	match std::env::var("PLATEN_BUDGETS").as_deref() {
+		Ok("enforce") => true,
+		Ok("report") => false,
+		_ => std::env::var_os("CI").is_none_or(|value| value.is_empty()),
+	}
+}
+
+/// The least number of renders a 200-step drag must start: 30 where timing is enforced, a handful on a shared runner. The
+/// count follows how many 16 ms ticks the machine delivers, so only "the drag asked for pictures at all" holds everywhere.
+pub fn drag_render_floor() -> u64 {
+	if std::env::var_os("CI").is_some_and(|value| !value.is_empty())
+		&& std::env::var("PLATEN_BUDGETS").as_deref() != Ok("enforce")
+	{
+		10
+	} else {
+		30
+	}
+}
+
 /// The active locale is process-wide, so the tests of one binary that change it take turns.
 pub static LOCALE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 

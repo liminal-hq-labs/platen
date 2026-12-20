@@ -89,7 +89,7 @@ A dry run reports missing notes, a version that is not the tag's, a bad pin and 
 
 ## What CI runs
 
-`ci.yml` runs on every pull request and push to `main`, one job per check: `Markdown lint`, `Licence headers`, `Hero banner`, `Format`, `Clippy`, `Tests` and `Licences` for the library crates; `Release plan` (the plan's tests); `Format (app)`, `Clippy (app)` and `Tests (app)` for `apps/platen`; and `End-to-end`. The app jobs check out Lintel at the pin. `End-to-end` builds `lintel-mcp` at the pin and runs `make e2e` headless on the host runner, with `libsane1` installed for the scenario that uses SANE's `test` device; the pictures upload when it fails. `publish-test-results.yml` posts `rust-test-results` and `app-test-results` to the pull request.
+`ci.yml` runs on every pull request and push to `main`, one job per check: `Markdown lint`, `Licence headers`, `Hero banner`, `Format`, `Clippy`, `Tests` and `Licences` for the library crates; `Release plan` (the plan's tests); `Format (app)`, `Clippy (app)` and `Tests (app)` for `apps/platen`; and `End-to-end`. The app jobs check out Lintel at the pin. `End-to-end` builds `lintel-mcp` at the pin and runs `make e2e` headless on the host runner, with `libsane1` installed for the scenario that uses SANE's `test` device; the pictures upload when it fails. Under `CI` the app's latency budgets and frame-rate-dependent render counts are reported, not asserted (`PLATEN_BUDGETS=enforce` asserts them; PLT-461); a release build on a desktop still enforces them. `publish-test-results.yml` posts `rust-test-results` and `app-test-results` to the pull request.
 
 ## Checked by the owner
 

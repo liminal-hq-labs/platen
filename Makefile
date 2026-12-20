@@ -56,7 +56,8 @@ e2e:
 	cd apps/platen && CARGO_TARGET_DIR=$(E2E_TARGET) CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --features drive
 	# The shared target is rebuilt by whichever worktree builds last, so run a private copy of the binary (PLT-272).
 	rm -rf $(CURDIR)/.e2e-bin && mkdir -p $(CURDIR)/.e2e-bin && cp $(E2E_TARGET)/debug/platen $(CURDIR)/.e2e-bin/platen
-	python3 -I $(CURDIR)/scripts/e2e/run.py --bin $(CURDIR)/.e2e-bin/platen $(if $(E2E_MCP),--mcp $(E2E_MCP)); status=$$?; rm -rf $(CURDIR)/.e2e-bin; exit $$status
+	# lintel-mcp only launches binaries under its roots (`~/source` by default, which a CI runner does not have), so name this checkout (PLT-460).
+	LINTEL_MCP_ROOTS="$(CURDIR):$${LINTEL_MCP_ROOTS:-$$HOME/source}" python3 -I $(CURDIR)/scripts/e2e/run.py --bin $(CURDIR)/.e2e-bin/platen $(if $(E2E_MCP),--mcp $(E2E_MCP)); status=$$?; rm -rf $(CURDIR)/.e2e-bin; exit $$status
 
 # The .deb and the AppImage into dist/packages (docs/packaging.md). Not part of `validate`: it needs Docker, the network and
 # Lintel's checkout beside this one, and compiles the app inside a container. CI builds the same two with `packages.yml`.
