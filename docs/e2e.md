@@ -28,7 +28,9 @@ cd apps/platen && cargo build --features drive
 python3 scripts/e2e/run.py --bin target/debug/platen scripts/e2e/02-selection-by-pointer.json
 ```
 
-Add `"display": "xvfb"` to a scenario's `session` to run the real window shell on a private X server instead of headless (it passes there too).
+Add `"display": "xvfb"` to a scenario's `session` to run the real window shell on a private X server instead of headless (it passes there too). It needs `xvfb-run` and `xauth`, and the X libraries winit opens at run time (`libxkbcommon-x11`, `libxcursor`, `libxi`, `libxrandr`); the `End-to-end` job installs them (PLT-471).
+
+When a session does not start, `run.py` launches the app once more by hand and prints what it said, which tools and libraries are missing, and saves it as `<scenario>-start-failure.txt` in the output folder (CI uploads that folder as `e2e-pictures` on failure; PLT-470). `lintel-mcp`'s own message showed an empty standard error on the first runner.
 
 ## The actions
 

@@ -259,7 +259,8 @@ jobs:
           if-no-files-found: error
 
   # The scenarios of docs/e2e.md: the drive build of the app, replayed headless through Lintel's `lintel-mcp` on the mock backend, and
-  # SANE's own `test` device for scenario 11 (`libsane1` brings the backend). No display and no X server: the session is headless.
+  # SANE's own `test` device for scenario 11 (`libsane1` brings the backend). Most sessions are headless; scenarios 23 and 27 use
+  # `"display": "xvfb"` (the real window shell), which needs `xvfb-run` and the X libraries winit opens when it runs (PLT-471).
   # This runs on the host runner because it needs python3 and apt; the toolchain comes from `rust-toolchain.toml`, which rustup installs.
   e2e:
     name: End-to-end
@@ -279,10 +280,10 @@ jobs:
         id: lintel
         uses: ./platen/.github/actions/lintel
 
-      - name: Install SANE
+      - name: Install SANE and the X server
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libsane1
+          sudo apt-get install -y --no-install-recommends libsane1 xvfb xauth libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libxcb-xkb1
 
       - name: Cache Rust build output
         uses: Swatinem/rust-cache@v2

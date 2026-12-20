@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-41: the two xvfb scenarios on the runner (2026-12-20)
+
+**Found.** The two failures are exactly the two scenarios with `"display": "xvfb"`; the 29 others are headless. The server's start-up error carried no standard error, so the cause was not in the log. The `End-to-end` job installed only `libsane1`.
+
+**Done.** On branch `ci/e2e-two-scenarios`, not pushed. (1) `run.py` runs the app once more by hand when a session does not start and prints and saves its exit status, standard error, the missing tools and libraries (PLT-470). (2) The job installs `xvfb`, `xauth`, `libxkbcommon-x11-0`, `libxcursor1`, `libxi6`, `libxrandr2` and `libxcb-xkb1` (PLT-471). The failure artifact already existed (PLT-472).
+
+**Not verified.** The cause. Locally both scenarios pass and the binary also starts under `env -i`, a clean home and `VK_ICD_FILENAMES` pointing nowhere. In an Arch container without `libxkbcommon-x11` and `libxcursor` the app stops at start-up (exit 1, "Failed to load one of xlib's shared libraries"), and with them (with or without a Vulkan loader) it listens; the runner's exit was 101 with no text, so it may be another cause. An Ubuntu 24.04 container could not run the binary (Arch glibc is newer). Nothing ran on GitHub Actions.
+
+**Next.** Push, read the run. If the two still fail, the new `*-start-failure.txt` in the `e2e-pictures` artifact and the printed diagnosis say why.
+
 ## WP-PLT-40: the first CI run's two failures (2026-12-20)
 
 **Done.** On branch `ci/first-run-fixes`, not pushed. (1) `make e2e` now prepends this checkout to `LINTEL_MCP_ROOTS` (a `:` path list, default `~/source`), and the `End-to-end` job sets it to the checkout (PLT-460). (2) The latency budgets and the render-count floor of the slider drag use `common::budgets_enforced()` and `common::drag_render_floor()`: reported, not asserted, under `CI` unless `PLATEN_BUDGETS=enforce`; the floor is 10 under `CI` and 30 elsewhere (was 50; 48 on a busy desktop), and the 5 ms stop-latency test is report-only under `CI` (PLT-461, PLT-462). `live_preview.rs` has the same budget gates and is treated the same. Locally nothing is weakened.
