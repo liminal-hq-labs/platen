@@ -177,6 +177,10 @@ No phase is hard-blocked. The honest cost of not waiting is app-local widget cod
 - **G-PLT-31d: icons.** There is no bin with lines (Remove all), so Remove all draws two bins. A dropdown shows the chosen option's own text, so "Sensitivity: Normal" is the placeholder with nothing selected, and the open list shows no tick on the current level. Ask: `RibbonIcon::RemoveAll`; `Dropdown::display(UiText)`.
 - **G-PLT-31e (resolved, UIK-408 and UIK-420 `App::started`; the nudge is gone, PLT-397, and the backend starts in `started`, PLT-400): no start-up hook.** The runtime tells the app the appearance only when it differs from `Appearance::default()` (`Runtime::take_appearance`), so an app that starts its work in `appearance_changed` never starts on a desktop with no settings portal. Platen sends the shell one appearance a millionth of a text scale off the default from its first layout. Ask: tell the app the first appearance always, or add `App::started`.
 
+## Found by WP-PLT-42
+
+- **G-PLT-42a: no deterministic window button layout override.** The title bar's button order and side come from the desktop (portal, then gsettings, kwinrc or xfconf), so a scenario's Tab order depends on the machine (this desktop: Close alone; a bare runner: Minimise, Maximise, Close). Platen pins it today by starting the app with `XDG_CURRENT_DESKTOP=KDE` and an empty private config, which gives KWin's defaults (PLT-480). Ask: an environment variable such as `LINTEL_BUTTON_LAYOUT` (a GNOME-style string) that wins over the desktop, and the same for the title bar actions. Not blocking.
+
 ## Found by WP-PLT-37
 
 - **Observation: the strip's fit is an estimate.** `quick_actions_fit` doubles the start group when a centred title must stay clear, so with a scanner open the strip goes at about 600 px, a little before the stacked layout starts at 640. Platen follows it (PLT-392). Ask only if the owner wants the strip kept longer: a fit that measures the title.

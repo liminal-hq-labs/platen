@@ -2,6 +2,16 @@
 
 Phase log, newest first. A fresh agent should be able to resume from this file, [work-packages.md](work-packages.md) and [decisions.md](decisions.md) alone.
 
+## WP-PLT-42: scenario 27 on the runner (2026-12-20)
+
+**Found.** The order of the title bar's window buttons comes from the desktop. On this desktop gsettings answers the schema default (`appmenu:close`, Close alone); on the runner nothing answers and the buttons are Minimise, Maximise, Close, so scenario 27 failed at step 2 (Close wanted, Minimise seen) and at step 73 on the way back. Lintel has no override for the layout.
+
+**Done.** On branch `ci/e2e-27-buttons`, not pushed. Scenario 27 sets `XDG_CURRENT_DESKTOP=KDE` in `session.env`, which makes Lintel read KWin's defaults from the session's empty private config, the same everywhere (PLT-480). Its expectation now has the three controls in order and the walk is 80 presses each way (PLT-481). Gap G-PLT-42a asks Lintel for a real override. The golden tests do not depend on the order (PLT-482).
+
+**Verified locally.** The scenario with the pin fails the old expectation with exactly the CI messages (step 2 and step 73), and passes with the new one on this desktop and under `env -i` with a private home. The old scenario passed under `env -i` here (the schema default), so that setup does not reproduce the runner without the pin.
+
+**Not verified.** The runner itself.
+
 ## WP-PLT-41: the two xvfb scenarios on the runner (2026-12-20)
 
 **Found.** The two failures are exactly the two scenarios with `"display": "xvfb"`; the 29 others are headless. The server's start-up error carried no standard error, so the cause was not in the log. The `End-to-end` job installed only `libsane1`.
