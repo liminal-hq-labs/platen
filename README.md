@@ -24,7 +24,7 @@ Platen puts the scanner's settings right beside a preview of the glass. It finds
 
 ## Install and run
 
-Packages are built by script from a checkout; none is published yet. [docs/packaging.md](docs/packaging.md) has the steps for each.
+Packages are built by script from a checkout, and a release attaches the AppImage and the `.deb` once one is cut (none is published yet). [docs/packaging.md](docs/packaging.md) has the steps for each and [docs/release.md](docs/release.md) says how a release is made.
 
 - **AppImage:** `bash packaging/app/build-appimage.sh dist`, then run `dist/Platen-VERSION-x86_64.AppImage`.
 - **Debian and Ubuntu:** `bash packaging/deb/build-deb.sh dist`, then `sudo apt install ./dist/platen_VERSION-1_amd64.deb`.
@@ -38,6 +38,7 @@ Platen needs SANE (`sane` on Arch, `libsane1` on Debian, and `sane-airscan` for 
 - [docs/ui.md](docs/ui.md) — the window, every control and state, with wireframes
 - [docs/architecture.md](docs/architecture.md) — crates, threads, errors and testing
 - [docs/scanner-capabilities.md](docs/scanner-capabilities.md) — how a scanner's report becomes the settings you see
+- [docs/release.md](docs/release.md) — how a release is cut
 - [docs/work-packages.md](docs/work-packages.md) — the build plan, and [docs/progress.md](docs/progress.md) — where it stands
 - [docs/research.md](docs/research.md), [docs/house-style.md](docs/house-style.md), [docs/lintel-gaps.md](docs/lintel-gaps.md) — what the plan rests on
 - [docs/decisions.md](docs/decisions.md) and [docs/owner-decisions.md](docs/owner-decisions.md) — decisions and why

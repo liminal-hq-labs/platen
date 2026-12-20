@@ -406,6 +406,14 @@ Vesper's review of the built app (2026-12-18) found no blockers. The packages be
 - **Must not touch.** `src/view/{column,adjust,options}.rs`, `dialogs/**` (WP-PLT-32), `src/history.rs`, `src/render/**`, the Lintel tree.
 - **Tests.** Title bar goldens with and without a scanner, the strip enabled and disabled at 1120 and at a narrow width (collapsed), keys and tooltips, a test that each button sends the same message as its menu row, the first-search tests unchanged, a scenario `29-quick-actions` through real clicks. Regenerate the goldens Lintel's changes moved (verify twice, no flag), and look at a sample.
 
+### WP-PLT-39 — GitHub CI and the release process
+
+- **Finish line.** Platen's CI and release match the Liminal HQ Labs siblings (Quill, Liminal Installer) now the repository and Lintel are public. `ci.yml` has one job per check for the library crates and for `apps/platen` (`fmt-app`, `clippy-app`, `test-app`) plus the headless `e2e` and a `release-plan` test job, the app jobs checking out Lintel beside the repository at the commit in `.github/lintel.rev` (PLT-451 to PLT-454). `publish-test-results.yml` posts the suites to pull requests. `packages.yml` builds the .deb and the AppImage from source; `release.yml` plans, checks CI, builds, assembles sums and publishes a GitHub Release from a `v*` tag or a dispatch, a dry run by default (PLT-450, PLT-455 to PLT-459). `docs/release.md` has the steps.
+- **Files owned.** `.github/**`, `scripts/release-plan.py`, `scripts/test_release_plan.py`, `docs/release.md`, `docs/releases/`, the `E2E_MCP` line in the `Makefile`, the Lintel comments in the manifests, `docs/packaging.md`, AGENTS.md and CLAUDE.md.
+- **Must not touch.** `crates/**`, `apps/platen/src/**`, the packaging scripts' behaviour, the Lintel tree.
+- **Tests.** `scripts/test_release_plan.py` (the `Release plan` job); `actionlint` on every workflow. **Actions cannot run here**, so nothing was run on GitHub: the first CI run on the branch is the real test, and the first dry run of `release.yml` after it.
+- **Done** on branch `ci/release`, not pushed. It needs Lintel's `main` pushed first (PLT-451).
+
 ## The queue, round two (current)
 
 The order the remaining work runs in, at most two builders at once and never two on the same files. The orchestrator takes each package in turn without waiting for the owner; the owner reviews at the end.

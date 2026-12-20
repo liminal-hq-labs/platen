@@ -74,3 +74,10 @@ Calls that are the owner's. Each has a default already taken so nothing waits, a
 - **39.** OWNER DECISION: What contact address goes in the `.deb`'s `Maintainer` field? | `Liminal HQ <noreply@users.noreply.github.com>` | `Maintainer:` in `packaging/deb/build-deb.sh` and the changelog line beside it; PLT-328
 - **40.** OWNER DECISION: Should the AppImage carry Mesa's Vulkan drivers (about 70 MB uncompressed) so the GPU path works on any host? | Yes, `quick-sharun` adds them on its own; the image is still about 25.5 MB | `packaging/app/build-appimage.sh` (the deploy step); PLT-326
 - **41.** OWNER DECISION: Which Lintel commit does the Arch package pin, and where do the two tarballs live until the repositories are published? | Placeholders in `PKGBUILD.in` filled by `fill-pkgbuild.sh`; local `file://` addresses for a test build | `packaging/arch/fill-pkgbuild.sh` arguments; PLT-329
+
+## Open (from CI and release, WP-PLT-39)
+
+- **60.** OWNER DECISION: Which Lintel commit do CI and the release build against, given Lintel's `origin/main` is 104 commits behind the local `main` the app needs? | `24c5c8bcaf9a22835b1990be4049cbba2a40804c`, Lintel's local `main`; push Lintel's `main` before pushing this branch | `.github/lintel.rev`; PLT-451
+- **61.** OWNER DECISION: Does a release need a second approval after the tag? | No: the tag is the gate, as in Quill | a required reviewer on a `release` environment for the `publish` job in `.github/workflows/release.yml`; PLT-450
+- **62.** OWNER DECISION: What do the first release's notes say? | A short draft in `docs/releases/0.1.0.md` (what is in the two packages, what was not checked) | `docs/releases/0.1.0.md`; a candidate may have its own `docs/releases/0.1.0-rc.1.md`
+- **63.** OWNER DECISION: Is the end-to-end job a required check from its first run? | It runs on every pull request but has never run on a runner, so do not make it required until it has passed once | branch protection, and the `e2e` job in `.github/workflows/ci.yml`; PLT-453

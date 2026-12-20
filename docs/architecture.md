@@ -40,7 +40,7 @@ Rules that keep it honest:
 
 ### Two workspaces
 
-The root workspace holds the five library crates and is what CI builds. `apps/platen` is a workspace of its own, excluded from the root, because Lintel is a path dependency on a sibling clone (`../../../lintel/crates/...`) that CI does not have, and because Lintel's winit patch (`[patch.crates-io] winit = { path = "../../../lintel/third_party/winit" }`) applies only at a workspace root. This is the arrangement Remix Builder uses. When Lintel gains a remote, the path becomes a pinned git dependency and the app joins CI (PLT-3).
+The root workspace holds the five library crates and is what CI builds. `apps/platen` is a workspace of its own, excluded from the root, because Lintel is a path dependency on a sibling clone (`../../../lintel/crates/...`) that is checked out beside the repository (locally, and in CI at the commit in `.github/lintel.rev`), and because Lintel's winit patch (`[patch.crates-io] winit = { path = "../../../lintel/third_party/winit" }`) applies only at a workspace root. This is the arrangement Remix Builder uses. CI runs the app's own jobs against that pinned checkout (PLT-451).
 
 ## The backend trait
 

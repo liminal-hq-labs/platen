@@ -1,5 +1,6 @@
 # One job per check, so a pull request's checks list names exactly what passed or failed.
-# Language-neutral checks and the Rust checks each have a job.
+# Language-neutral checks, the Rust checks of the library crates (the root workspace) and the Rust checks of the app
+# (`apps/platen`, a workspace of its own) each have a job.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -26,6 +27,9 @@ defaults:
   run:
     shell: bash
 
+# The app's jobs check this repository out into `platen/` and Lintel beside it, at the commit in `.github/lintel.rev`, because the
+# app's path dependencies (`../../../lintel` from `apps/platen`) must resolve. To move to a newer Lintel, change that one file.
+# Their build settings match `make clippy-app`: no debug info and no incremental compilation, which keeps the cache small.
 jobs:
   markdown:
     name: Markdown lint
@@ -140,6 +144,174 @@ jobs:
           name: rust-test-results
           path: target/nextest/ci/junit.xml
           if-no-files-found: error
+
+      - name: Upload the event file
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: event-file
+          path: ${{ github.event_path }}
+
+  release-plan:
+    name: Release plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Test the release plan
+        run: python3 -I -m unittest discover -s scripts -p 'test_*.py'
+
+  # The app: its own workspace, built against Lintel (see the comment above `jobs`). One job per check, as for the library crates.
+  fmt-app:
+    name: Format (app)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          path: platen
+          persist-credentials: false
+
+      # `cargo fmt` reads the manifests of the path dependencies, so it needs Lintel too.
+      - name: Check out Lintel
+        uses: ./platen/.github/actions/lintel
+
+      - name: Check formatting
+        working-directory: platen/apps/platen
+        run: cargo fmt --all -- --check
+
+  clippy-app:
+    name: Clippy (app)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          path: platen
+          persist-credentials: false
+
+      - name: Check out Lintel
+        id: lintel
+        uses: ./platen/.github/actions/lintel
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platen/apps/platen
+          shared-key: platen-app
+          key: lintel-${{ steps.lintel.outputs.rev }}
+
+      - name: Run clippy
+        working-directory: platen/apps/platen
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+  test-app:
+    name: Tests (app)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          path: platen
+          persist-credentials: false
+
+      - name: Check out Lintel
+        id: lintel
+        uses: ./platen/.github/actions/lintel
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platen/apps/platen
+          shared-key: platen-app
+          key: lintel-${{ steps.lintel.outputs.rev }}
+
+      # The app has no nextest settings of its own, so it reads the repository's profiles.
+      - name: Run the tests
+        working-directory: platen/apps/platen
+        run: cargo nextest run --locked --config-file ../../.config/nextest.toml --profile ci
+
+      - name: Upload the JUnit report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-test-results
+          path: platen/apps/platen/target/nextest/ci/junit.xml
+          if-no-files-found: error
+
+  # The scenarios of docs/e2e.md: the drive build of the app, replayed headless through Lintel's `lintel-mcp` on the mock backend, and
+  # SANE's own `test` device for scenario 11 (`libsane1` brings the backend). No display and no X server: the session is headless.
+  # This runs on the host runner because it needs python3 and apt; the toolchain comes from `rust-toolchain.toml`, which rustup installs.
+  e2e:
+    name: End-to-end
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          path: platen
+          persist-credentials: false
+
+      - name: Check out Lintel
+        id: lintel
+        uses: ./platen/.github/actions/lintel
+
+      - name: Install SANE
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsane1
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            platen/apps/platen
+            lintel
+          shared-key: platen-e2e
+          key: lintel-${{ steps.lintel.outputs.rev }}
+
+      - name: Build Lintel's MCP server
+        working-directory: lintel
+        run: cargo build --locked -p lintel-mcp
+
+      - name: Run the scenarios
+        working-directory: platen
+        env:
+          E2E_MCP: ${{ github.workspace }}/lintel/target/debug/lintel-mcp
+          TMPDIR: ${{ runner.temp }}
+        run: make e2e
+
+      - name: Keep the pictures
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: e2e-pictures
+          path: ${{ runner.temp }}/platen-e2e
+          if-no-files-found: ignore
+          retention-days: 7
 
   deny:
     name: Licences
