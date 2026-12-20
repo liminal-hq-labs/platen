@@ -435,6 +435,14 @@ The order the remaining work runs in, at most two builders at once and never two
 
 Later, on the owner: a real scan on a real scanner, installing `tesseract` for the searchable PDF (WP-PLT-19), and the owner decisions with defaults taken.
 
+### WP-PLT-42 — scenario 27's window button order on the runner
+
+- **Finish line.** `27-focus-order` passes on this desktop and on a bare runner, with the walk still visiting every control once in order and Shift+Tab reversing it.
+- **Files owned.** `scripts/e2e/27-focus-order.json`, `docs/e2e.md`, `docs/lintel-gaps.md`.
+- **Must not touch.** `apps/platen/src/**`, the Lintel tree.
+- **Decisions.** PLT-480 to PLT-482.
+- **Done** on branch `ci/e2e-27-buttons`, not pushed.
+
 ### WP-PLT-41 — fix the two xvfb scenarios on the runner
 
 - **Finish line.** `End-to-end` passes 31 of 31 on a runner (run 50656310206 passed 29: `23-feeder-jam` and `27-focus-order` died with "session did not start: the app exited (exit status: 101) before it listened" and an empty standard error), and a start-up failure shows its cause.

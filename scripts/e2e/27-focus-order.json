@@ -1,6 +1,6 @@
 {
 	"scenario": "27-focus-order",
-	"description": "Keyboard walk (WP-PLT-21): from the title bar's Menu button (the next stop is the Quick actions strip, one stop) in Advanced with a preview and two selections (the second active), Tab 79 times and Shift+Tab 79 times, recording the focused node each time (the dump is written beside the pictures). Settings column top to bottom (Adjustments: Editing scope, Before, More, levels numbers, Auto, sliders and values), then the Preview and Scan buttons, the preview toolbar, the canvas, Units, the status bar, and round to Menu again, no node twice in a cycle. Escape closes Save preset (opened by its button) and Keyboard shortcuts (opened by the app menu and by F1) and the focus returns to the control that opened them.",
+	"description": "Keyboard walk (WP-PLT-21): from the title bar's Menu button (the next stop is the Quick actions strip, one stop) in Advanced with a preview and two selections (the second active), Tab 80 times and Shift+Tab 80 times, recording the focused node each time (the dump is written beside the pictures). Settings column top to bottom (Adjustments: Editing scope, Before, More, levels numbers, Auto, sliders and values), then the Preview and Scan buttons, the preview toolbar, the canvas, Units, the status bar, and round to Menu again, no node twice in a cycle. Escape closes Save preset (opened by its button) and Keyboard shortcuts (opened by the app menu and by F1) and the focus returns to the control that opened them.",
 	"status": "ready",
 	"timeout_ms": 240000,
 	"session": {
@@ -11,7 +11,8 @@
 		"display": "xvfb",
 		"env": {
 			"PLATEN_CONFIG_DIR": "{tmp}/config",
-			"PLATEN_DATE": "2026-12-12"
+			"PLATEN_DATE": "2026-12-12",
+			"XDG_CURRENT_DESKTOP": "KDE"
 		}
 	},
 	"phases": [
@@ -198,7 +199,7 @@
 				},
 				{
 					"repeat": {
-						"times": 38,
+						"times": 40,
 						"do": [
 							{
 								"keys": {
@@ -300,7 +301,7 @@
 				},
 				{
 					"repeat": {
-						"times": 38,
+						"times": 40,
 						"do": [
 							{
 								"keys": {
@@ -609,6 +610,8 @@
 			"sequence": [
 				"TitleBar/Button \"Menu\"",
 				"TitleBar/Toolbar \"Quick actions\"/Button \"New scan (Ctrl+P)\"",
+				"TitleBar/Group \"Window controls\"/Button \"Minimise\"",
+				"TitleBar/Group \"Window controls\"/Button \"Maximise\"",
 				"TitleBar/Group \"Window controls\"/Button \"Close\"",
 				"sidebar/ComboBox \"Scanner\"",
 				"sidebar/Button \"Refresh scanners\"",
@@ -682,10 +685,10 @@
 				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
 				"TitleBar/Button \"Menu\"",
 				"TitleBar/Toolbar \"Quick actions\"/Button \"New scan (Ctrl+P)\"",
+				"TitleBar/Group \"Window controls\"/Button \"Minimise\"",
+				"TitleBar/Group \"Window controls\"/Button \"Maximise\"",
 				"TitleBar/Group \"Window controls\"/Button \"Close\"",
-				"sidebar/ComboBox \"Scanner\"",
-				"sidebar/Button \"Refresh scanners\"",
-				"sidebar/ComboBox \"Preset\""
+				"sidebar/ComboBox \"Scanner\""
 			]
 		},
 		{
@@ -765,6 +768,8 @@
 				"sidebar/Button \"Refresh scanners\"",
 				"sidebar/ComboBox \"Scanner\"",
 				"TitleBar/Group \"Window controls\"/Button \"Close\"",
+				"TitleBar/Group \"Window controls\"/Button \"Maximise\"",
+				"TitleBar/Group \"Window controls\"/Button \"Minimise\"",
 				"TitleBar/Toolbar \"Quick actions\"/Button \"New scan (Ctrl+P)\"",
 				"TitleBar/Button \"Menu\"",
 				"status/Status \"Platen Mock Flatbed · Ready. JPEG · 300 dpi · ~∕…\"",
